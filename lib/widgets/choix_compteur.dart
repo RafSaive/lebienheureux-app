@@ -40,7 +40,7 @@ class DetailCompteur extends StatelessWidget {
     'Votre nom, votre numéro, ou un identifiant de téléphone',
     'Vos appareils, vos dossiers suivis, vos favoris et vos recherches',
     'Le proche à appeler et les fiches de secours que vous ouvrez',
-    'Ce que vous donnez au Labo : liens, QR codes et photos',
+    'Ce que vous donnez au Labo : liens, QR codes et photos',
   ];
 
   @override
