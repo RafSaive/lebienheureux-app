@@ -13,7 +13,7 @@ import workmanager_apple
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     // Les rappels fabriqués par le téléphone, touchés ou reçus app ouverte.
-    UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
+    UNUserNotificationCenter.current().delegate = self
 
     // La vérification en arrière-plan. iOS exige qu'elle soit déclarée avant
     // la fin du lancement ; c'est l'app, côté Dart, qui la programme ou non.
@@ -21,7 +21,7 @@ import workmanager_apple
       GeneratedPluginRegistrant.register(with: registre)
     }
     WorkmanagerPlugin.registerPeriodicTask(
-      withIdentifier: Self.tacheVerifier, earliestBeginInSeconds: 3 * 60 * 60)
+      withIdentifier: Self.tacheVerifier, earliestBeginInSeconds: NSNumber(value: 3 * 60 * 60))
 
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
