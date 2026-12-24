@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget « Votre pause est prête » : le capybara, l'annonce, et les titres
+     quand le lecteur étire le widget. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:paddingStart="14dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:layout_marginEnd="12dp"
+            android:contentDescription="@null"
+            android:src="@drawable/capybara" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/pause_signe"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:text="@string/pause_widget_signe"
+                android:textColor="@color/journal_rouge"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/pause_annonce"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:textStyle="bold"
+                android:layout_marginTop="1dp"
+                android:maxLines="2"
+                android:text="@string/pause_widget_attente"
+                android:textColor="@color/journal_titre"
+                android:textSize="16sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/pause_titre_1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="serif"
+        android:layout_marginTop="8dp"
+        android:visibility="gone"
+        android:maxLines="2"
+        android:textColor="@color/journal_titre"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/pause_titre_2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="serif"
+        android:layout_marginTop="8dp"
+        android:visibility="gone"
+        android:maxLines="2"
+        android:textColor="@color/journal_titre"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/pause_titre_3"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="serif"
+        android:layout_marginTop="8dp"
+        android:visibility="gone"
+        android:maxLines="2"
+        android:textColor="@color/journal_titre"
+        android:textSize="13sp" />
+</LinearLayout>

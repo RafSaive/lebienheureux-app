@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget « La prochaine échéance » : la feuille du calendrier, le geste et
+     la date en toutes lettres. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="14dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:id="@+id/echeance_date"
+        android:layout_width="52dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/widget_calendrier"
+        android:orientation="vertical"
+        android:padding="1dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/echeance_mois"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/widget_calendrier_mois"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp"
+            android:textColor="@color/journal_sur_rouge"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/echeance_jour"
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:fontFamily="serif"
+            android:gravity="center"
+            android:lineSpacingMultiplier="0.9"
+            android:maxLines="2"
+            android:textColor="@color/journal_rouge"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/echeance_quand"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:textAllCaps="true"
+            android:maxLines="1"
+            android:text="@string/echeance_widget_signe"
+            android:textColor="@color/journal_rouge"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/echeance_titre"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="serif"
+            android:textStyle="bold"
+            android:layout_marginTop="1dp"
+            android:maxLines="2"
+            android:text="@string/echeance_widget_attente"
+            android:textColor="@color/journal_titre"
+            android:textSize="15sp" />
+    </LinearLayout>
+</LinearLayout>

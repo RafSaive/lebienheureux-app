@@ -1,8 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Le Bien Heureux</string>
+    <string name="partager_labo">Nettoyer au Labo</string>
     <string name="une_widget_label">La une</string>
     <string name="une_widget_description">La une du Bien Heureux, mise à jour toute seule.</string>
     <string name="une_widget_signe">LE BIEN HEUREUX</string>
     <string name="une_widget_attente">La une arrive dès que le réseau est là.</string>
+    <string name="pause_widget_label">Votre pause est prête</string>
+    <string name="pause_widget_description">Les titres du moment, et combien de temps ça prend.</string>
+    <string name="pause_widget_signe">VOTRE PAUSE EST PRÊTE</string>
+    <string name="pause_widget_attente">Le journal attend, sans faire de bruit.</string>
+    <string name="echeance_widget_label">La prochaine échéance</string>
+    <string name="echeance_widget_description">La date à ne pas rater, et le geste à faire.</string>
+    <string name="echeance_widget_signe">À FAIRE</string>
+    <string name="echeance_widget_attente">Aucune date en vue. Profitez-en.</string>
+    <string name="dossier_widget_label">Un dossier suivi</string>
+    <string name="dossier_widget_description">Son chiffre du moment, ou son dernier fait.</string>
+    <string name="dossier_widget_signe">DOSSIER SUIVI</string>
+    <string name="dossier_widget_attente">Suivez un dossier dans l’app, il s’affichera ici.</string>
+    <plurals name="dossier_widget_nouveautes">
+        <item quantity="one">DOSSIER SUIVI • %d NOUVEAUTÉ</item>
+        <item quantity="other">DOSSIER SUIVI • %d NOUVEAUTÉS</item>
+    </plurals>
 </resources>

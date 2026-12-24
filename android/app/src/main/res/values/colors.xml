@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FAF8F3</color>
+    <!-- Le tirage de jour, pour les widgets (lib/theme.dart). -->
+    <color name="journal_papier">#FAF8F3</color>
+    <color name="journal_encre">#000000</color>
+    <color name="journal_titre">#101828</color>
+    <color name="journal_pale">#5F6675</color>
+    <color name="journal_rouge">#A70003</color>
+    <color name="journal_sur_rouge">#FAF8F3</color>
+    <color name="journal_filet">#D1D5DC</color>
 </resources>

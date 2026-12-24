@@ -1,0 +1,434 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../theme.dart';
+import 'barre_ecoute.dart';
+
+/// Marge des colonnes de l'app : 16 points sur un téléphone, une colonne de
+/// lecture centrée sur une tablette.
+double margeLaterale(BuildContext context) =>
+    math.max(16, (MediaQuery.sizeOf(context).width - 680) / 2);
+
+/// Un écran ouvert par-dessus le journal : titre en petites capitales, contenu
+/// défilant, et l'écoute en cours qui reste sous la main.
+class Ecran extends StatelessWidget {
+  const Ecran({
+    super.key,
+    required this.titre,
+    this.enfants,
+    this.corps,
+    this.actions = const [],
+  }) : assert((enfants == null) != (corps == null));
+
+  final String titre;
+
+  /// Lignes d'une page simple.
+  final List<Widget>? enfants;
+
+  /// Ou un contenu qui gère son propre défilement.
+  final Widget? corps;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final marge = margeLaterale(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(titre.toUpperCase(), style: context.typo.etiquette),
+        shape: Border(bottom: BorderSide(color: context.encres.filet)),
+        actions: actions,
+      ),
+      body:
+          corps ??
+          ListView(
+            padding: EdgeInsets.fromLTRB(marge, 20, marge, 40),
+            children: enfants!,
+          ),
+      bottomNavigationBar: const BarreEcoute(seule: true),
+    );
+  }
+}
+
+/// Le grand titre d'un onglet, avec une phrase d'explication dessous.
+class TitrePage extends StatelessWidget {
+  const TitrePage(this.titre, {super.key, this.note});
+
+  final String titre;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(titre, style: context.typo.titrePage),
+      ),
+      if (note != null) ...[
+        const SizedBox(height: 6),
+        Text(note!, style: context.typo.note),
+      ],
+      const SizedBox(height: 16),
+    ],
+  );
+}
+
+/// Un encadré sur papier creux, marqué d'un trait rouge à gauche.
+class Encart extends StatelessWidget {
+  const Encart({super.key, required this.child, this.onTap});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    return Material(
+      color: e.papierCreux,
+      shape: Border(left: BorderSide(color: e.rouge, width: 4)),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Une case à cocher dessinée comme dans un carnet, avec une vraie zone de
+/// toucher autour.
+class CaseAFaire extends StatelessWidget {
+  const CaseAFaire({
+    super.key,
+    required this.fait,
+    required this.onChanged,
+    required this.label,
+  });
+
+  final bool fait;
+  final VoidCallback onChanged;
+
+  /// Lu par les lecteurs d'écran : « Fait : iOS 27.3.1… ».
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    return Semantics(
+      checked: fait,
+      label: label,
+      child: InkResponse(
+        onTap: onChanged,
+        radius: 28,
+        child: SizedBox.square(
+          dimension: 48,
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Container(
+              width: 28,
+              height: 28,
+              margin: const EdgeInsets.only(top: 4),
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: fait ? e.encrePale : e.titre,
+                  width: 1.4,
+                ),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: fait
+                  ? Icon(Icons.check_rounded, size: 20, color: e.titre)
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un interrupteur avec son titre et son explication, sur toute la largeur.
+class LigneInterrupteur extends StatelessWidget {
+  const LigneInterrupteur({
+    super.key,
+    required this.titre,
+    required this.valeur,
+    required this.onChanged,
+    this.texte,
+  });
+
+  final String titre;
+  final String? texte;
+  final bool valeur;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: InkWell(
+      onTap: onChanged == null ? null : () => onChanged!(!valeur),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(titre, style: context.typo.bouton),
+                  if (texte != null) ...[
+                    const SizedBox(height: 3),
+                    Text(texte!, style: context.typo.note),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Switch(value: valeur, onChanged: onChanged),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Une ligne qui mène ailleurs : libellé, précision, chevron.
+class LigneLien extends StatelessWidget {
+  const LigneLien({
+    super.key,
+    required this.titre,
+    required this.onTap,
+    this.texte,
+    this.icone,
+    this.chevron = true,
+  });
+
+  final String titre;
+  final String? texte;
+  final IconData? icone;
+  final bool chevron;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      child: Row(
+        children: [
+          if (icone != null) ...[
+            Icon(icone, size: 24, color: context.encres.encreDoux),
+            const SizedBox(width: 14),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(titre, style: context.typo.bouton),
+                if (texte != null) ...[
+                  const SizedBox(height: 3),
+                  Text(texte!, style: context.typo.note),
+                ],
+              ],
+            ),
+          ),
+          if (chevron) ...[
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_right, color: context.encres.rouge),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// Des choix en pastilles : rouges quand ils sont pris.
+class Pastille extends StatelessWidget {
+  const Pastille({
+    super.key,
+    required this.label,
+    required this.choisie,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool choisie;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    // Sur papier de nuit, l'encre rouge est claire : le texte passe en foncé.
+    final fond = e.nuit ? e.rouge : const Color(0xFFA70003);
+    return Semantics(
+      button: true,
+      selected: choisie,
+      child: Material(
+        color: choisie ? fond : Colors.transparent,
+        shape: StadiumBorder(
+          side: BorderSide(color: choisie ? fond : e.filetMoyen, width: 1.2),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            child: Text(
+              label,
+              style: context.typo.bouton.copyWith(
+                fontSize: 14.5,
+                color: choisie ? e.papier : e.encreDoux,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Le capybara et sa phrase de fin, sous un double filet.
+class MotDuCapybara extends StatelessWidget {
+  const MotDuCapybara({
+    super.key,
+    required this.titre,
+    required this.texte,
+    this.dort = false,
+    this.onTap,
+  });
+
+  final String titre;
+  final String texte;
+  final bool dort;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const DoubleFilet(),
+      const SizedBox(height: 16),
+      Row(
+        children: [
+          Capybara(taille: 84, dort: dort, onTap: onTap),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  titre,
+                  style: context.typo.resume.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(texte, style: context.typo.resume.copyWith(fontSize: 17)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// Le capybara de la manchette. Après 23 h, il dort.
+class Capybara extends StatelessWidget {
+  const Capybara({super.key, this.taille = 84, this.dort = false, this.onTap});
+
+  final double taille;
+  final bool dort;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = Image.asset(
+      'assets/brand/capybara.png',
+      width: taille,
+      height: taille,
+      filterQuality: FilterQuality.medium,
+    );
+    return Semantics(
+      image: true,
+      label: dort ? 'Le capybara dort' : 'Le capybara',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: SizedBox(
+          width: taille,
+          height: taille,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (dort)
+                ColorFiltered(
+                  colorFilter: const ColorFilter.mode(
+                    Color(0x660B1026),
+                    BlendMode.srcATop,
+                  ),
+                  child: image,
+                )
+              else
+                image,
+              if (dort)
+                for (final (i, t) in const [0.20, 0.27, 0.35].indexed)
+                  Positioned(
+                    left: taille * (0.70 + i * 0.13),
+                    top: taille * (0.18 - i * 0.17),
+                    child: ExcludeSemantics(
+                      child: Text(
+                        'z',
+                        textScaler: TextScaler.noScaling,
+                        style: context.typo.chapo.copyWith(
+                          fontSize: taille * t,
+                          height: 1,
+                          color: context.encres.jaune,
+                        ),
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Le double filet noir qui ferme une page de journal.
+class DoubleFilet extends StatelessWidget {
+  const DoubleFilet({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 4,
+    decoration: BoxDecoration(
+      border: Border.symmetric(
+        horizontal: BorderSide(color: context.encres.titre, width: 1.2),
+      ),
+    ),
+  );
+}
+
+/// La ligne sous la manchette : « Jeudi 24 décembre 2026 · édition de midi ».
+class Folio extends StatelessWidget {
+  const Folio(this.texte, {super.key});
+
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 9),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: context.encres.titre)),
+    ),
+    child: Text(
+      texte,
+      textAlign: TextAlign.center,
+      style: context.typo.credit.copyWith(fontSize: 13, height: 1.3),
+    ),
+  );
+}

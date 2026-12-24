@@ -1,24 +1,89 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../ecoute/ecoute_controller.dart';
+import '../services/liens.dart';
 import '../services/local_store.dart';
-import '../services/une_widget.dart';
+import '../services/portier.dart';
 import '../services/wp_api.dart';
+import '../state/dossiers_controller.dart';
 import '../state/feed_controller.dart';
 import '../state/journal_controller.dart';
+import '../state/pause_controller.dart';
+import '../state/reglages.dart';
+import '../widgets/barre_ecoute.dart';
+import '../widgets/barre_onglets.dart';
+import '../widgets/ecran.dart';
 import '../widgets/manchette.dart';
 import '../widgets/nav_strip.dart';
-import '../widgets/tiles.dart';
+import 'a_faire_view.dart';
+import 'dossier_screen.dart';
+import 'dossiers_view.dart';
+import 'ecouter_view.dart';
 import 'journal_drawer.dart';
+import 'labo_screen.dart';
+import 'pause_view.dart';
 import 'rubrique_view.dart';
 import 'search_screen.dart';
+import 'secours_view.dart';
 import 'une_view.dart';
 
-/// Écran principal : manchette, bandeau des rubriques, puis la une ou la
-/// rubrique choisie.
+const _pause = 'pause';
+const _dossiers = 'dossiers';
+const _aFaire = 'a-faire';
+const _secours = 'secours';
+const _ecouter = 'ecouter';
+
+const List<Onglet> _onglets = [
+  (
+    cle: _pause,
+    nom: 'La pause',
+    icone: Icons.free_breakfast_outlined,
+    choisi: Icons.free_breakfast,
+  ),
+  (
+    cle: _dossiers,
+    nom: 'Dossiers',
+    icone: Icons.folder_outlined,
+    choisi: Icons.folder,
+  ),
+  (
+    cle: _aFaire,
+    nom: 'À faire',
+    icone: Icons.check_box_outlined,
+    choisi: Icons.check_box,
+  ),
+  _ongletSecours,
+];
+
+/// Le grand confort n'a que trois entrées, l'écoute d'abord. Le reste est dans
+/// le menu.
+const List<Onglet> _ongletsConfort = [
+  (
+    cle: _ecouter,
+    nom: 'Écouter',
+    icone: Icons.volume_up_outlined,
+    choisi: Icons.volume_up,
+  ),
+  (
+    cle: _pause,
+    nom: 'Lire',
+    icone: Icons.menu_book_outlined,
+    choisi: Icons.menu_book,
+  ),
+  _ongletSecours,
+];
+
+const Onglet _ongletSecours = (
+  cle: _secours,
+  nom: 'Secours',
+  icone: Icons.support_outlined,
+  choisi: Icons.support,
+);
+
+/// L'écran principal : la manchette, quatre onglets et, dans le premier, la
+/// pause puis les rubriques.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -26,99 +91,117 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
+class _HomeShellState extends State<HomeShell> {
   static const _une = 'une';
-
-  /// Au retour dans l'app après une absence plus longue, la une est rechargée.
-  static const _stale = Duration(minutes: 15);
-  DateTime _lastSync = DateTime.now();
 
   final _scaffold = GlobalKey<ScaffoldState>();
   final _feeds = <String, FeedController>{};
-  String _tab = _une;
-  late final WpApi _api;
-  late final LocalStore _store;
-  late final FeedController _home;
-  StreamSubscription<Uri?>? _widgetClicks;
-  String? _widgetUne;
+  late final Portier _portier;
+
+  /// Null = le premier onglet de la présentation choisie.
+  String? _onglet;
+
+  /// Dans le premier onglet : la pause, la une ou une rubrique.
+  String _page = _pause;
 
   @override
   void initState() {
     super.initState();
-    _api = context.read<WpApi>();
-    _store = context.read<LocalStore>();
-    _home = context.read<FeedController>()..addListener(_syncWidget);
-    UneWidget.initialLaunch().then(_openFromWidget);
-    _widgetClicks = UneWidget.clicks.listen(_openFromWidget);
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) return;
-    if (DateTime.now().difference(_lastSync) < _stale) return;
-    _lastSync = DateTime.now();
-    _home.refresh();
-    context.read<JournalController>().refresh();
+    _portier = Portier(context.read(), _entrer);
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _home.removeListener(_syncWidget);
-    _widgetClicks?.cancel();
+    _portier.fermer();
     for (final f in _feeds.values) {
       f.dispose();
     }
     super.dispose();
   }
 
-  /// Une nouvelle une vient d'arriver : le widget d'écran d'accueil se met à jour.
-  void _syncWidget() {
-    if (_home.loading || _home.offline || _home.articles.isEmpty) return;
-    final une = _home.articles.take(3).map((a) => a.id).join(',');
-    if (une == _widgetUne) return;
-    _widgetUne = une;
-    UneWidget.refresh();
-  }
+  // ---- Entrées
 
-  /// Ouvre l'article touché dans le widget, même s'il n'est pas dans la liste.
-  Future<void> _openFromWidget(Uri? uri) async {
-    final id = UneWidget.articleId(uri);
-    if (id == null || !mounted) return;
-    final journal = context.read<JournalController>();
-    for (final list in [
-      _home.articles,
-      for (final slug in AppConfig.homeSections) journal.section(slug),
-    ]) {
-      for (final a in list) {
-        if (a.id == id) return openArticle(context, list, a);
-      }
-    }
-    try {
-      final article = await _api.fetchPost(id);
-      if (mounted) openArticle(context, [article], article);
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+  void _entrer(Entree entree) {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    switch (entree) {
+      case EntreeTexte(:final texte):
+        ouvrirLabo(context, OutilLabo.lien, texte: texte);
+      case EntreeImage(:final chemin):
+        ouvrirLabo(context, OutilLabo.photo, image: chemin);
+      case EntreeLien(:final uri) when uri.scheme == 'lebienheureux':
+        _suivre(uri);
+      case EntreeLien(:final uri):
+        ouvrirLien(context, uri.toString());
     }
   }
 
-  /// Les rubriques déjà ouvertes restent en mémoire : y revenir est instantané.
-  FeedController _feedFor(int categoryId) => _feeds.putIfAbsent(
-    '$categoryId',
-    () => FeedController(
-      _api,
-      _store,
-      categoryId: categoryId,
-      cacheKey: 'cat:$categoryId',
-    )..start(),
+  /// `lebienheureux://article/4625`, `lebienheureux://pause`…
+  void _suivre(Uri uri) {
+    final id = int.tryParse(uri.pathSegments.firstOrNull ?? '');
+    switch (uri.host) {
+      case 'article' when id != null:
+        final journal = context.read<JournalController>();
+        ouvrirArticleParId(
+          context,
+          id,
+          connus: [
+            context.read<FeedController>().articles,
+            for (final slug in AppConfig.homeSections) journal.section(slug),
+          ],
+        );
+      case 'dossier':
+        _aller(_dossiers);
+        if (id != null) ouvrirDossier(context, id);
+      case 'pause':
+        _aller(_pause);
+      case _aFaire:
+        _aller(_aFaire);
+      case _secours:
+        _aller(_secours);
+      case _ecouter:
+        final pause = context.read<PauseController>().pause;
+        if (pause != null) {
+          context.read<EcouteController>().ecouter(pause.articles);
+        }
+      case 'labo':
+        ouvrirLabo(context, OutilLabo.lien);
+    }
+  }
+
+  // ---- Navigation
+
+  bool get _confort => context.read<Reglages>().grandConfort;
+
+  /// Un onglet absent du grand confort s'ouvre comme une page.
+  void _aller(String cle) {
+    final presents = _confort ? _ongletsConfort : _onglets;
+    if (presents.any((o) => o.cle == cle)) {
+      setState(() {
+        _onglet = cle;
+        if (cle == _pause) _page = _pause;
+      });
+      return;
+    }
+    _pousser(
+      cle == _dossiers ? 'Dossiers' : 'À faire',
+      cle == _dossiers ? const DossiersView() : const AFaireView(),
+    );
+  }
+
+  void _pousser(String titre, Widget corps) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => Ecran(titre: titre, corps: corps),
+    ),
   );
 
-  void _openRubrique(String slug) {
-    if (AppConfig.navRubriques.contains(slug)) {
-      setState(() => _tab = slug);
+  void _ouvrirRubrique(String slug) {
+    if (slug == DossiersController.slugRacine) return _aller(_dossiers);
+    if (!_confort && AppConfig.navRubriques.contains(slug)) {
+      setState(() {
+        _onglet = _pause;
+        _page = slug;
+      });
       return;
     }
     final category = context.read<JournalController>().bySlug(slug);
@@ -131,57 +214,135 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
+  void _toutLeJournal() {
+    if (_confort) {
+      _pousser('Tout le journal', UneView(onRubrique: _ouvrirRubrique));
+    } else {
+      setState(() => _page = _une);
+    }
+  }
+
+  Future<void> _rafraichir() => Future.wait([
+    context.read<FeedController>().refresh(),
+    context.read<JournalController>().refresh(),
+  ]);
+
+  /// Les rubriques déjà ouvertes restent en mémoire : y revenir est instantané.
+  FeedController _feedFor(int categoryId) => _feeds.putIfAbsent(
+    '$categoryId',
+    () => FeedController(
+      context.read<WpApi>(),
+      context.read<LocalStore>(),
+      categoryId: categoryId,
+      cacheKey: 'cat:$categoryId',
+    )..start(),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final journal = context.watch<JournalController>();
-    final items = [
-      (_une, 'À la une'),
-      for (final slug in AppConfig.navRubriques)
-        if (journal.bySlug(slug) case final c?) (slug, c.name),
-    ];
-    final category = _tab == _une ? null : journal.bySlug(_tab);
-
-    final Widget body;
-    if (category == null) {
-      body = UneView(onRubrique: _openRubrique);
-    } else {
-      body = ChangeNotifierProvider.value(
-        value: _feedFor(category.id),
-        child: RubriqueView(title: category.name),
-      );
-    }
+    final confort = context.select<Reglages, bool>((r) => r.grandConfort);
+    final onglets = confort ? _ongletsConfort : _onglets;
+    final onglet = onglets.any((o) => o.cle == _onglet)
+        ? _onglet!
+        : onglets.first.cle;
+    final accueil = onglet == onglets.first.cle && (confort || _page == _pause);
 
     return PopScope(
-      canPop: _tab == _une,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _tab = _une);
+      canPop: accueil,
+      onPopInvokedWithResult: (parti, _) {
+        if (parti) return;
+        setState(() {
+          _onglet = null;
+          _page = _pause;
+        });
       },
       child: Scaffold(
         key: _scaffold,
-        drawer: JournalDrawer(onRubrique: _openRubrique),
+        drawer: JournalDrawer(
+          onRubrique: _ouvrirRubrique,
+          onAFaire: confort ? () => _aller(_aFaire) : null,
+        ),
         appBar: JournalTopBar(
           onMenu: () => _scaffold.currentState?.openDrawer(),
           onSearch: () => Navigator.of(
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => const SearchScreen())),
         ),
-        body: Column(
-          children: [
-            NavStrip(
-              items: items,
-              selected: category == null ? _une : _tab,
-              onSelect: (key) => setState(() => _tab = key),
-            ),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                switchInCurve: Curves.easeOut,
-                child: KeyedSubtree(key: ValueKey(_tab), child: body),
+        body: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          switchInCurve: Curves.easeOut,
+          child: KeyedSubtree(
+            key: ValueKey(onglet),
+            child: switch (onglet) {
+              _dossiers => const DossiersView(),
+              _aFaire => const AFaireView(),
+              _secours => const SecoursView(),
+              _ecouter => EcouterView(onRefresh: _rafraichir),
+              _ when confort => PauseView(
+                onTout: _toutLeJournal,
+                onRefresh: _rafraichir,
               ),
+              _ => _journal(),
+            },
+          ),
+        ),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (onglet != _ecouter) const BarreEcoute(),
+            BarreOnglets(
+              onglets: onglets,
+              choisi: onglet,
+              grands: confort,
+              onChoix: (cle) => setState(() {
+                // Retoucher l'onglet ramène à la pause.
+                if (cle == _pause && onglet == _pause) _page = _pause;
+                _onglet = cle;
+              }),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  /// Le premier onglet : le bandeau, puis la pause, la une ou une rubrique.
+  Widget _journal() {
+    final journal = context.watch<JournalController>();
+    final category = _page == _pause || _page == _une
+        ? null
+        : journal.bySlug(_page);
+    final page = category == null && _page != _une ? _pause : _page;
+    return Column(
+      children: [
+        NavStrip(
+          items: [
+            (_pause, 'La pause'),
+            (_une, 'À la une'),
+            for (final slug in AppConfig.navRubriques)
+              if (journal.bySlug(slug) case final c?) (slug, c.name),
+          ],
+          selected: page,
+          onSelect: (cle) => setState(() => _page = cle),
+        ),
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOut,
+            child: KeyedSubtree(
+              key: ValueKey(page),
+              child: category != null
+                  ? ChangeNotifierProvider.value(
+                      value: _feedFor(category.id),
+                      child: RubriqueView(title: category.name),
+                    )
+                  : page == _une
+                  ? UneView(onRubrique: _ouvrirRubrique)
+                  : PauseView(onTout: _toutLeJournal, onRefresh: _rafraichir),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

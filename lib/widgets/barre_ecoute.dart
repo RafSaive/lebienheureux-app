@@ -1,0 +1,375 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../ecoute/ecoute_controller.dart';
+import '../ecoute/moteur_telephone.dart';
+import '../state/reglages.dart';
+import '../theme.dart';
+import '../util/dates.dart';
+import 'ecran.dart';
+import 'journal_bits.dart';
+
+/// L'écoute en cours, en bas de l'écran. Rien quand personne n'écoute.
+class BarreEcoute extends StatelessWidget {
+  const BarreEcoute({super.key, this.seule = false});
+
+  /// Seule en bas de l'écran : elle laisse la place du geste d'accueil.
+  final bool seule;
+
+  @override
+  Widget build(BuildContext context) {
+    final ecoute = context.watch<EcouteController>();
+    final e = context.encres;
+    final erreur = ecoute.erreur;
+    if (erreur != null) {
+      return _Fond(
+        seule: seule,
+        child: Row(
+          children: [
+            const SizedBox(width: 16),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(erreur, style: context.typo.note),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Fermer',
+              icon: const Icon(Icons.close_rounded),
+              onPressed: ecoute.effacerErreur,
+            ),
+          ],
+        ),
+      );
+    }
+    final article = ecoute.article;
+    if (!ecoute.active || article == null) return const SizedBox.shrink();
+    return _Fond(
+      seule: seule,
+      child: Row(
+        children: [
+          BoutonLecture(taille: 30, couleur: e.rouge),
+          Expanded(
+            child: Semantics(
+              button: true,
+              label: 'Réglages de l’écoute',
+              child: InkWell(
+                onTap: () => montrerEcoute(context),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        article.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.typo.titreCarte.copyWith(fontSize: 17),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        _etat(ecoute),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.typo.credit,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (ecoute.rang + 1 < ecoute.file.length)
+            IconButton(
+              tooltip: 'Article suivant',
+              icon: const Icon(Icons.skip_next_rounded, size: 28),
+              onPressed: ecoute.suivant,
+            ),
+          IconButton(
+            tooltip: 'Arrêter l’écoute',
+            icon: const Icon(Icons.close_rounded),
+            onPressed: ecoute.arreter,
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _etat(EcouteController c) {
+    if (c.prepare) return 'La voix se prépare…';
+    final place = c.file.length > 1
+        ? 'Article ${c.rang + 1} sur ${c.file.length}'
+        : 'À l’écoute';
+    return c.enLecture ? place : '$place, en pause';
+  }
+}
+
+class _Fond extends StatelessWidget {
+  const _Fond({required this.child, required this.seule});
+
+  final Widget child;
+  final bool seule;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.encres.papierCreux,
+    child: Container(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.encres.filet)),
+      ),
+      child: SafeArea(top: false, bottom: seule, child: child),
+    ),
+  );
+}
+
+/// Lecture, pause ou préparation, selon l'état.
+class BoutonLecture extends StatelessWidget {
+  const BoutonLecture({super.key, this.taille = 30, this.couleur});
+
+  final double taille;
+  final Color? couleur;
+
+  @override
+  Widget build(BuildContext context) {
+    final ecoute = context.watch<EcouteController>();
+    if (ecoute.prepare) {
+      return SizedBox.square(
+        dimension: taille + 18,
+        child: Center(
+          child: SizedBox.square(
+            dimension: taille * 0.66,
+            child: const CircularProgressIndicator(strokeWidth: 2.4),
+          ),
+        ),
+      );
+    }
+    return IconButton(
+      tooltip: ecoute.enLecture ? 'Pause' : 'Reprendre',
+      iconSize: taille,
+      color: couleur,
+      icon: Icon(
+        ecoute.enLecture ? Icons.pause_rounded : Icons.play_arrow_rounded,
+      ),
+      onPressed: ecoute.enLecture ? ecoute.pause : ecoute.reprendre,
+    );
+  }
+}
+
+void montrerEcoute(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (_) => const _FeuilleEcoute(),
+);
+
+/// Tous les réglages de l'écoute : ce qui passe, la vitesse, l'arrêt.
+class _FeuilleEcoute extends StatelessWidget {
+  const _FeuilleEcoute();
+
+  @override
+  Widget build(BuildContext context) {
+    final ecoute = context.watch<EcouteController>();
+    final article = ecoute.article;
+    final typo = context.typo;
+    if (!ecoute.active || article == null) {
+      return Padding(
+        padding: const EdgeInsets.all(28),
+        child: Text(
+          'L’écoute est terminée. Bonne fin de pause !',
+          textAlign: TextAlign.center,
+          style: typo.chapo,
+        ),
+      );
+    }
+    final vitesse = ecoute.vitesse;
+    final arret = ecoute.arretPrevu;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              ecoute.file.length > 1
+                  ? 'ARTICLE ${ecoute.rang + 1} SUR ${ecoute.file.length}'
+                  : 'À L’ÉCOUTE',
+              style: typo.signe,
+            ),
+            const SizedBox(height: 4),
+            Text(article.title, style: typo.titreUne),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: 'Article précédent',
+                  iconSize: 40,
+                  icon: const Icon(Icons.skip_previous_rounded),
+                  onPressed: ecoute.precedent,
+                ),
+                const SizedBox(width: 14),
+                BoutonLecture(taille: 64, couleur: context.encres.rouge),
+                const SizedBox(width: 14),
+                IconButton(
+                  tooltip: 'Article suivant',
+                  iconSize: 40,
+                  icon: const Icon(Icons.skip_next_rounded),
+                  onPressed: ecoute.suivant,
+                ),
+              ],
+            ),
+            const Etiquette(label: 'Vitesse'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final v in EcouteController.vitesses)
+                  Pastille(
+                    label: '× ${'$v'.replaceAll('.', ',')}',
+                    choisie: vitesse == v,
+                    onTap: () => ecoute.setVitesse(v),
+                  ),
+              ],
+            ),
+            const Etiquette(label: 'Arrêter'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Pastille(
+                  label: 'À la fin de l’article',
+                  choisie: ecoute.arretFinArticle,
+                  onTap: () => ecoute.programmerArret(
+                    finArticle: !ecoute.arretFinArticle,
+                  ),
+                ),
+                for (final minutes in const [10, 20, 30])
+                  Pastille(
+                    label: 'Dans $minutes min',
+                    choisie: false,
+                    onTap: () => ecoute.programmerArret(
+                      duree: Duration(minutes: minutes),
+                    ),
+                  ),
+              ],
+            ),
+            if (arret != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'La voix se taira à ${heure(arret)}.',
+                        style: typo.note,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: ecoute.programmerArret,
+                      child: const Text('Annuler'),
+                    ),
+                  ],
+                ),
+              ),
+            const Etiquette(label: 'La voix'),
+            Text(
+              ecoute.voixDuJournal
+                  ? 'Estelle, la voix du journal. Une voix de synthèse '
+                        'française de Kyutai (Pocket TTS, CC BY 4.0).'
+                  : '${ecoute.moteur.nom}. C’est la voix de votre téléphone : '
+                        'cet article n’a pas encore été lu par la voix du '
+                        'journal.',
+              style: typo.note,
+            ),
+            const SizedBox(height: 8),
+            LigneLien(
+              titre: 'Choisir la voix du téléphone',
+              onTap: () => montrerVoix(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+void montrerVoix(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (_) => const _FeuilleVoix(),
+);
+
+/// Les voix françaises du téléphone, la meilleure d'abord.
+class _FeuilleVoix extends StatefulWidget {
+  const _FeuilleVoix();
+
+  @override
+  State<_FeuilleVoix> createState() => _FeuilleVoixState();
+}
+
+class _FeuilleVoixState extends State<_FeuilleVoix> {
+  final _voix = MoteurTelephone.voixDisponibles();
+
+  @override
+  Widget build(BuildContext context) {
+    final reglages = context.watch<Reglages>();
+    final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    return SafeArea(
+      child: FutureBuilder(
+        future: _voix,
+        builder: (context, snap) {
+          final voix = snap.data ?? const <VoixTelephone>[];
+          final choisie = reglages.voix ?? voix.firstOrNull?.id;
+          return ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+            children: [
+              TitrePage(
+                'La voix du téléphone',
+                note:
+                    'Elle prend le relais quand un article n’a pas été lu par '
+                    'Estelle, la voix du journal, ou quand le réseau manque.',
+              ),
+              for (final v in voix)
+                InkWell(
+                  onTap: () => reglages.setVoix(v.id),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      children: [
+                        Icon(
+                          v.id == choisie
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_off,
+                          color: context.encres.rouge,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(v.libelle, style: context.typo.bouton),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 8),
+              Text(
+                ios
+                    ? 'Une voix bien plus naturelle se télécharge gratuitement '
+                          'dans les Réglages : cherchez « Voix » dans la partie '
+                          'Accessibilité, puis prenez en français une voix '
+                          '« Premium » ou « Améliorée ».'
+                    : 'Une voix plus naturelle s’installe gratuitement dans '
+                          'les Paramètres : cherchez « Synthèse vocale », puis '
+                          'les données vocales françaises.',
+                style: context.typo.note,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

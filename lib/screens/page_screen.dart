@@ -36,8 +36,8 @@ class _PageScreenState extends State<PageScreen> {
     final side = math.max(20.0, (MediaQuery.sizeOf(context).width - 680) / 2);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title.toUpperCase(), style: Typo.etiquette),
-        shape: const Border(bottom: BorderSide(color: Palette.filet)),
+        title: Text(widget.title.toUpperCase(), style: context.typo.etiquette),
+        shape: Border(bottom: BorderSide(color: context.encres.filet)),
       ),
       body: FutureBuilder<WpPage>(
         future: _page,
@@ -46,7 +46,7 @@ class _PageScreenState extends State<PageScreen> {
             return ListView(
               children: [
                 CapybaraMessage(
-                  title: 'Pas de réseau dans la pièce ?',
+                  title: 'Pas de réseau dans la pièce ?',
                   text: '${snap.error}',
                   action: 'Réessayer',
                   onAction: () => setState(() => _page = _load()),
@@ -66,7 +66,7 @@ class _PageScreenState extends State<PageScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(page.title, style: Typo.titreArticle),
+                      Text(page.title, style: context.typo.titreArticle),
                       const Filet(margin: 16),
                     ],
                   ),

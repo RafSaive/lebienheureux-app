@@ -16,8 +16,8 @@ class FavoritesScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('MES FAVORIS', style: Typo.etiquette),
-        shape: const Border(bottom: BorderSide(color: Palette.filet)),
+        title: Text('MES FAVORIS', style: context.typo.etiquette),
+        shape: Border(bottom: BorderSide(color: context.encres.filet)),
       ),
       body: items.isEmpty
           ? ListView(

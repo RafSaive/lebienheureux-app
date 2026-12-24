@@ -50,7 +50,7 @@ class UneView extends StatelessWidget {
             ),
           );
         }
-        rows.add((_) => const Filet(color: Palette.encre, margin: 22));
+        rows.add((_) => Filet(color: context.encres.encre, margin: 22));
 
         // Un article déjà affiché plus haut n'est pas répété dans les blocs.
         final shown = {for (final a in items.take(_une)) a.id};

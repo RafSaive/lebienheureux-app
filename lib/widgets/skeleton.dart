@@ -60,7 +60,7 @@ class _Block extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const ColoredBox(color: Palette.papierCreux);
+      ColoredBox(color: context.encres.papierCreux);
 }
 
 class _Line extends StatelessWidget {

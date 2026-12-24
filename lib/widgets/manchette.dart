@@ -41,7 +41,7 @@ class Manchette extends StatelessWidget {
                 fontSize: size,
                 height: 1,
                 letterSpacing: -0.02 * size,
-                color: Palette.rouge,
+                color: context.encres.rouge,
               ),
             ),
             Padding(
@@ -73,12 +73,13 @@ class _Tampon extends StatelessWidget {
           size * 0.28,
         ),
         decoration: BoxDecoration(
-          color: Palette.encre,
+          // Le tampon reste noir et jaune, même la nuit.
+          color: Colors.black,
           borderRadius: BorderRadius.circular(size * 0.12),
         ),
         foregroundDecoration: BoxDecoration(
           border: Border.all(
-            color: Palette.jaune.withValues(alpha: 0.8),
+            color: context.encres.jaune.withValues(alpha: 0.8),
             width: 0.8,
           ),
           borderRadius: BorderRadius.circular(size * 0.08),
@@ -92,7 +93,7 @@ class _Tampon extends StatelessWidget {
             fontSize: size,
             height: 1,
             letterSpacing: 0.1 * size,
-            color: Palette.jaune,
+            color: context.encres.jaune,
           ),
         ),
       ),
@@ -117,13 +118,13 @@ class JournalTopBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Palette.papier,
+      color: context.encres.papier,
       child: SafeArea(
         bottom: false,
         child: Container(
           height: preferredSize.height,
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Palette.filet)),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: context.encres.filet)),
           ),
           child: Row(
             children: [

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- L'édition de nuit, pour les widgets (lib/theme.dart). -->
+    <color name="journal_papier">#1B1916</color>
+    <color name="journal_encre">#EFE8DA</color>
+    <color name="journal_titre">#F7F1E5</color>
+    <color name="journal_pale">#ADA595</color>
+    <color name="journal_rouge">#F0A08F</color>
+    <color name="journal_sur_rouge">#1B1916</color>
+    <color name="journal_filet">#454037</color>
+</resources>

@@ -14,7 +14,11 @@ class Article {
     this.imageCredit = '',
     this.imageAlt = '',
     this.categories = const [],
-  });
+    this.categoryIds = const [],
+    this.tagIds = const [],
+    this.uneFin,
+    DateTime? modified,
+  }) : modified = modified ?? date;
 
   final int id;
 
@@ -36,23 +40,54 @@ class Article {
   final String imageCredit;
   final String imageAlt;
   final List<String> categories;
+  final List<int> categoryIds;
+  final List<int> tagIds;
+
+  /// Dernière modification sur le site.
+  final DateTime modified;
+
+  /// Jusqu'à quand la rédaction garde cet article à la une, si elle l'a épinglé.
+  final DateTime? uneFin;
+
+  /// Article connu par son seul titre (index des archives) : son texte est
+  /// demandé au site quand on l'ouvre.
+  bool get sansTexte => contentHtml.isEmpty;
+
+  /// Suite d'une affaire déjà racontée : « Mise à jour : … ».
+  bool get estUneSuite => title.toLowerCase().startsWith('mise à jour');
+
+  /// Le rendez-vous de 21 h : « Il est 21h, le bric-à-brac du 23 décembre ».
+  bool get estBricABrac => title.toLowerCase().contains('bric-à-brac');
 
   String? get rubrique => categories.isEmpty ? null : categories.first;
 
   /// Durée de lecture estimée, comme « ≈ 3 min de lecture » sur le site.
-  late final int readingMinutes = () {
-    final words = htmlToPlainText(contentHtml).split(' ').length;
-    return (words / 220).ceil().clamp(1, 999);
-  }();
+  late final int readingMinutes = dureeLecture.ceil().clamp(1, 999);
+
+  /// La même en minutes et décimales, pour composer une pause.
+  late final double dureeLecture = _mots / 220;
+
+  /// Lu à voix haute, un article prend un tiers de temps en plus.
+  late final double dureeEcoute = _mots / 165;
+
+  late final int _mots = htmlToPlainText(contentHtml).split(' ').length;
 
   /// Construit un article depuis un objet `post` de l'API REST WordPress
   /// (appelée avec `_embed`).
-  factory Article.fromWp(Map<String, dynamic> json) {
+  ///
+  /// Dans l'index des archives, les rubriques n'arrivent que par leur numéro :
+  /// [rubriques] donne alors leur nom.
+  factory Article.fromWp(
+    Map<String, dynamic> json, {
+    Map<int, String> rubriques = const {},
+  }) {
     final embedded = json['_embedded'] as Map<String, dynamic>? ?? const {};
     final media = _firstMap(embedded['wp:featuredmedia']);
     final (mark, title) = splitLeadingMark(
       htmlToPlainText(_rendered(json['title'])),
     );
+    final categoryIds = _ids(json['categories']);
+    final noms = _categoryNames(embedded['wp:term']);
     return Article(
       id: json['id'] as int,
       title: title,
@@ -68,7 +103,13 @@ class Article {
       thumbUrl: _sizeUrl(media, const ['lbn_cote', 'medium_large', 'large']),
       imageCredit: htmlToPlainText(_rendered(media?['caption'])),
       imageAlt: media?['alt_text'] as String? ?? '',
-      categories: _categoryNames(embedded['wp:term']),
+      categories: noms.isNotEmpty
+          ? noms
+          : [for (final id in categoryIds) ?rubriques[id]],
+      categoryIds: categoryIds,
+      tagIds: _ids(json['tags']),
+      modified: DateTime.tryParse('${json['modified_gmt']}Z'),
+      uneFin: _uneFin(json['meta']),
     );
   }
 
@@ -85,6 +126,10 @@ class Article {
     imageCredit: json['imageCredit'] as String? ?? '',
     imageAlt: json['imageAlt'] as String? ?? '',
     categories: (json['categories'] as List? ?? const []).cast<String>(),
+    categoryIds: _ids(json['categoryIds']),
+    tagIds: _ids(json['tagIds']),
+    modified: DateTime.tryParse(json['modified'] as String? ?? ''),
+    uneFin: DateTime.tryParse(json['uneFin'] as String? ?? ''),
   );
 
   Map<String, dynamic> toJson() => {
@@ -100,7 +145,27 @@ class Article {
     'imageCredit': imageCredit,
     'imageAlt': imageAlt,
     'categories': categories,
+    'categoryIds': categoryIds,
+    'tagIds': tagIds,
+    'modified': modified.toUtc().toIso8601String(),
+    'uneFin': ?uneFin?.toUtc().toIso8601String(),
   };
+
+  static List<int> _ids(Object? list) =>
+      list is List ? list.whereType<int>().toList() : const [];
+
+  /// « Garder à la une » : le thème du site note le début (secondes Unix)
+  /// et la durée en heures.
+  static DateTime? _uneFin(Object? meta) {
+    if (meta is! Map) return null;
+    final heures = num.tryParse('${meta['lbn_une_heures']}') ?? 0;
+    final debut = num.tryParse('${meta['lbn_une_debut']}') ?? 0;
+    if (heures <= 0 || debut <= 0) return null;
+    return DateTime.fromMillisecondsSinceEpoch(
+      (debut * 1000 + heures * 3600000).round(),
+      isUtc: true,
+    );
+  }
 
   static String _rendered(Object? field) =>
       field is Map ? (field['rendered'] as String? ?? '') : '';
@@ -121,17 +186,22 @@ class Article {
   }
 
   /// `wp:term` est une liste de listes : catégories d'abord, puis étiquettes.
+  /// Comme sur le site, un dossier ne sert pas de rubrique : il passe après.
   static List<String> _categoryNames(Object? terms) {
     if (terms is! List) return const [];
-    final names = <String>[];
+    final rubriques = <String>[];
+    final dossiers = <String>[];
     for (final group in terms) {
       if (group is! List) continue;
       for (final term in group) {
         if (term is Map && term['taxonomy'] == 'category') {
-          names.add(decodeEntities(term['name'] as String? ?? ''));
+          final lien = term['link'] as String? ?? '';
+          (lien.contains('/dossiers/') ? dossiers : rubriques).add(
+            decodeEntities(term['name'] as String? ?? ''),
+          );
         }
       }
     }
-    return names;
+    return [...rubriques, ...dossiers];
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 
+import '../config.dart';
 import '../models/article.dart';
 import '../services/local_store.dart';
 import '../services/wp_api.dart';
@@ -8,12 +9,19 @@ import '../services/wp_api.dart';
 /// Avec une [cacheKey], la première page est gardée pour s'afficher
 /// immédiatement au prochain lancement et servir hors-ligne.
 class FeedController extends ChangeNotifier {
-  FeedController(this._api, this._store, {this.categoryId, this.cacheKey});
+  FeedController(
+    this._api,
+    this._store, {
+    this.categoryId,
+    this.cacheKey,
+    this.perPage = AppConfig.perPage,
+  });
 
   final WpApi _api;
   final LocalStore _store;
   final int? categoryId;
   final String? cacheKey;
+  final int perPage;
 
   List<Article> _articles = const [];
   String _query = '';
@@ -55,6 +63,7 @@ class FeedController extends ChangeNotifier {
     try {
       final result = await _api.fetchPosts(
         page: 1,
+        perPage: perPage,
         categoryId: categoryId,
         search: _query,
       );
@@ -91,6 +100,7 @@ class FeedController extends ChangeNotifier {
     try {
       final result = await _api.fetchPosts(
         page: _page + 1,
+        perPage: perPage,
         categoryId: categoryId,
         search: _query,
       );

@@ -1,0 +1,80 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:workmanager/workmanager.dart';
+
+import 'avis/avertisseur.dart';
+import 'avis/en_fond.dart';
+import 'ecoute/ecran_verrouille.dart';
+import 'ecoute/lecteur.dart';
+import 'ecoute/moteur_telephone.dart';
+import 'ecoute/moteur_vocal.dart';
+import 'services/lexique.dart';
+import 'state/reglages.dart';
+
+/// Tout ce que l'app emprunte au téléphone : fichiers, son, notifications,
+/// heure. Les tests y mettent des doublures.
+class Telephone {
+  const Telephone({
+    required this.dossierSon,
+    required this.avertisseur,
+    required this.lecteur,
+    required this.moteur,
+    this.dossier,
+    this.ecranVerrouille,
+    this.lexique,
+    this.prononciation = const {},
+    this.maintenant = DateTime.now,
+  });
+
+  /// Où l'app range ses listes d'articles.
+  final Directory? dossier;
+
+  /// Où la voix du téléphone fabrique ses fichiers, le temps de l'écoute.
+  final Future<Directory> Function() dossierSon;
+  final Avertisseur avertisseur;
+  final Lecteur Function() lecteur;
+  final MoteurVocal Function(Reglages) moteur;
+  final EcranVerrouille? ecranVerrouille;
+  final Lexique? lexique;
+  final Map<String, String> prononciation;
+  final DateTime Function() maintenant;
+
+  static Future<Telephone> ouvrir() async {
+    final (dossier, lexique, prononciation, ecran, _) = await (
+      dossierDeLApp(),
+      Lexique.charger(),
+      _prononciation(),
+      _essayer(EcranVerrouille.creer()),
+      _essayer(Workmanager().initialize(verifierEnFond)),
+    ).wait;
+    return Telephone(
+      dossier: dossier,
+      dossierSon: getTemporaryDirectory,
+      avertisseur: AvertisseurTelephone(),
+      lecteur: LecteurJustAudio.new,
+      moteur: (r) => MoteurTelephone(choix: () => r.voix),
+      ecranVerrouille: ecran,
+      lexique: lexique,
+      prononciation: prononciation,
+    );
+  }
+
+  static Future<Map<String, String>> _prononciation() async => (jsonDecode(
+    await rootBundle.loadString('assets/donnees/prononciation.json'),
+  ) as Map).cast<String, String>();
+
+  /// Le journal s'ouvre même si l'écran verrouillé ou la vérification en
+  /// arrière-plan ne démarrent pas.
+  static Future<T?> _essayer<T>(Future<T> f) async {
+    try {
+      return await f;
+    } on Object catch (e) {
+      debugPrint('Service du téléphone indisponible : $e');
+      return null;
+    }
+  }
+}

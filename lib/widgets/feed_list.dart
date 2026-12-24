@@ -59,7 +59,7 @@ class _FeedListState extends State<FeedList> {
           children: [
             if (c.error != null)
               CapybaraMessage(
-                title: 'Pas de réseau dans la pièce ?',
+                title: 'Pas de réseau dans la pièce ?',
                 text:
                     '${c.error}\nLe journal arrive dès que la connexion revient.',
                 action: 'Réessayer',
@@ -102,17 +102,20 @@ class _FeedListState extends State<FeedList> {
       );
     }
     final text = c.offline
-        ? 'Hors-ligne : voici l’édition gardée sous le coude.'
+        ? 'Hors-ligne : voici l’édition gardée sous le coude.'
         : c.hasMore
         ? ''
-        : 'Fin du rouleau : vous avez tout lu !';
+        : 'Fin du rouleau : vous avez tout lu !';
     if (text.isEmpty) return const SizedBox(height: 48);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 28),
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: Typo.chapo.copyWith(fontSize: 17, color: Palette.encrePale),
+        style: context.typo.chapo.copyWith(
+          fontSize: 17,
+          color: context.encres.encrePale,
+        ),
       ),
     );
   }

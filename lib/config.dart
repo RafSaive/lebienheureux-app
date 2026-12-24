@@ -12,13 +12,12 @@ abstract final class AppConfig {
   /// Nombre d'articles chargés par page.
   static const perPage = 10;
 
+  /// La une en charge un peu plus : de quoi composer une pause de dix minutes
+  /// et emporter toute l'édition du jour.
+  static const perPageUne = 20;
+
   /// Rubriques du bandeau de navigation (slugs WordPress), comme le menu du site.
-  static const navRubriques = [
-    'actualites',
-    'bien-explique',
-    'pratique',
-    'dossiers',
-  ];
+  static const navRubriques = ['actualites', 'bien-explique', 'pratique'];
 
   /// Blocs de rubrique affichés sur la une, dans l'ordre du site.
   static const homeSections = ['bien-explique', 'ia-encore', 'pratique'];
@@ -29,6 +28,14 @@ abstract final class AppConfig {
     ('a-propos', 'À propos'),
     ('mentions-legales', 'Mentions légales'),
   ];
+
+  /// Page où la rédaction peut tenir la liste « À faire avant le… » (voir
+  /// `Echeance.lirePage`). Tant qu'elle n'existe pas, l'app utilise sa propre
+  /// liste, `assets/donnees/echeances.json`.
+  static const pageEcheances = 'a-faire-avant-le';
+
+  /// La boîte des lecteurs : questions, erreurs, alertes.
+  static const adresseCapybara = 'capibara@lebienheureux.be';
 
   /// Le formulaire de contact reste sur le site.
   static const contactUrl = '$siteUrl/contact/';

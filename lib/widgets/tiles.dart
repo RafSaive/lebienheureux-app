@@ -28,8 +28,8 @@ class _Tap extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: () => openArticle(context, list, article),
-    splashColor: Palette.papierCreux,
-    highlightColor: Palette.papierCreux.withValues(alpha: 0.5),
+    splashColor: context.encres.papierCreux,
+    highlightColor: context.encres.papierCreux.withValues(alpha: 0.5),
     child: child,
   );
 }
@@ -57,16 +57,19 @@ class UneTile extends StatelessWidget {
                 article.imageCredit,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Typo.credit,
+                style: context.typo.credit,
               ),
             ),
           const SizedBox(height: 12),
-          Text(article.title, style: Typo.titreUne),
+          Text(article.title, style: context.typo.titreUne),
           const SizedBox(height: 8),
           Signe(article: article),
           if (article.excerpt.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(article.excerpt, style: Typo.resume.copyWith(fontSize: 16.5)),
+            Text(
+              article.excerpt,
+              style: context.typo.resume.copyWith(fontSize: 16.5),
+            ),
           ],
         ],
       ),
@@ -95,7 +98,7 @@ class TitreTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(article.title, style: Typo.titreCarte),
+          Text(article.title, style: context.typo.titreCarte),
           const SizedBox(height: 6),
           Signe(article: article),
           if (resume && article.excerpt.isNotEmpty) ...[
@@ -104,7 +107,7 @@ class TitreTile extends StatelessWidget {
               article.excerpt,
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
-              style: Typo.resume,
+              style: context.typo.resume,
             ),
           ],
         ],
@@ -131,7 +134,7 @@ class PhotoTile extends StatelessWidget {
         children: [
           ArticleImage(url: article.thumbUrl, semanticLabel: article.imageAlt),
           const SizedBox(height: 10),
-          Text(article.title, style: Typo.titreCarte),
+          Text(article.title, style: context.typo.titreCarte),
           const SizedBox(height: 6),
           Signe(article: article),
         ],
@@ -179,7 +182,7 @@ class OverlayTile extends StatelessWidget {
                   article.title,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: Typo.titreCarte.copyWith(
+                  style: context.typo.titreCarte.copyWith(
                     color: Colors.white,
                     fontSize: 21,
                   ),

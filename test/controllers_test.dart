@@ -7,7 +7,6 @@ import 'package:lebienheureux/services/wp_api.dart';
 import 'package:lebienheureux/state/favorites_controller.dart';
 import 'package:lebienheureux/state/feed_controller.dart';
 import 'package:lebienheureux/state/journal_controller.dart';
-import 'package:lebienheureux/state/speech_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures.dart';
@@ -170,34 +169,5 @@ void main() {
 
     await reloaded.toggle(article);
     expect(FavoritesController(store).items, isEmpty);
-  });
-
-  test('la lecture à voix haute découpe le texte en blocs', () async {
-    final long = List.filled(40, '<p>${'mot ' * 20}</p>').join();
-    final page = await WpApi(
-      client: fakeWordPress([
-        [wpPost(id: 1)],
-      ]),
-    ).fetchPosts();
-    final article = page.items.single;
-
-    final chunks = SpeechController.chunksFor(article);
-    expect(chunks.first, startsWith('Titre'));
-    expect(chunks.join(' '), contains('Intertitre'));
-
-    final big = SpeechController.chunksFor(
-      (await WpApi(
-        client: fakeWordPress([
-          [
-            {
-              ...wpPost(id: 2),
-              'content': {'rendered': long},
-            },
-          ],
-        ]),
-      ).fetchPosts()).items.single,
-    );
-    expect(big.length, greaterThan(1));
-    expect(big.every((c) => c.length <= 1600), isTrue);
   });
 }

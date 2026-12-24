@@ -2,19 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../services/liens.dart';
 import '../state/journal_controller.dart';
+import '../state/memoire.dart';
 import '../theme.dart';
-import '../widgets/article_html.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/manchette.dart';
 import 'favorites_screen.dart';
 import 'page_screen.dart';
+import 'reglages_screen.dart';
 
-/// Menu latéral : favoris, toutes les rubriques et les pages du journal.
+/// Menu latéral : favoris, réglages, toutes les rubriques et les pages du
+/// journal.
 class JournalDrawer extends StatelessWidget {
-  const JournalDrawer({super.key, required this.onRubrique});
+  const JournalDrawer({super.key, required this.onRubrique, this.onAFaire});
 
   final ValueChanged<String> onRubrique;
+
+  /// « À faire », quand il n'est pas dans les onglets du bas.
+  final VoidCallback? onAFaire;
 
   @override
   Widget build(BuildContext context) {
@@ -36,12 +42,29 @@ class JournalDrawer extends StatelessWidget {
               child: Manchette(size: 24),
             ),
             const SizedBox(height: 8),
-            Text(AppConfig.tagline, style: Typo.chapo.copyWith(fontSize: 17)),
+            Text(
+              AppConfig.tagline,
+              style: context.typo.chapo.copyWith(fontSize: 17),
+            ),
             const SizedBox(height: 8),
             _Link(
               label: 'Mes favoris',
               icon: Icons.bookmark_border,
               onTap: () => push(const FavoritesScreen()),
+            ),
+            if (onAFaire case final ouvrir?)
+              _Link(
+                label: 'À faire',
+                icon: Icons.check_box_outlined,
+                onTap: () {
+                  Navigator.of(context).pop();
+                  ouvrir();
+                },
+              ),
+            _Link(
+              label: 'Réglages',
+              icon: Icons.tune_rounded,
+              onTap: () => push(const ReglagesScreen()),
             ),
             const Etiquette(label: 'Rubriques'),
             for (final c in journal.rubriques)
@@ -61,16 +84,37 @@ class JournalDrawer extends StatelessWidget {
             _Link(
               label: 'Contact',
               icon: Icons.north_east,
-              onTap: () => openLink(AppConfig.contactUrl),
+              onTap: () => ouvrirDehors(Uri.parse(AppConfig.contactUrl)),
             ),
             const SizedBox(height: 28),
             Text(
               'Fait en Belgique, à lire où vous voulez.\n'
               'Surtout là où vous pensez.',
-              style: Typo.credit,
+              style: context.typo.credit,
             ),
+            const _Rang(),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Le rang du lecteur, tout en bas, pour qui le cherche.
+class _Rang extends StatelessWidget {
+  const _Rang();
+
+  @override
+  Widget build(BuildContext context) {
+    final memoire = context.watch<Memoire>();
+    final jours = memoire.joursDeLecture;
+    if (jours == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Text(
+        '${memoire.rang.nom}, $jours ${jours == 1 ? 'jour' : 'jours'} de '
+        'lecture.',
+        style: context.typo.credit,
       ),
     );
   }
@@ -91,11 +135,11 @@ class _Link extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 11),
         child: Row(
           children: [
-            Expanded(child: Text(label.toUpperCase(), style: Typo.nav)),
+            Expanded(child: Text(label.toUpperCase(), style: context.typo.nav)),
             Icon(
               icon ?? Icons.chevron_right,
               size: 18,
-              color: Palette.encrePale,
+              color: context.encres.encrePale,
             ),
           ],
         ),

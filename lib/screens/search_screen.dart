@@ -13,7 +13,10 @@ import '../widgets/tiles.dart';
 
 /// « Chercher dans le journal ».
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
+  const SearchScreen({super.key, this.depart});
+
+  /// Recherche lancée d'emblée (« Les articles qui en parlent »).
+  final String? depart;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -21,17 +24,20 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   late final FeedController _feed;
+  late final _champ = TextEditingController(text: widget.depart);
   Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
     _feed = FeedController(context.read<WpApi>(), context.read<LocalStore>());
+    if (widget.depart case final mot?) _feed.search(mot);
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _champ.dispose();
     _feed.dispose();
     super.dispose();
   }
@@ -51,16 +57,17 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Scaffold(
         appBar: AppBar(
           titleSpacing: 0,
-          shape: const Border(bottom: BorderSide(color: Palette.filet)),
+          shape: Border(bottom: BorderSide(color: context.encres.filet)),
           title: TextField(
-            autofocus: true,
+            controller: _champ,
+            autofocus: widget.depart == null,
             textInputAction: TextInputAction.search,
-            style: Typo.resume.copyWith(fontSize: 18),
+            style: context.typo.resume.copyWith(fontSize: 18),
             decoration: InputDecoration(
               hintText: 'Chercher dans le journal',
-              hintStyle: Typo.resume.copyWith(
+              hintStyle: context.typo.resume.copyWith(
                 fontSize: 18,
-                color: Palette.encrePale,
+                color: context.encres.encrePale,
               ),
               border: InputBorder.none,
             ),
@@ -77,7 +84,7 @@ class _SearchScreenState extends State<SearchScreen> {
               return ListView(
                 children: const [
                   CapybaraMessage(
-                    title: 'Que cherche-t-on ?',
+                    title: 'Que cherche-t-on ?',
                     text:
                         'Un sujet, une marque, un mot du titre… '
                         'Le capybara fouille les archives.',
@@ -88,10 +95,10 @@ class _SearchScreenState extends State<SearchScreen> {
             return FeedList(
               controller: feed,
               storageKey: 'search',
-              emptyTitle: 'Rien trouvé pour « ${feed.query} »',
+              emptyTitle: 'Rien trouvé pour « ${feed.query} »',
               emptyText:
                   'Le capybara a pourtant bien cherché. '
-                  'Essayez un autre mot ?',
+                  'Essayez un autre mot ?',
               rows: (context) {
                 final items = feed.articles;
                 return [

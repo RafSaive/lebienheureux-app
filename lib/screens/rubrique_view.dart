@@ -32,15 +32,15 @@ class RubriqueView extends StatelessWidget {
             padding: const EdgeInsets.only(top: 18, bottom: 6),
             child: Text(
               title.toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: Fonts.manchette,
                 fontSize: 34,
                 height: 1.05,
-                color: Palette.encre,
+                color: context.encres.encre,
               ),
             ),
           ),
-          (_) => const Divider(color: Palette.filetMoyen),
+          (_) => Divider(color: context.encres.filetMoyen),
           (_) => const SizedBox(height: 16),
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) (_) => const Filet(margin: 16),
@@ -74,8 +74,8 @@ class RubriqueScreen extends StatelessWidget {
       )..start(),
       child: Scaffold(
         appBar: AppBar(
-          title: Text(title.toUpperCase(), style: Typo.etiquette),
-          shape: const Border(bottom: BorderSide(color: Palette.filet)),
+          title: Text(title.toUpperCase(), style: context.typo.etiquette),
+          shape: Border(bottom: BorderSide(color: context.encres.filet)),
         ),
         body: RubriqueView(title: title),
       ),

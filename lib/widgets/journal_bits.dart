@@ -7,14 +7,14 @@ import '../util/dates.dart';
 
 /// « 🛰️ ACTUALITÉS • 25 OCTOBRE 2026 »
 class Signe extends StatelessWidget {
-  const Signe({super.key, required this.article, this.color = Palette.rouge});
+  const Signe({super.key, required this.article, this.color});
 
   final Article article;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final style = Typo.signe.copyWith(color: color);
+    final style = context.typo.signe.copyWith(color: color);
     return Text.rich(
       TextSpan(
         style: style,
@@ -47,19 +47,21 @@ class Etiquette extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(top: 28, bottom: 14),
       padding: const EdgeInsets.only(bottom: 4),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Palette.encre)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.encres.encre)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Expanded(child: Text(label.toUpperCase(), style: Typo.etiquette)),
+          Expanded(
+            child: Text(label.toUpperCase(), style: context.typo.etiquette),
+          ),
           if (onToutVoir != null)
             InkWell(
               onTap: onToutVoir,
               child: Text(
                 'TOUT VOIR ›',
-                style: Typo.etiquette.copyWith(fontSize: 12),
+                style: context.typo.etiquette.copyWith(fontSize: 12),
               ),
             ),
         ],
@@ -79,7 +81,7 @@ class ArticleImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = const ColoredBox(color: Palette.papierCreux);
+    final placeholder = ColoredBox(color: context.encres.papierCreux);
     return AspectRatio(
       aspectRatio: 3 / 2,
       child: url == null
@@ -108,15 +110,15 @@ class ArticleImage extends StatelessWidget {
 
 /// Fine ligne grise entre deux articles.
 class Filet extends StatelessWidget {
-  const Filet({super.key, this.color = Palette.filet, this.margin = 14});
+  const Filet({super.key, this.color, this.margin = 14});
 
-  final Color color;
+  final Color? color;
   final double margin;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.symmetric(vertical: margin),
-    child: Divider(color: color, height: 1),
+    child: Divider(color: color ?? context.encres.filet, height: 1),
   );
 }
 
@@ -147,21 +149,23 @@ class CapybaraMessage extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: Typo.titreCarte.copyWith(fontSize: 22),
+            style: context.typo.titreCarte.copyWith(fontSize: 22),
           ),
           if (text != null) ...[
             const SizedBox(height: 8),
             Text(
               text!,
               textAlign: TextAlign.center,
-              style: Typo.resume.copyWith(color: Palette.encreDoux),
+              style: context.typo.resume.copyWith(
+                color: context.encres.encreDoux,
+              ),
             ),
           ],
           if (action != null) ...[
             const SizedBox(height: 20),
             OutlinedButton(
               onPressed: onAction,
-              style: journalButtonStyle,
+              style: journalButtonStyle(context),
               child: Text(action!.toUpperCase()),
             ),
           ],
@@ -172,15 +176,16 @@ class CapybaraMessage extends StatelessWidget {
 }
 
 /// Bouton encadré de rouge, comme « ÉCOUTER L'ARTICLE » sur le site.
-final journalButtonStyle = OutlinedButton.styleFrom(
-  foregroundColor: Palette.rouge,
-  side: const BorderSide(color: Palette.rouge),
-  shape: const RoundedRectangleBorder(),
-  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-  textStyle: const TextStyle(
-    fontFamily: Fonts.sans,
-    fontWeight: FontWeight.w700,
-    fontSize: 12,
-    letterSpacing: 0.6,
-  ),
-);
+ButtonStyle journalButtonStyle(BuildContext context) =>
+    OutlinedButton.styleFrom(
+      foregroundColor: context.encres.rouge,
+      side: BorderSide(color: context.encres.rouge),
+      shape: const RoundedRectangleBorder(),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      textStyle: const TextStyle(
+        fontFamily: Fonts.sans,
+        fontWeight: FontWeight.w700,
+        fontSize: 12,
+        letterSpacing: 0.6,
+      ),
+    );
