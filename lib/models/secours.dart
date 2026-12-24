@@ -45,8 +45,9 @@ class FicheSecours {
 
 const _parlerAUnProche = EtapeSecours(
   'Parlez-en à un proche',
-  'Un escroc vous demande le secret pour vous garder seul. Racontez tout, '
-      'sans honte : ces arnaques marchent aussi sur des gens très prudents.',
+  'Un escroc ou la honte vous pousseront souvent à garder l’arnaque secrète. '
+      'Racontez tout : ces arnaques marchent aussi sur des gens très '
+      'prudents !',
   geste: GesteSecours.proche,
 );
 
