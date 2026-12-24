@@ -13,7 +13,7 @@ import '../widgets/notification_polie.dart';
 import 'a_faire_view.dart';
 import 'secours_view.dart';
 
-/// Le premier lancement : pour qui, quel papier le soir, quels appareils,
+/// Le premier lancement : quelle taille, quel papier le soir, quels appareils,
 /// quelles notifications, et la notification polie. Chaque étape peut se passer, tout se change plus
 /// tard dans les réglages.
 class AccueilScreen extends StatefulWidget {
@@ -52,7 +52,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
   Widget build(BuildContext context) {
     final confort = context.watch<Reglages>().grandConfort;
     final etapes = <Widget>[
-      _PourQui(onChoix: () => _aller(1)),
+      _Presentation(onChoix: () => _aller(1)),
       // Le grand confort s'installe souvent pour quelqu'un d'autre : autant
       // laisser son numéro tout de suite.
       if (confort) const FormulaireProche(),
@@ -119,10 +119,10 @@ class _AccueilScreenState extends State<AccueilScreen> {
   }
 }
 
-/// Première question : l'app est-elle pour soi ou pour un parent ? Le texte
+/// Première question : taille classique ou grand confort visuel ? Le texte
 /// change de taille sous les yeux dès qu'on choisit.
-class _PourQui extends StatelessWidget {
-  const _PourQui({required this.onChoix});
+class _Presentation extends StatelessWidget {
+  const _Presentation({required this.onChoix});
 
   final VoidCallback onChoix;
 
@@ -152,11 +152,11 @@ class _PourQui extends StatelessWidget {
         const SizedBox(height: 8),
         const ChoixCompteur(),
         const SizedBox(height: 18),
-        Text('Ce téléphone est pour qui ?', style: typo.titreUne),
+        Text('Comment voulez-vous le lire ?', style: typo.titreUne),
         const SizedBox(height: 14),
         _Choix(
-          titre: 'Pour moi',
-          texte: 'La présentation normale du journal.',
+          titre: 'Taille classique du journal',
+          texte: 'Le texte à sa taille habituelle, avec tous les onglets.',
           onTap: () async {
             await reglages.setGrandConfort(false);
             onChoix();
@@ -164,10 +164,8 @@ class _PourQui extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _Choix(
-          titre: 'En grand confort',
-          texte:
-              'Grands caractères, gros boutons, l’écoute en premier. Pour un '
-              'parent, ou pour vos yeux.',
+          titre: 'Grand confort visuel',
+          texte: 'Grands caractères, gros boutons, l’écoute en premier.',
           grand: true,
           onTap: () async {
             await reglages.setGrandConfort(true);

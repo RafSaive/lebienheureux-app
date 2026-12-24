@@ -33,7 +33,7 @@ class ReglagesScreen extends StatelessWidget {
       titre: 'Réglages',
       enfants: [
         LigneInterrupteur(
-          titre: 'Grand confort',
+          titre: 'Grand confort visuel',
           texte: 'Grands caractères, gros boutons, l’écoute en premier.',
           valeur: r.grandConfort,
           onChanged: r.setGrandConfort,

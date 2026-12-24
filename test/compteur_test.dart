@@ -196,8 +196,8 @@ void main() {
         await t.pumpAndSettle();
       }
       expect(prefs.getBool('compter') ?? true, !couper);
-      await t.ensureVisible(find.text('Pour moi'));
-      await t.tap(find.text('Pour moi'));
+      await t.ensureVisible(find.text('Taille classique du journal'));
+      await t.tap(find.text('Taille classique du journal'));
       await t.pumpAndSettle();
       for (final bouton in ['Suite', 'Suite', 'Suite', 'Ouvrir le journal']) {
         await t.tap(find.text(bouton));

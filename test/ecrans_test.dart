@@ -69,8 +69,11 @@ void main() {
         telephone: faux(maintenant: noel, avertisseur: avertisseur),
         reglages: const {},
       );
-      expect(find.textContaining('Ce téléphone est pour qui'), findsOneWidget);
-      await toucher(t, 'Pour moi');
+      expect(
+        find.textContaining('Comment voulez-vous le lire'),
+        findsOneWidget,
+      );
+      await toucher(t, 'Taille classique du journal');
       expect(find.text('1 sur 4'), findsOneWidget);
       await toucher(t, 'Suite');
       await toucher(t, 'iPhone');
@@ -103,7 +106,7 @@ void main() {
         reglages: const {},
       );
       expect(nuit(), isFalse);
-      await toucher(t, 'Pour moi');
+      await toucher(t, 'Taille classique du journal');
       expect(find.textContaining('Un papier plus sombre'), findsOneWidget);
       await toucher(t, 'Toujours');
       expect(nuit(), isTrue);
@@ -122,7 +125,7 @@ void main() {
         telephone: faux(maintenant: noel, avertisseur: avertisseur),
         reglages: const {},
       );
-      await toucher(t, 'Pour moi');
+      await toucher(t, 'Taille classique du journal');
       await toucher(t, 'Suite');
       await toucher(t, 'Suite');
       await t.tap(find.byType(Switch).first);
@@ -142,7 +145,7 @@ void main() {
         ),
         reglages: const {},
       );
-      await toucher(t, 'Pour moi');
+      await toucher(t, 'Taille classique du journal');
       await toucher(t, 'Suite');
       await toucher(t, 'Suite');
       await t.tap(find.byType(Switch).first);
@@ -158,7 +161,7 @@ void main() {
         telephone: faux(maintenant: noel),
         reglages: const {},
       );
-      await toucher(t, 'En grand confort');
+      await toucher(t, 'Grand confort visuel');
       expect(find.text('1 sur 5'), findsOneWidget);
       expect(prefs.getBool('grand_confort'), isTrue);
       expect(find.byType(TextField), findsNWidgets(2));
@@ -267,7 +270,10 @@ void main() {
             telephone: faux(maintenant: noel),
             reglages: const {},
           );
-          await toucher(t, confort ? 'En grand confort' : 'Pour moi');
+          await toucher(
+            t,
+            confort ? 'Grand confort visuel' : 'Taille classique du journal',
+          );
           while (find.text('Suite').evaluate().isNotEmpty) {
             await toucher(t, 'Suite');
           }
