@@ -160,6 +160,22 @@ void main() {
       expect(moteur.dits, ['Bonjour.', 'Contenu.']);
     });
 
+    test('un EDIT, puis une nouvelle lecture : pas besoin de rouvrir l’app', () async {
+      final corrige = article(
+        1,
+        contenu:
+            '<p><strong>EDIT 1 · 24 déc. à 18:00</strong> : une précision.</p>'
+            '<p>Contenu.</p>',
+      );
+      final surLeSite = [media(1)];
+      final c = creer(media: surLeSite);
+      await c.ecouter([corrige]);
+      expect(c.proposition, isNotNull);
+      surLeSite.insert(0, media(1, edits: 1));
+      await c.ecouter([corrige]);
+      expect(c.voixDuJournal, isTrue);
+    });
+
     test('« Dépanner sans demander » : le téléphone lit d’office', () async {
       await reglages.setVoixSecours(true);
       final c = creer(media: [media(1)]);

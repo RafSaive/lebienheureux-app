@@ -64,7 +64,8 @@ class Enregistrements {
   Future<Map<int, Enregistrement>> pour(List<Article> articles) async {
     final manquants = [
       for (final a in articles)
-        if (!_connus.containsKey(a.id)) a.id,
+        // Une lecture dépassée par un EDIT a peut-être été refaite depuis.
+        if (!(_connus[a.id]?.aJour(a) ?? false)) a.id,
     ];
     _injoignable = false;
     if (manquants.isNotEmpty) {
