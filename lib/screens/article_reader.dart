@@ -596,7 +596,7 @@ class _Footer extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           'Une phrase vous a plu ? Restez appuyé dessus, puis « En faire une '
-          'carte ».',
+          'carte ».',
           style: context.typo.note,
         ),
         const SizedBox(height: 22),

@@ -79,7 +79,7 @@ class _CarteChangement extends StatelessWidget {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: '${edit.entete} : ',
+                        text: '${edit.entete} : ',
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       TextSpan(text: edit.texte),

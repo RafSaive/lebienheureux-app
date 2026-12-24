@@ -43,7 +43,7 @@ const explicationsAvis = {
   ),
   Avis.echeances: (
     'Vos échéances',
-    'Trois jours avant une date que vous avez choisie dans « À faire ».',
+    'Trois jours avant une date que vous avez choisie dans « À faire ».',
     '📌 À faire avant le 31 décembre : Copilot, se connecter pour garder ses '
         'conversations.',
   ),
@@ -192,7 +192,7 @@ AvisImmediat? choisirAvis({
         if (!reglages.dossiers.contains(id)) continue;
         return AvisImmediat(
           id: idDossier,
-          titre: '📂 ${dossiers[id] ?? 'Dossier suivi'} : un nouvel épisode',
+          titre: '📂 ${dossiers[id] ?? 'Dossier suivi'} : un nouvel épisode',
           texte: a.title,
           article: a,
         );

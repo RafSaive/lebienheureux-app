@@ -284,7 +284,7 @@ class BoutonGeste extends StatelessWidget {
               side: BorderSide(color: context.encres.encrePale),
             ),
             onPressed: () => remplirProche(context),
-            child: const Text('Le proche à appeler : à remplir'),
+            child: const Text('Le proche à appeler : à remplir'),
           );
         }
         final nom = reglages.procheNom.isEmpty

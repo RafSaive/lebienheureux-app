@@ -15,7 +15,8 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "be.lebienheureux.lebienheureux"
-    compileSdk = flutter.compileSdkVersion
+    // Demandé par flutter_local_notifications ; targetSdk ne bouge pas.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

@@ -65,7 +65,7 @@ class _ChoixAvisState extends State<ChoixAvis> {
           ),
         const SizedBox(height: 14),
         Text(
-          '$regleAvis Votre téléphone fabrique ces notifications lui-même : '
+          '$regleAvis Votre téléphone fabrique ces notifications lui-même : '
           'aucun serveur, aucun identifiant.',
           style: typo.note,
         ),
@@ -76,12 +76,12 @@ class _ChoixAvisState extends State<ChoixAvis> {
   /// Un interrupteur allumé qui n'a encore rien à surveiller le dit.
   static String? _complement(Avis a, Reglages r) => switch (a) {
     Avis.echeances =>
-      'Touchez « Me le rappeler » sous une date de l’onglet « À faire ».',
+      'Touchez « Me le rappeler » sous une date de l’onglet « À faire ».',
     Avis.dossiers when r.dossiers.isEmpty =>
       'Il reste à choisir un dossier : touchez « Suivre » dans l’onglet '
-          '« Dossiers ».',
+          '« Dossiers ».',
     Avis.failles when r.appareils.isEmpty =>
-      'Il reste à cocher vos appareils dans l’onglet « À faire ».',
+      'Il reste à cocher vos appareils dans l’onglet « À faire ».',
     _ => null,
   };
 }

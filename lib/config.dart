@@ -24,7 +24,7 @@ abstract final class AppConfig {
 
   /// Pages du site lisibles dans l'app (slug, titre).
   static const pages = [
-    ('le-bien-heureux', 'Le Bien Heureux ?'),
+    ('le-bien-heureux', 'Le Bien Heureux ?'),
     ('a-propos', 'À propos'),
     ('mentions-legales', 'Mentions légales'),
   ];

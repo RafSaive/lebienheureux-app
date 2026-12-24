@@ -107,8 +107,7 @@ class TexteADire {
   /// Le même texte, tel qu'il se prononce.
   String dire(String texte) {
     var t = texte
-        .replaceAll(' ', ' ')
-        .replaceAll(' ', ' ')
+        .replaceAll(RegExp('[\u00a0\u202f]'), ' ')
         .replaceAll(_emoji, '')
         .replaceAllMapped(
           // 078 170 170 : un numéro se dicte par groupes.

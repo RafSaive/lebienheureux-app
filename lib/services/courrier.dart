@@ -26,7 +26,7 @@ enum Motif {
   alerte(
     'Lancer une alerte',
     'Alerte',
-    'Une arnaque, une panne, un changement que personne n’a annoncé : '
+    'Une arnaque, une panne, un changement que personne n’a annoncé : '
         'racontez ce que vous voyez, et depuis quand.',
     'Ce que je vois, où et depuis quand :',
   );

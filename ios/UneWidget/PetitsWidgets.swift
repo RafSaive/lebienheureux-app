@@ -37,7 +37,7 @@ struct ContenuPause: Contenu {
         titres: [
             "Les réglages à faire avant d’offrir un appareil connecté",
             "Pourquoi votre box chauffe derrière la télé",
-            "Le capybara a testé pour vous : une journée sans notification",
+            "Le capybara a testé pour vous : une journée sans notification",
         ])
 
     let annonce: String?
@@ -269,7 +269,7 @@ struct EcheanceWidgetView: View {
     private var dessin: some View {
         switch famille {
         case .accessoryInline:
-            Text(rien ? titre : "\(contenu.enClair ?? "") : \(titre)")
+            Text(rien ? titre : "\(contenu.enClair ?? "") : \(titre)")
         case .accessoryRectangular:
             Verrouille(signe: quand, titre: titre)
         case .systemSmall:

@@ -10,8 +10,11 @@ import 'package:lebienheureux/app.dart';
 import 'package:lebienheureux/avis/avertisseur.dart';
 import 'package:lebienheureux/ecoute/lecteur.dart';
 import 'package:lebienheureux/ecoute/moteur_vocal.dart';
+import 'package:lebienheureux/models/article.dart';
+import 'package:lebienheureux/models/echeance.dart';
 import 'package:lebienheureux/services/lexique.dart';
 import 'package:lebienheureux/services/wp_api.dart';
+import 'package:lebienheureux/state/reglages.dart';
 import 'package:lebienheureux/telephone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -241,6 +244,92 @@ Future<SharedPreferences> lancer(
   );
   await tester.pumpAndSettle();
   return prefs;
+}
+
+/// Un article déjà mis en forme, pour les règles qui n'ont pas besoin du site.
+Article article(
+  int id, {
+  String titre = 'Titre',
+  String chapo = '',
+  String contenu = '<p>Contenu.</p>',
+  DateTime? date,
+  DateTime? modifie,
+  DateTime? uneFin,
+  List<int> rubriques = const [1],
+  List<int> etiquettes = const [],
+}) => Article(
+  id: id,
+  title: titre,
+  excerpt: chapo,
+  contentHtml: contenu,
+  link: 'https://lebienheureux.be/2026/12/article-$id/',
+  date: date ?? DateTime(2026, 12, 24, 7),
+  modified: modifie,
+  uneFin: uneFin,
+  categoryIds: rubriques,
+  tagIds: etiquettes,
+);
+
+/// Un paragraphe de [minutes] de lecture, à 220 mots par minute.
+String minutesDeTexte(double minutes) =>
+    '<p>${List.filled((minutes * 220).round(), 'mot').join(' ')}.</p>';
+
+/// Le lexique embarqué, lu sans passer par le téléphone.
+Lexique lexiqueDuJournal() => Lexique([
+  for (final j in jsonDecode(
+    File('assets/donnees/lexique.json').readAsStringSync(),
+  ) as List)
+    Mot.fromJson((j as Map).cast<String, dynamic>()),
+]);
+
+/// Les vraies polices du journal : sans elles, un test ne voit pas un texte
+/// qui déborde.
+Future<void> chargerPolices() async {
+  const familles = {
+    'Baskervville': ['Regular'],
+    'CrimsonText': ['Regular', 'Italic', 'SemiBold', 'Bold'],
+    'OpenSans': ['Regular', 'SemiBold', 'Bold'],
+    'Gelasio': ['Regular', 'Italic', 'SemiBold', 'Bold'],
+    'ArchivoNarrow': ['Bold'],
+  };
+  for (final MapEntry(key: famille, value: styles) in familles.entries) {
+    final police = FontLoader(famille);
+    for (final s in styles) {
+      police.addFont(
+        Future.value(
+          ByteData.sublistView(
+            File('assets/fonts/$famille-$s.ttf').readAsBytesSync(),
+          ),
+        ),
+      );
+    }
+    await police.load();
+  }
+}
+
+/// Note ce que l'app demande au système de notifier.
+class AvertisseurFactice extends AvertisseurMuet {
+  AvertisseurFactice({this.accorde = true});
+
+  final bool accorde;
+  var demandes = 0;
+  final programmes = <Set<Avis>>[];
+
+  @override
+  Future<bool> demander() async {
+    demandes++;
+    return accorde;
+  }
+
+  @override
+  Future<void> programmer(
+    Reglages reglages,
+    List<Echeance> aRappeler, {
+    bool widgets = false,
+  }) async => programmes.add({
+    for (final a in Avis.values)
+      if (reglages.avis(a)) a,
+  });
 }
 
 /// Note ce qu'on lui demande de jouer ; [finir] fait avancer la file.

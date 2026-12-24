@@ -40,7 +40,7 @@ void _registerLicenses() {
       'La voix du journal, Estelle, est une voix de synthèse produite avec '
       'Kyutai Pocket TTS.\n\n'
       '© Kyutai. Licence Creative Commons Attribution 4.0 International '
-      '(CC BY 4.0) : https://creativecommons.org/licenses/by/4.0/deed.fr',
+      '(CC BY 4.0) : https://creativecommons.org/licenses/by/4.0/deed.fr',
     );
   });
 }

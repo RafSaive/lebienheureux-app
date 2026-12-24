@@ -43,7 +43,7 @@ class LienNettoye {
 
 const _campagne = (
   'Étiquette de campagne (Google Analytics et autres outils de statistiques)',
-  'Dit au site d’où vous venez : quel réseau, quelle lettre d’information, '
+  'Dit au site d’où vous venez : quel réseau, quelle lettre d’information, '
       'quelle publicité.',
 );
 
@@ -56,7 +56,7 @@ const _traceurs = <String, (String, String)>{
   'utm_id': _campagne,
   'fbclid': (
     'Facebook (Meta)',
-    'Identifiant de clic : permet de relier votre visite à un clic fait sur '
+    'Identifiant de clic : permet de relier votre visite à un clic fait sur '
         'Facebook.',
   ),
   'gclid': _googleAds,
@@ -69,22 +69,22 @@ const _traceurs = <String, (String, String)>{
   ),
   'msclkid': (
     'Microsoft Advertising (Bing)',
-    'Identifiant de clic : relie votre visite à une publicité Bing.',
+    'Identifiant de clic : relie votre visite à une publicité Bing.',
   ),
   'twclid': (
     'X (publicités)',
-    'Identifiant de clic : relie votre visite à une publicité X.',
+    'Identifiant de clic : relie votre visite à une publicité X.',
   ),
   'ttclid': (
     'TikTok (publicités)',
-    'Identifiant de clic : relie votre visite à une publicité TikTok.',
+    'Identifiant de clic : relie votre visite à une publicité TikTok.',
   ),
   'li_fat_id': ('LinkedIn', 'Identifiant de clic LinkedIn.'),
   'igsh': _instagram,
   'igshid': _instagram,
   'si': (
     'YouTube, Spotify',
-    'Code de partage ajouté à chaque lien copié ; selon plusieurs analyses, '
+    'Code de partage ajouté à chaque lien copié ; selon plusieurs analyses, '
         'il peut relier le lien à la personne qui l’a partagé.',
   ),
   'mc_cid': _mailchimp,
@@ -94,11 +94,11 @@ const _traceurs = <String, (String, String)>{
 
 const _googleAds = (
   'Google Ads',
-  'Identifiant de clic : relie votre visite à une publicité Google.',
+  'Identifiant de clic : relie votre visite à une publicité Google.',
 );
 const _instagram = (
   'Instagram',
-  'Code ajouté quand on partage un lien depuis Instagram ; la page s’ouvre '
+  'Code ajouté quand on partage un lien depuis Instagram ; la page s’ouvre '
       'sans lui.',
 );
 const _mailchimp = (
@@ -108,10 +108,10 @@ const _mailchimp = (
 
 const _surX = <String, String>{
   's':
-      'Comment le lien a été copié : 20 depuis la version web, 21 depuis iOS, '
+      'Comment le lien a été copié : 20 depuis la version web, 21 depuis iOS, '
       'etc.',
   't':
-      'Code qui change à chaque copie du même lien ; son rôle exact reste '
+      'Code qui change à chaque copie du même lien ; son rôle exact reste '
       'inconnu.',
 };
 
@@ -215,7 +215,7 @@ LienNettoye? nettoyerLien(String texte) {
           nom,
           'X',
           _surX[nom] ??
-              'Code ajouté au partage d’une publication X ; la publication '
+              'Code ajouté au partage d’une publication X ; la publication '
                   's’ouvre sans lui.',
         ),
       );

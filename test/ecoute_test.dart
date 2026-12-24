@@ -1,0 +1,222 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:lebienheureux/ecoute/ecoute_controller.dart';
+import 'package:lebienheureux/ecoute/enregistrements.dart';
+import 'package:lebienheureux/ecoute/texte_a_dire.dart';
+import 'package:lebienheureux/services/wp_api.dart';
+import 'package:lebienheureux/state/reglages.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fixtures.dart';
+
+void main() {
+  setUpAll(() => initializeDateFormatting('fr_FR'));
+
+  group('Le texte à dire', () {
+    const texte = TexteADire(prononciation: {'OVH': 'O V H'});
+
+    test('les chiffres se disent comme à la radio', () {
+      expect(
+        texte.dire('iOS 27.3.1 sort à 19 h 30'),
+        'iOS 27 point 3 point 1 '
+        'sort à 19 heures 30',
+      );
+      expect(texte.dire('Coupure dès 21h.'), 'Coupure dès 21 heures.');
+      expect(
+        texte.dire('292\u00a0000 clients, 4,99\u00a0€, 12\u00a0%'),
+        '292000 clients, 4,99 euros, 12 pour cent',
+      );
+      expect(
+        texte.dire('Appelez le 078 170 170.'),
+        'Appelez le 0 7 8, 1 7 0, 1 7 0.',
+      );
+    });
+
+    test('les sigles suivent la liste de prononciation, en entier', () {
+      expect(texte.dire('Chez OVH, OVHcloud'), 'Chez O V H, OVHcloud');
+    });
+
+    test('ni sources, ni légendes, ni renvois, ni tableau récité', () {
+      final a = article(
+        1,
+        titre: 'Une panne',
+        contenu:
+            '<p>Le réseau tombe (on en avait parlé\u00a0: <a href="x">la '
+            'panne de mai</a>). Il revient.</p>'
+            '<figure class="wp-block-image"><img src="a.jpg">'
+            '<figcaption>© Quelqu’un</figcaption></figure>'
+            '<h3>Que faire</h3>'
+            '<figure class="wp-block-table"><table><tr><td>42</td></tr></table>'
+            '<figcaption>Les prix par opérateur</figcaption></figure>'
+            '<p><em>Sources\u00a0: <a href="y">Le Soir</a></em></p>',
+      );
+      expect(texte.morceaux(a), [
+        'Une panne.',
+        'Le réseau tombe. Il revient.',
+        'Que faire.',
+        'Un tableau est à voir dans l’article : Les prix par opérateur.',
+      ]);
+    });
+
+    test('un long paragraphe se coupe aux fins de phrase', () {
+      final phrase = 'Voici ${'encore ' * 25}une phrase.';
+      final morceaux = texte.morceaux(
+        article(1, contenu: '<p>${List.filled(6, phrase).join(' ')}</p>'),
+      );
+      expect(morceaux.length, greaterThan(2));
+      for (final m in morceaux.skip(1)) {
+        expect(m, endsWith('.'));
+        expect(m.length, lessThanOrEqualTo(TexteADire.maxMorceau));
+      }
+    });
+  });
+
+  group('L’écoute', () {
+    late LecteurFactice lecteur;
+    late MoteurFactice moteur;
+    late Reglages reglages;
+
+    setUp(() async {
+      lecteur = LecteurFactice();
+      moteur = MoteurFactice();
+      SharedPreferences.setMockInitialValues({});
+      reglages = Reglages(await SharedPreferences.getInstance());
+    });
+
+    EcouteController creer({
+      List<Map<String, dynamic>> media = const [],
+      MoteurFactice? voix,
+    }) {
+      final c = EcouteController(
+        moteur: voix ?? moteur,
+        lecteur: lecteur,
+        reglages: reglages,
+        dossier: () async => Directory.systemTemp.createTemp('ecoute'),
+        enregistrements: Enregistrements(
+          WpApi(client: fakeWordPress(const [[]], media: media)),
+        ),
+        maintenant: () => DateTime(2026, 12, 24, 8),
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    Map<String, dynamic> media(int articleId, {int edits = 0}) => {
+      'post': articleId,
+      'source_url': 'https://lebienheureux.be/audio/$articleId.m4a',
+      'description': {
+        'rendered':
+            '<p>Texte lu\u00a0: version du 2026-12-24T17:15:55, $edits EDIT. '
+            'Voix de synthèse\u00a0: Estelle.</p>',
+      },
+      'media_details': {'length': 180},
+    };
+
+    test(
+      'deux articles enregistrés : la voix du journal, liaisons comprises',
+      () async {
+        final c = creer(media: [media(1), media(2)]);
+        await c.ecouter([article(1), article(2)]);
+
+        expect(c.enLecture, isTrue);
+        expect(c.voixDuJournal, isTrue);
+        expect(moteur.dits, isEmpty);
+        lecteur.finir();
+        await pumpEventQueue();
+        expect(lecteur.joues, [
+          'assets/voix/bonjour.m4a',
+          'https://lebienheureux.be/audio/1.m4a',
+          'https://lebienheureux.be/audio/2.m4a',
+          'assets/voix/fin.m4a',
+        ]);
+        lecteur.finir();
+        expect(c.article?.id, 2);
+        lecteur
+          ..finir()
+          ..finir();
+        await pumpEventQueue();
+        expect(c.active, isFalse);
+      },
+    );
+
+    test('sans enregistrement, le téléphone lit', () async {
+      final c = creer();
+      await c.ecouter([article(1, titre: 'Bonjour')]);
+      expect(c.enLecture, isTrue);
+      expect(c.voixDuJournal, isFalse);
+      expect(moteur.dits, ['Bonjour.', 'Contenu.']);
+    });
+
+    test('un EDIT paru depuis : le téléphone lit le texte à jour', () async {
+      final corrige = article(
+        1,
+        contenu:
+            '<p><strong>EDIT 1 · 24 déc. à 18:00</strong> : une précision.</p>'
+            '<p>Contenu.</p>',
+      );
+      final c = creer(media: [media(1)]);
+      await c.ecouter([corrige]);
+      expect(c.voixDuJournal, isFalse);
+      expect(moteur.dits.join(' '), contains('une précision'));
+
+      final relu = creer(media: [media(1, edits: 1)]);
+      await relu.ecouter([corrige]);
+      expect(relu.voixDuJournal, isTrue);
+    });
+
+    test(
+      'réseau coupé pendant l’écoute : le téléphone prend le relais',
+      () async {
+        final c = creer(media: [media(1)]);
+        await c.ecouter([article(1)]);
+        lecteur.tomberEnPanne();
+        await pumpEventQueue();
+        expect(c.enLecture, isTrue);
+        expect(c.voixDuJournal, isFalse);
+        expect(moteur.dits, isNotEmpty);
+      },
+    );
+
+    test('aucune voix du tout : l’app le dit', () async {
+      final c = creer(voix: MoteurFactice(disponible: false));
+      await c.ecouter([article(1)]);
+      expect(c.active, isFalse);
+      expect(c.erreur, contains('Aucune voix française'));
+    });
+
+    test('un appel coupe le son, la lecture reprend où elle était', () async {
+      final c = creer(media: [media(1)]);
+      await c.ecouter([article(1)]);
+      lecteur.couper();
+      expect(c.etat, EtatEcoute.pause);
+      await c.reprendre();
+      expect(c.enLecture, isTrue);
+      expect(lecteur.joue, isTrue);
+    });
+
+    test('arrêt à la fin de l’article, vitesse gardée', () async {
+      final c = creer(media: [media(1), media(2)]);
+      await c.setVitesse(1.3);
+      await c.ecouter([article(1), article(2)]);
+      expect(lecteur.vitesseDemandee, 1.3);
+      c.programmerArret(finArticle: true);
+      lecteur.finir();
+      await pumpEventQueue();
+      lecteur.finir();
+      expect(c.etat, EtatEcoute.pause);
+      expect(c.article?.id, 2);
+    });
+  });
+
+  test('les phrases de liaison sont dans l’app', () {
+    for (final f in [
+      TexteADire.liaisonAccueil(DateTime(2026, 1, 1, 8)),
+      TexteADire.liaisonAccueil(DateTime(2026, 1, 1, 20)),
+      TexteADire.liaisonFin,
+    ]) {
+      expect(File(f).existsSync(), isTrue, reason: f);
+    }
+  }, skip: 'enregistrées par le Mac, à ajouter');
+}

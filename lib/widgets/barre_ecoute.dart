@@ -278,7 +278,7 @@ class _FeuilleEcoute extends StatelessWidget {
               ecoute.voixDuJournal
                   ? 'Estelle, la voix du journal. Une voix de synthèse '
                         'française de Kyutai (Pocket TTS, CC BY 4.0).'
-                  : '${ecoute.moteur.nom}. C’est la voix de votre téléphone : '
+                  : '${ecoute.moteur.nom}. C’est la voix de votre téléphone : '
                         'cet article n’a pas encore été lu par la voix du '
                         'journal.',
               style: typo.note,
@@ -360,9 +360,9 @@ class _FeuilleVoixState extends State<_FeuilleVoix> {
                     ? 'Une voix bien plus naturelle se télécharge gratuitement '
                           'dans les Réglages : cherchez « Voix » dans la partie '
                           'Accessibilité, puis prenez en français une voix '
-                          '« Premium » ou « Améliorée ».'
+                          '« Premium » ou « Améliorée ».'
                     : 'Une voix plus naturelle s’installe gratuitement dans '
-                          'les Paramètres : cherchez « Synthèse vocale », puis '
+                          'les Paramètres : cherchez « Synthèse vocale », puis '
                           'les données vocales françaises.',
                 style: context.typo.note,
               ),

@@ -149,7 +149,7 @@ class _Changements extends StatelessWidget {
                   Text(
                     changements.length == 1
                         ? 'Vous l’aviez lu, il a changé'
-                        : 'Vous les aviez lus, ils ont changé : '
+                        : 'Vous les aviez lus, ils ont changé : '
                               '${changements.length} articles',
                     style: context.typo.signe.copyWith(fontSize: 13),
                   ),
@@ -403,7 +403,7 @@ class _FinState extends State<_Fin> {
             padding: const EdgeInsets.only(top: 10),
             child: Text(
               'Journal rangé dans ce téléphone '
-              '${jourRelatif(date, horloge.maintenant)} à ${heure(date)} : '
+              '${jourRelatif(date, horloge.maintenant)} à ${heure(date)} : '
               '${emporteur.articles} articles s’ouvrent sans réseau.',
               style: typo.note,
             ),

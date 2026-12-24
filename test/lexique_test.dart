@@ -1,0 +1,103 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lebienheureux/ecoute/texte_a_dire.dart';
+import 'package:lebienheureux/models/appareils.dart';
+import 'package:lebienheureux/models/echeance.dart';
+import 'package:lebienheureux/services/lexique.dart';
+
+import 'fixtures.dart';
+
+void main() {
+  final lexique = lexiqueDuJournal();
+
+  int soulignes(String html) => 'class="mot"'.allMatches(html).length;
+
+  group('le lexique', () {
+    test('ne souligne que la première apparition', () {
+      final html = lexique.souligner(
+        '<p>Un VPN cache l’adresse IP. Ce VPN est payant.</p><p>VPN.</p>',
+      );
+      expect('>VPN</a>'.allMatches(html), hasLength(1));
+      expect(html, contains('>adresse IP</a>'));
+    });
+
+    test('laisse tranquilles titres, liens, sources et tableaux', () {
+      const html =
+          '<h3>Le VPN</h3>'
+          '<p><a href="https://exemple.be">un VPN</a></p>'
+          '<p><em>Sources : le VPN de test</em></p>'
+          '<table><tr><td><p>VPN</p></td></tr></table>';
+      expect(lexique.souligner(html), html);
+    });
+
+    test('ne coupe pas un mot en deux', () {
+      const html = '<p>Un VPNiste, un super-VPN et la 5Go.</p>';
+      expect(lexique.souligner(html), html);
+    });
+
+    test('s’arrête à sept mots par article', () {
+      final tous = lexique.mots.take(20).map((m) => m.mot).join('. ');
+      expect(
+        soulignes(lexique.souligner('<p>$tous.</p><p>$tous.</p>')),
+        Lexique.maxParArticle,
+      );
+    });
+
+    test('retrouve chaque mot depuis le lien qu’il pose', () {
+      for (final m in lexique.mots) {
+        final html = lexique.souligner('<p>${m.mot}</p>');
+        final lien = RegExp('href="mot:([^"]+)"').firstMatch(html);
+        expect(lien, isNotNull, reason: m.mot);
+        expect(
+          lexique.chercher(Uri.decodeComponent(lien!.group(1)!))?.mot,
+          m.mot,
+        );
+      }
+    });
+
+    test('chaque explication est courte et finit par un point', () {
+      for (final m in lexique.mots) {
+        expect(m.sens.trim(), matches(RegExp(r'[.!?»]$')), reason: m.mot);
+        expect(m.sens.length, lessThanOrEqualTo(260), reason: m.mot);
+      }
+      final noms = [
+        for (final m in lexique.mots) ...{
+          for (final f in [m.mot, ...m.formes]) f.toLowerCase(),
+        },
+      ];
+      expect(noms.toSet(), hasLength(noms.length), reason: 'forme en double');
+    });
+  });
+
+  test('les échéances livrées avec l’app se lisent toutes', () {
+    final brut = jsonDecode(
+      File('assets/donnees/echeances.json').readAsStringSync(),
+    ) as List;
+    final connus = {for (final a in appareils) a.id};
+    final ids = <String>{};
+    for (final j in brut.cast<Map<String, dynamic>>()) {
+      final e = Echeance.fromJson(j)!;
+      expect(ids.add(e.id), isTrue, reason: '${e.id} en double');
+      expect(connus, containsAll(j['appareils'] as List), reason: e.id);
+      expect(j['lien'], startsWith('https://lebienheureux.be/'));
+    }
+  });
+
+  test('la prononciation prend l’expression longue avant la courte', () {
+    final mots = (jsonDecode(
+      File('assets/donnees/prononciation.json').readAsStringSync(),
+    ) as Map).cast<String, String>();
+    final voix = TexteADire(prononciation: mots);
+    expect(
+      voix.dire('GTA VI et GTA V sur PS5'),
+      'GTA six et GTA cinq sur PS cinq',
+    );
+    expect(
+      voix.dire('Transférez à suspect@safeonweb.be'),
+      endsWith('point b e'),
+    );
+    expect(voix.dire('Safeonweb et itsme'), 'Safe on web et itsmi');
+  });
+}

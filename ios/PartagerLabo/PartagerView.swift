@@ -47,14 +47,14 @@ struct PartagerView: View {
       Text(lien.propre.absoluteString)
         .font(.footnote).foregroundStyle(Journal.pale).textSelection(.enabled)
       if lien.propre.scheme == "http" {
-        Text("Connexion non chiffrée : n’y tapez ni mot de passe, ni numéro de carte.")
+        Text("Connexion non chiffrée : n’y tapez ni mot de passe, ni numéro de carte.")
           .font(.footnote).foregroundStyle(Journal.rouge)
       }
     }
 
     if lien.raccourci {
       texte(
-        "C’est un lien raccourci : la vraie destination est cachée derrière. Pour la connaître, "
+        "C’est un lien raccourci : la vraie destination est cachée derrière. Pour la connaître, "
           + "le Labo doit demander à \(lien.site), qui verra passer la demande.")
       Button(partage.demande ? "Je demande…" : "Montrer la vraie adresse") {
         Task { await partage.deplier(lien) }
@@ -74,10 +74,10 @@ struct PartagerView: View {
     } else if !lien.raccourci {
       texte("Aucun mouchard connu dans ce lien.")
     }
-    ForEach(lien.gardes, id: \.nom) { note("« \($0.nom) » reste : \($0.role).") }
+    ForEach(lien.gardes, id: \.nom) { note("« \($0.nom) » reste : \($0.role).") }
     if !lien.inconnus.isEmpty {
       note(
-        "Laissé en place, faute de savoir à quoi ça sert : "
+        "Laissé en place, faute de savoir à quoi ça sert : "
           + lien.inconnus.joined(separator: ", ") + ".")
     }
 

@@ -68,11 +68,11 @@ class _NotificationPolieState extends State<NotificationPolie> {
           child: Text(
             ios
                 ? 'Pour l’ajouter : restez appuyé sur un endroit vide de '
-                      'l’écran d’accueil, touchez « Modifier », puis « Ajouter '
-                      'un widget », et cherchez Le Bien Heureux. Il se pose '
+                      'l’écran d’accueil, touchez « Modifier », puis « Ajouter '
+                      'un widget », et cherchez Le Bien Heureux. Il se pose '
                       'aussi sur l’écran verrouillé.'
                 : 'Pour l’ajouter à la main : restez appuyé sur un endroit '
-                      'vide de l’écran d’accueil, touchez « Widgets », puis '
+                      'vide de l’écran d’accueil, touchez « Widgets », puis '
                       'cherchez Le Bien Heureux.',
             style: typo.resume,
           ),

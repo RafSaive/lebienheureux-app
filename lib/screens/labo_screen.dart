@@ -183,7 +183,7 @@ class _ResultatLienState extends State<ResultatLien> {
                 for (final (nom, role) in _lien.gardes)
                   '« $nom » reste : $role.',
                 if (_lien.inconnus.isNotEmpty)
-                  'Laissé en place, faute de savoir à quoi ça sert : '
+                  'Laissé en place, faute de savoir à quoi ça sert : '
                       '${_lien.inconnus.join(', ')}.',
               ].join('\n'),
               style: typo.note,
@@ -570,7 +570,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
 
   static String _constat(PhotoNettoyee p) {
     if (p.refaite) {
-      return 'Le Labo a refait cette photo à neuf, en JPEG : le lieu, la date '
+      return 'Le Labo a refait cette photo à neuf, en JPEG : le lieu, la date '
           'et l’appareil n’ont pas suivi.';
     }
     if (p.rienTrouve) {
