@@ -14,7 +14,7 @@ class ChoixCompteur extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = context.watch<Reglages>();
     return LigneInterrupteur(
-      titre: 'Compter les lectures, sans savoir qui lit',
+      titre: 'Compter les lectures, sans savoir qui lit',
       texte:
           'Des totaux, sans nom ni identifiant. Ils aident la rédaction à '
           'savoir ce qui vous sert.',
