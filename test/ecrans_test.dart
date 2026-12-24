@@ -1,0 +1,204 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:lebienheureux/avis/plan.dart';
+import 'package:lebienheureux/state/reglages.dart';
+
+import 'fixtures.dart';
+
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('fr_FR');
+    await chargerPolices();
+  });
+  setUp(mockHomeWidget);
+
+  final noel = DateTime(2026, 12, 24, 12, 32);
+
+  /// Une édition avec de vrais titres, longs, et un dossier.
+  final site = fakeWordPress(
+    [
+      [
+        wpPost(
+          id: 1,
+          title:
+              '📱 Une faille d’iOS déjà exploitée touche les iPhone, et la mise '
+              'à jour 27.3.1 est à installer ce soir',
+          content:
+              '<p>Apple corrige une faille. Un VPN n’y change rien.</p>'
+              '<h3>Que faire ?</h3><ul><li>Ouvrir les réglages.</li></ul>'
+              '<p><em>Sources : <a href="https://exemple.be">Apple</a></em></p>',
+          date: DateTime.utc(2026, 12, 24, 6),
+        ),
+        for (var i = 2; i <= 6; i++)
+          wpPost(
+            id: i,
+            title:
+                '🇧🇪 Un titre de longueur ordinaire, numéro $i, pour la une',
+            content: minutesDeTexte(2),
+            date: DateTime.utc(2026, 12, 24, 5 - i ~/ 3),
+          ),
+      ],
+    ],
+    byCategory: {
+      19: [
+        wpPost(id: 60, title: 'Starlink arrive', categoryId: 20),
+        wpPost(id: 61, title: 'Les satellites européens', categoryId: 20),
+      ],
+      20: [
+        wpPost(id: 60, title: 'Starlink arrive', categoryId: 20),
+        wpPost(id: 61, title: 'Les satellites européens', categoryId: 20),
+      ],
+    },
+  );
+
+  Future<void> toucher(WidgetTester t, String texte) async {
+    await t.ensureVisible(find.text(texte).last);
+    await t.pumpAndSettle();
+    await t.tap(find.text(texte).last);
+    await t.pumpAndSettle();
+  }
+
+  group('au premier lancement', () {
+    testWidgets('quatre étapes, puis le journal, sans rien demander', (
+      t,
+    ) async {
+      final avertisseur = AvertisseurFactice();
+      final prefs = await lancer(
+        t,
+        client: site,
+        telephone: faux(maintenant: noel, avertisseur: avertisseur),
+        reglages: const {},
+      );
+      expect(find.textContaining('Ce téléphone est pour qui'), findsOneWidget);
+      await toucher(t, 'Pour moi');
+      expect(find.text('1 sur 3'), findsOneWidget);
+      await toucher(t, 'iPhone');
+      await toucher(t, 'Suite');
+      expect(find.text('Des notifications rares'), findsOneWidget);
+      for (final s in t.widgetList<Switch>(find.byType(Switch))) {
+        expect(s.value, isFalse);
+      }
+      await toucher(t, 'Suite');
+      await toucher(t, 'Ouvrir le journal');
+
+      expect(find.text('La pause'), findsWidgets);
+      expect(prefs.getBool('accueil_fait'), isTrue);
+      expect(prefs.getStringList('appareils'), ['iphone']);
+      expect(avertisseur.demandes, 0);
+    });
+
+    testWidgets('l’autorisation vient au premier interrupteur', (t) async {
+      final avertisseur = AvertisseurFactice();
+      final prefs = await lancer(
+        t,
+        client: site,
+        telephone: faux(maintenant: noel, avertisseur: avertisseur),
+        reglages: const {},
+      );
+      await toucher(t, 'Pour moi');
+      await toucher(t, 'Suite');
+      await t.tap(find.byType(Switch).first);
+      await t.pumpAndSettle();
+      expect(avertisseur.demandes, 1);
+      expect(Avis.values.where(Reglages(prefs).avis), hasLength(1));
+      expect(find.text(avisRefuses), findsNothing);
+    });
+
+    testWidgets('un refus s’explique et ne laisse rien d’allumé', (t) async {
+      final prefs = await lancer(
+        t,
+        client: site,
+        telephone: faux(
+          maintenant: noel,
+          avertisseur: AvertisseurFactice(accorde: false),
+        ),
+        reglages: const {},
+      );
+      await toucher(t, 'Pour moi');
+      await toucher(t, 'Suite');
+      await t.tap(find.byType(Switch).first);
+      await t.pumpAndSettle();
+      expect(find.text(avisRefuses), findsOneWidget);
+      expect(Avis.values.where(Reglages(prefs).avis), isEmpty);
+    });
+
+    testWidgets('le grand confort demande d’abord le proche', (t) async {
+      final prefs = await lancer(
+        t,
+        client: site,
+        telephone: faux(maintenant: noel),
+        reglages: const {},
+      );
+      await toucher(t, 'En grand confort');
+      expect(find.text('1 sur 4'), findsOneWidget);
+      expect(prefs.getBool('grand_confort'), isTrue);
+      expect(find.byType(TextField), findsNWidgets(2));
+    });
+  });
+
+  // Un texte qui déborde fait échouer le test tout seul.
+  group('rien ne déborde', () {
+    for (final (nom, taille, echelle) in const [
+      ('petit téléphone', Size(320, 568), 1.0),
+      ('petit téléphone, grands caractères', Size(320, 568), 1.6),
+      ('iPhone, très grands caractères', Size(402, 874), 2.0),
+      ('tablette couchée', Size(1180, 820), 1.0),
+    ]) {
+      for (final confort in [false, true]) {
+        for (final soir in [false, true]) {
+          testWidgets(
+            '$nom${confort ? ', grand confort' : ''}${soir ? ', le soir' : ''}',
+            (t) async {
+              t.platformDispatcher.textScaleFactorTestValue = echelle;
+              addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+              await lancer(
+                t,
+                client: site,
+                taille: taille,
+                telephone: faux(
+                  maintenant: soir ? DateTime(2026, 12, 24, 21, 10) : noel,
+                  lexique: lexiqueDuJournal(),
+                ),
+                reglages: {
+                  'accueil_fait': true,
+                  'grand_confort': confort,
+                  'appareils': ['iphone', 'windows'],
+                  'dossiers_suivis': ['20'],
+                  'proche_nom': 'Bénédicte',
+                  'proche_numero': '0470 12 34 56',
+                },
+              );
+              final onglets = confort
+                  ? ['Lire', 'Secours', 'Écouter']
+                  : ['Dossiers', 'À faire', 'Secours', 'La pause'];
+              for (final o in onglets) {
+                await t.tap(find.text(o).last);
+                await t.pumpAndSettle();
+                for (var i = 0; i < 4; i++) {
+                  await t.drag(
+                    find.byType(Scrollable).last,
+                    const Offset(0, -450),
+                    warnIfMissed: false,
+                  );
+                  await t.pumpAndSettle();
+                }
+              }
+              await t.tap(find.byTooltip('Menu'));
+              await t.pumpAndSettle();
+              await toucher(t, 'RÉGLAGES');
+              for (var i = 0; i < 6; i++) {
+                await t.drag(
+                  find.byType(Scrollable).last,
+                  const Offset(0, -450),
+                  warnIfMissed: false,
+                );
+                await t.pumpAndSettle();
+              }
+            },
+          );
+        }
+      }
+    }
+  });
+}
