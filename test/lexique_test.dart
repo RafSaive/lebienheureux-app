@@ -96,7 +96,12 @@ void main() {
     );
     expect(
       voix.dire('Transférez à suspect@safeonweb.be'),
-      endsWith('point b e'),
+      'Transférez à suspect, arobase, safe on web point bé eu',
+    );
+    expect(
+      voix.dire('Sur cardstop.be, MyGov.be et lebienheureux.be/une.'),
+      'Sur cardstop point bé eu, MaïGov point bé eu et le bien heureux point '
+      'bé eu/une.',
     );
     expect(voix.dire('Safeonweb et itsme'), 'Safe on web et itsmi');
   });

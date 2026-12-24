@@ -143,9 +143,13 @@ class TexteADire {
         .replaceAll(RegExp(r'\bn°\s?'), 'numéro ')
         .replaceAll('≈', 'environ ');
     prononciation.forEach((ecrit, dit) {
+      // « .be » se lit au bout d'un nom ; le reste, en mot entier.
+      final avant = ecrit.startsWith('.')
+          ? r'(?<=[\p{L}\p{N}])'
+          : r'(?<![\p{L}\p{N}])';
       t = t.replaceAllMapped(
         RegExp(
-          '(?<![\\p{L}\\p{N}])${RegExp.escape(ecrit)}(?![\\p{L}\\p{N}])',
+          '$avant${RegExp.escape(ecrit)}(?![\\p{L}\\p{N}])',
           unicode: true,
         ),
         (_) => dit,
