@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -64,15 +65,23 @@ class VoixTelephone {
 /// ne liste que des voix qui fonctionnent sans réseau, pour qu'aucun article
 /// écouté ne parte chez un tiers.
 class MoteurTelephone implements MoteurVocal {
-  MoteurTelephone({this.choix});
+  MoteurTelephone({this.choix, this.patience = const Duration(seconds: 30)});
 
   static const canal = MethodChannel('be.lebienheureux/voix');
 
   /// Identifiant de la voix choisie par le lecteur, relu à chaque préparation.
   final String? Function()? choix;
 
+  /// Temps laissé à une voix pour dire un morceau.
+  final Duration patience;
+
+  /// La voix qui parle, puis celles qui peuvent la remplacer.
+  List<VoixTelephone> _voixPretes = const [];
   VoixTelephone? _voix;
   VoixTelephone? get voix => _voix;
+
+  // Un arrêt demandé pendant qu'une voix parle n'est pas une panne.
+  int _arrets = 0;
 
   @override
   String get nom => _voix?.libelle ?? 'Voix du téléphone';
@@ -94,7 +103,9 @@ class MoteurTelephone implements MoteurVocal {
   Future<bool> preparer() async {
     final voix = await voixDisponibles();
     final voulue = choix?.call();
-    _voix = voix.where((v) => v.id == voulue).firstOrNull ?? voix.firstOrNull;
+    final preferee = voix.where((v) => v.id == voulue).firstOrNull;
+    _voixPretes = [?preferee, ...voix.where((v) => v != preferee)];
+    _voix = _voixPretes.firstOrNull;
     return _voix != null;
   }
 
@@ -106,26 +117,43 @@ class MoteurTelephone implements MoteurVocal {
   }) async {
     final suffixe = defaultTargetPlatform == TargetPlatform.iOS ? 'caf' : 'wav';
     final chemin = '$dossier/$nom.$suffixe';
+    final arrets = _arrets;
+    // Une voix peut rester muette (mal téléchargée, abîmée par une mise à jour
+    // du téléphone) : on passe à la suivante, et on la garde.
+    for (final voix in _voixPretes.take(3).toList()) {
+      if (await _dire(texte, voix, chemin)) {
+        _voix = voix;
+        _voixPretes = [voix, ..._voixPretes.where((v) => v != voix)];
+        return chemin;
+      }
+      if (arrets != _arrets) break;
+    }
+    throw const VoixIndisponible(
+      'Votre téléphone n’a pas réussi à lire ce passage.',
+    );
+  }
+
+  Future<bool> _dire(String texte, VoixTelephone voix, String chemin) async {
     try {
-      await canal.invokeMethod<void>('dire', {
-        'texte': texte,
-        'voix': _voix?.id,
-        'chemin': chemin,
-      });
+      await canal
+          .invokeMethod<void>('dire', {
+            'texte': texte,
+            'voix': voix.id,
+            'chemin': chemin,
+          })
+          .timeout(patience);
+      return File(chemin).existsSync();
     } on PlatformException catch (e) {
-      debugPrint('Synthèse vocale : $e');
-      throw const VoixIndisponible(
-        'Votre téléphone n’a pas réussi à lire ce passage.',
-      );
+      debugPrint('${voix.libelle} : $e');
+    } on TimeoutException {
+      debugPrint('${voix.libelle} : aucune réponse');
     }
-    if (!File(chemin).existsSync()) {
-      throw const VoixIndisponible('La voix du téléphone n’a rien produit.');
-    }
-    return chemin;
+    return false;
   }
 
   @override
   Future<void> arreter() async {
+    _arrets++;
     try {
       await canal.invokeMethod<void>('arreter');
     } on MissingPluginException {

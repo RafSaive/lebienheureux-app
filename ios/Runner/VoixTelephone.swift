@@ -5,9 +5,23 @@ import Flutter
 /// liste les voix françaises et écrit un texte dit à voix haute dans un
 /// fichier audio, que le lecteur de l'app joue ensuite.
 final class VoixTelephone: NSObject {
-  private let synthese = AVSpeechSynthesizer()
+  enum Panne: LocalizedError {
+    case arretee, muette
+
+    var errorDescription: String? {
+      switch self {
+      case .arretee: return "La lecture a été arrêtée."
+      case .muette: return "Cette voix ne répond pas."
+      }
+    }
+  }
+
+  /// Au-delà, une voix qui n'a rien dit ne dira plus rien.
+  var patience: TimeInterval = 12
+
+  private var synthese = AVSpeechSynthesizer()
   // Une seule écriture à la fois : les morceaux arrivent l'un après l'autre.
-  private var enCours: UUID?
+  private var enCours: Ecriture?
 
   static func enregistrer(_ messager: FlutterBinaryMessenger) {
     let pont = VoixTelephone()
@@ -27,17 +41,22 @@ final class VoixTelephone: NSObject {
         resultat(FlutterError(code: "arguments", message: nil, details: nil))
         return
       }
-      ecrire(texte, voix: arguments["voix"] as? String, chemin: chemin, resultat)
+      ecrire(texte, voix: arguments["voix"] as? String, dans: URL(fileURLWithPath: chemin)) {
+        erreur in
+        resultat(
+          erreur.map {
+            FlutterError(code: "synthese", message: $0.localizedDescription, details: nil)
+          })
+      }
     case "arreter":
-      enCours = nil
-      synthese.stopSpeaking(at: .immediate)
+      arreter()
       resultat(nil)
     default:
       resultat(FlutterMethodNotImplemented)
     }
   }
 
-  private static func voixFrancaises() -> [[String: Any]] {
+  static func voixFrancaises() -> [[String: Any]] {
     AVSpeechSynthesisVoice.speechVoices()
       .filter { voix in
         voix.language.hasPrefix("fr")
@@ -57,52 +76,132 @@ final class VoixTelephone: NSObject {
       }
   }
 
-  private func ecrire(
-    _ texte: String, voix: String?, chemin: String, _ resultat: @escaping FlutterResult
+  /// Dit [texte] dans un fichier. [fini] est toujours appelé, une seule fois,
+  /// sur le fil principal.
+  func ecrire(
+    _ texte: String, voix: String?, dans url: URL, fini: @escaping (Error?) -> Void
   ) {
+    arreter()
     let phrase = AVSpeechUtterance(string: texte)
     phrase.voice =
       voix.flatMap(AVSpeechSynthesisVoice.init(identifier:))
       ?? AVSpeechSynthesisVoice(language: "fr-FR")
-    // Une respiration entre deux paragraphes.
-    phrase.postUtteranceDelay = 0.35
-
-    let url = URL(fileURLWithPath: chemin)
     try? FileManager.default.removeItem(at: url)
-    let travail = UUID()
+
+    let travail = Ecriture(url: url, patience: patience, fini: fini)
     enCours = travail
-    var fichier: AVAudioFile?
-    var fini = false
+    // La fin s'annonce par un tampon vide ou par le délégué, selon la voix.
+    synthese.delegate = travail
+    synthese.write(phrase) { travail.recevoir($0) }
+  }
 
-    func terminer(_ erreur: Error? = nil) {
-      guard !fini else { return }
-      fini = true
-      fichier = nil  // Ferme le fichier avant de rendre la main.
-      DispatchQueue.main.async {
-        if let erreur {
-          resultat(
-            FlutterError(code: "synthese", message: erreur.localizedDescription, details: nil))
-        } else {
-          resultat(nil)
-        }
-      }
+  func arreter() {
+    guard let travail = enCours else { return }
+    enCours = nil
+    guard !travail.termine else { return }
+    travail.finir(Panne.arretee)
+    // Une synthèse interrompue peut rester muette ensuite : on en prend une
+    // neuve. Et on n'arrête jamais une synthèse qui ne parle pas.
+    synthese.delegate = nil
+    synthese.stopSpeaking(at: .immediate)
+    synthese = AVSpeechSynthesizer()
+  }
+}
+
+/// Un morceau de texte en train de devenir un fichier. Les tampons arrivent
+/// sur un fil d'iOS, l'arrêt et la surveillance sur le fil principal.
+private final class Ecriture: NSObject, AVSpeechSynthesizerDelegate {
+  private let url: URL
+  private let patience: TimeInterval
+  private let fini: (Error?) -> Void
+  private let verrou = NSLock()
+  private var fichier: AVAudioFile?
+  private var clos = false
+  private var dernierSigne = Date()
+  private var garde: Timer?
+
+  init(url: URL, patience: TimeInterval, fini: @escaping (Error?) -> Void) {
+    self.url = url
+    self.patience = patience
+    self.fini = fini
+    super.init()
+    garde = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+      self?.surveiller()
     }
+  }
 
-    synthese.write(phrase) { [weak self] tampon in
-      guard let self, self.enCours == travail else { return terminer(CancellationError()) }
-      guard let pcm = tampon as? AVAudioPCMBuffer else { return }
-      // Un tampon vide annonce la fin de la phrase.
-      guard pcm.frameLength > 0 else { return terminer() }
-      do {
+  var termine: Bool { verrou.withLock { clos } }
+
+  func recevoir(_ tampon: AVAudioBuffer) {
+    guard let pcm = tampon as? AVAudioPCMBuffer else { return }
+    // Un tampon vide annonce la fin, sauf s'il arrive avant le premier son.
+    if pcm.frameLength == 0 {
+      if verrou.withLock({ fichier != nil }) { finir() }
+      return
+    }
+    do {
+      try verrou.withLock {
+        guard !clos else { return }
+        dernierSigne = Date()
         if fichier == nil {
           fichier = try AVAudioFile(
             forWriting: url, settings: pcm.format.settings,
             commonFormat: pcm.format.commonFormat, interleaved: pcm.format.isInterleaved)
         }
         try fichier?.write(from: pcm)
-      } catch {
-        terminer(error)
       }
+    } catch {
+      finir(error)
     }
+  }
+
+  func finir(_ erreur: Error? = nil) {
+    let premier: Bool = verrou.withLock {
+      guard !clos else { return false }
+      clos = true
+      if erreur == nil { respirer() }
+      fichier = nil  // Ferme le fichier avant de rendre la main.
+      return true
+    }
+    guard premier else { return }
+    DispatchQueue.main.async { [self] in
+      garde?.invalidate()
+      fini(erreur)
+    }
+  }
+
+  /// Une respiration entre deux paragraphes.
+  private func respirer() {
+    guard let fichier,
+      let silence = AVAudioPCMBuffer(
+        pcmFormat: fichier.processingFormat,
+        frameCapacity: AVAudioFrameCount(fichier.processingFormat.sampleRate * 0.35))
+    else { return }
+    silence.frameLength = silence.frameCapacity
+    for tampon in UnsafeMutableAudioBufferListPointer(silence.mutableAudioBufferList) {
+      if let donnees = tampon.mData { memset(donnees, 0, Int(tampon.mDataByteSize)) }
+    }
+    try? fichier.write(from: silence)
+  }
+
+  /// Jamais d'attente sans fin : si iOS oublie d'annoncer la fin, on garde ce
+  /// qui a été dit ; s'il n'a rien dit, l'app essaie une autre voix.
+  private func surveiller() {
+    let (attente, muette) = verrou.withLock {
+      (Date().timeIntervalSince(dernierSigne), fichier == nil)
+    }
+    guard attente > patience else { return }
+    finir(muette ? VoixTelephone.Panne.muette : nil)
+  }
+
+  func speechSynthesizer(_: AVSpeechSynthesizer, didFinish _: AVSpeechUtterance) {
+    // Les derniers tampons peuvent encore être en route.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
+      finir(verrou.withLock { fichier == nil } ? VoixTelephone.Panne.muette : nil)
+    }
+  }
+
+  func speechSynthesizer(_: AVSpeechSynthesizer, didCancel _: AVSpeechUtterance) {
+    finir(VoixTelephone.Panne.arretee)
   }
 }

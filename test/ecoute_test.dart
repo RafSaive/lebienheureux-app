@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/ecoute/ecoute_controller.dart';
 import 'package:lebienheureux/ecoute/enregistrements.dart';
+import 'package:lebienheureux/ecoute/moteur_telephone.dart';
+import 'package:lebienheureux/ecoute/moteur_vocal.dart';
 import 'package:lebienheureux/ecoute/texte_a_dire.dart';
 import 'package:lebienheureux/services/wp_api.dart';
 import 'package:lebienheureux/state/reglages.dart';
@@ -207,6 +211,82 @@ void main() {
       lecteur.finir();
       expect(c.etat, EtatEcoute.pause);
       expect(c.article?.id, 2);
+    });
+  });
+
+  group('La voix du téléphone', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    late Directory dossier;
+    setUp(() => dossier = Directory.systemTemp.createTempSync('voix'));
+    tearDown(() => dossier.deleteSync(recursive: true));
+
+    /// Un téléphone à deux voix. [parle] dit ce que fait chacune.
+    List<String> telephone(Future<void> Function(String voix) parle) {
+      final essais = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(MoteurTelephone.canal, (appel) async {
+            switch (appel.method) {
+              case 'voix':
+                return [
+                  for (final (id, qualite) in [('base', 0), ('premium', 2)])
+                    {
+                      'id': id,
+                      'nom': id,
+                      'langue': 'fr-FR',
+                      'qualite': qualite,
+                    },
+                ];
+              case 'dire':
+                final a = appel.arguments as Map;
+                essais.add(a['voix'] as String);
+                await parle(a['voix'] as String);
+                File(a['chemin'] as String).writeAsStringSync('son');
+            }
+            return null;
+          });
+      return essais;
+    }
+
+    Future<String> dire(MoteurTelephone m, String nom) =>
+        m.dire('Bonjour.', dossier: dossier.path, nom: nom);
+
+    test(
+      'une voix muette laisse la place à la suivante, pour de bon',
+      () async {
+        final essais = telephone(
+          (voix) =>
+              voix == 'premium' ? Completer<void>().future : Future.value(),
+        );
+        final m = MoteurTelephone(patience: const Duration(milliseconds: 20));
+        expect(await m.preparer(), isTrue);
+        expect(m.voix!.id, 'premium');
+        expect(File(await dire(m, 'un')).existsSync(), isTrue);
+        expect(m.voix!.id, 'base');
+        await dire(m, 'deux');
+        expect(essais, ['premium', 'base', 'base']);
+      },
+    );
+
+    test('aucune voix ne parle : l’attente s’arrête et l’app le dit', () async {
+      telephone((_) => throw PlatformException(code: 'synthese'));
+      final m = MoteurTelephone();
+      await m.preparer();
+      await expectLater(dire(m, 'un'), throwsA(isA<VoixIndisponible>()));
+    });
+
+    test('un arrêt demandé n’essaie pas les autres voix', () async {
+      final coupee = Completer<void>();
+      final essais = telephone((_) => coupee.future);
+      final m = MoteurTelephone();
+      await m.preparer();
+      final attente = expectLater(
+        dire(m, 'un'),
+        throwsA(isA<VoixIndisponible>()),
+      );
+      await m.arreter();
+      coupee.completeError(PlatformException(code: 'synthese'));
+      await attente;
+      expect(essais, ['premium']);
     });
   });
 

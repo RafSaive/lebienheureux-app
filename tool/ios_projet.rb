@@ -77,7 +77,7 @@ end
 # Les essais du Labo : le même code, les mêmes cas que l'app.
 cas = groupe.call('RunnerTests').files.find { |f| f.path == '../../test/nettoyeur_cas.json' } ||
       groupe.call('RunnerTests').new_reference('../../test/nettoyeur_cas.json')
-(logique + [cas]).each { |r| ajouter.call(essais, r) }
+(logique + [cas, reference.call('RunnerTests', 'VoixTelephoneTests.swift')]).each { |r| ajouter.call(essais, r) }
 
 # L'espace partagé entre l'app et ses widgets
 { runner => 'Runner/Runner.entitlements', widget => 'UneWidget/UneWidget.entitlements' }.each do |t, droits|

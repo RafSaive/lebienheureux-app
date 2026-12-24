@@ -34,6 +34,7 @@
 		D581B3BF4D897D8DC99FF7F6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1F691FD552799A95A385F82E /* PrivacyInfo.xcprivacy */; };
 		E4F45AEBB18E0504D60C615B /* PhotoSansLieu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19A2A5130390951A29A12570 /* PhotoSansLieu.swift */; };
 		E70F2594B09A73697F8628A7 /* PartagerLabo.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9EB48868514048E0F66E8D9F /* PartagerLabo.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		EB29A7734A519749FB7FFAF5 /* VoixTelephoneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3703C4F75A3A30F01221765 /* VoixTelephoneTests.swift */; };
 		ECE829B2C784579F497394EC /* UneWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3C4C68F5EFB5BA8D1FDB46A1 /* UneWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		ED35D99440889A434F5D0B36 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 088EA7AC524CA657ED6EE027 /* PrivacyInfo.xcprivacy */; };
 		FBE9BFFF0FFA5E84414FCACC /* PetitsWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06932CB4BAAEB4EBA0EDB79E /* PetitsWidgets.swift */; };
@@ -127,6 +128,7 @@
 		9EB48868514048E0F66E8D9F /* PartagerLabo.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PartagerLabo.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AC786517D7BFCBBADED32BCD /* nettoyeur_cas.json */ = {isa = PBXFileReference; includeInIndex = 1; name = nettoyeur_cas.json; path = ../../test/nettoyeur_cas.json; sourceTree = "<group>"; };
 		CF52C1618000F37EEA82620F /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		D3703C4F75A3A30F01221765 /* VoixTelephoneTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoixTelephoneTests.swift; sourceTree = "<group>"; };
 		DDD7CE295D4AA459217EEBE2 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		FF79964E381A63CCAF7B6E93 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -187,6 +189,7 @@
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
 				AC786517D7BFCBBADED32BCD /* nettoyeur_cas.json */,
+				D3703C4F75A3A30F01221765 /* VoixTelephoneTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -497,6 +500,7 @@
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
 				40523612DB50A7747FA3CA2D /* Nettoyeur.swift in Sources */,
 				9AABD0C484D06EA09BB56B4E /* PhotoSansLieu.swift in Sources */,
+				EB29A7734A519749FB7FFAF5 /* VoixTelephoneTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
