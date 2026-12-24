@@ -49,19 +49,24 @@ class Enregistrement {
   }
 }
 
-/// Retrouve les enregistrements du site. Une demande pour toute une pause ;
-/// sans réponse, l'app lit avec la voix du téléphone.
+/// Retrouve les enregistrements du site. Une demande pour toute une pause.
 class Enregistrements {
   Enregistrements(this._api);
 
   final WpApi _api;
   final _connus = <int, Enregistrement>{};
 
+  /// Le site n'a pas répondu à la dernière demande : un enregistrement manque
+  /// peut-être seulement au téléphone.
+  bool get injoignable => _injoignable;
+  bool _injoignable = false;
+
   Future<Map<int, Enregistrement>> pour(List<Article> articles) async {
     final manquants = [
       for (final a in articles)
         if (!_connus.containsKey(a.id)) a.id,
     ];
+    _injoignable = false;
     if (manquants.isNotEmpty) {
       try {
         // Du plus ancien au plus récent : le dernier déposé l'emporte.
@@ -69,7 +74,7 @@ class Enregistrements {
           _connus[e.articleId] = e;
         }
       } on ApiException {
-        // Hors-ligne : voir plus haut.
+        _injoignable = true;
       }
     }
     return {

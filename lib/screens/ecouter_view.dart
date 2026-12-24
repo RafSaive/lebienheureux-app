@@ -52,7 +52,8 @@ class EcouterView extends StatelessWidget {
                 icone: Icons.play_arrow_rounded,
                 titre: a.title,
                 chevron: false,
-                onTap: () => ecoute.ecouter(pause.articles, depuis: i),
+                onTap: () =>
+                    ecoute.ecouter(pause.articles, depuis: i, choisi: true),
               ),
           ],
           if (context.watch<Reglages>().procheNumero.isNotEmpty) ...[

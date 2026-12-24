@@ -113,6 +113,12 @@ class Reglages extends ChangeNotifier {
   Future<void> setVitesse(double v) =>
       _ecrire(() => _prefs.setDouble('ecoute_vitesse', v));
 
+  /// La voix du téléphone remplace d'office celle du journal quand un article
+  /// n'a pas encore été enregistré. Éteint au départ : on la propose.
+  bool get voixSecours => _prefs.getBool('ecoute_secours') ?? false;
+  Future<void> setVoixSecours(bool v) =>
+      _ecrire(() => _prefs.setBool('ecoute_secours', v));
+
   /// Voix choisie par le lecteur ; null = la meilleure trouvée.
   String? get voix => _prefs.getString('ecoute_voix');
   Future<void> setVoix(String? v) => _ecrire(

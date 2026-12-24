@@ -19,7 +19,7 @@ Gratuite, sans compte, sans pub. Les articles viennent directement du site WordP
 
 **Écouter**
 - L'édition entière ou un seul article, écran éteint compris, avec vitesse et minuterie
-- La voix d'Estelle (Kyutai Pocket TTS, CC BY 4.0) quand l'enregistrement est sur le site, sinon la meilleure voix française du téléphone
+- La voix d'Estelle (Kyutai Pocket TTS, CC BY 4.0). Si elle n'a pas encore lu un article, l'app le dit et propose la voix du téléphone
 
 **Agir**
 - **À faire** : les dates à ne pas rater, selon les appareils de la maison
@@ -68,7 +68,7 @@ L'app lit un article avec la voix d'Estelle si un fichier audio lui est rattach�
 
 > Texte lu : version du 2026-12-24T05:15:54, 0 EDIT.
 
-Si l'article a reçu un EDIT depuis, l'app laisse l'enregistrement de côté et lit avec la voix du téléphone.
+Si l'article a reçu un EDIT depuis, l'app laisse l'enregistrement de côté. Sans enregistrement à jour, elle propose la voix du téléphone, qui ne parle que sur demande (ou d'office, si le lecteur l'a choisi dans les réglages).
 
 ## Le compteur
 

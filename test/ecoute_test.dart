@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/ecoute/ecoute_controller.dart';
 import 'package:lebienheureux/ecoute/enregistrements.dart';
@@ -145,15 +146,66 @@ void main() {
       },
     );
 
-    test('sans enregistrement, le téléphone lit', () async {
+    test('sans Estelle, le téléphone attend un oui', () async {
       final c = creer();
       await c.ecouter([article(1, titre: 'Bonjour')]);
+      expect(c.active, isFalse);
+      expect(c.proposition, 'Estelle n’a pas encore lu cet article.');
+      expect(moteur.dits, isEmpty);
+
+      await c.avecLeTelephone();
+      expect(c.proposition, isNull);
       expect(c.enLecture, isTrue);
       expect(c.voixDuJournal, isFalse);
       expect(moteur.dits, ['Bonjour.', 'Contenu.']);
     });
 
+    test('« Dépanner sans demander » : le téléphone lit d’office', () async {
+      await reglages.setVoixSecours(true);
+      final c = creer(media: [media(1)]);
+      await c.ecouter([article(1), article(2)]);
+      expect(c.file.map((a) => a.id), [1, 2]);
+      expect(c.proposition, isNull);
+      expect(c.voixDuJournal, isTrue);
+    });
+
+    test('dans une pause, Estelle lit ce qu’elle a déjà lu', () async {
+      final pause = [article(1), article(2), article(3)];
+      final c = creer(media: [media(2), media(3)]);
+      await c.ecouter(pause);
+      expect(c.enLecture, isTrue);
+      expect(c.file.map((a) => a.id), [2, 3]);
+      expect(c.article?.id, 2);
+      expect(c.absents, 1);
+      expect(moteur.dits, isEmpty);
+
+      // L'article touché du doigt, et pas le suivant.
+      await c.ecouter(pause, choisi: true);
+      expect(c.active, isFalse);
+      expect(c.proposition, isNotNull);
+      await c.ecouter(pause, depuis: 2, choisi: true);
+      expect(c.article?.id, 3);
+    });
+
+    test('sans réseau, l’app ne dit pas qu’Estelle n’a pas lu', () async {
+      final c = EcouteController(
+        moteur: moteur,
+        lecteur: lecteur,
+        reglages: reglages,
+        dossier: () async => Directory.systemTemp.createTemp('ecoute'),
+        enregistrements: Enregistrements(
+          WpApi(
+            client: MockClient((_) async => throw const SocketException('x')),
+          ),
+        ),
+      );
+      addTearDown(c.dispose);
+      await c.ecouter([article(1)]);
+      expect(c.proposition, startsWith('Sans réseau'));
+    });
+
     test('un EDIT paru depuis : le téléphone lit le texte à jour', () async {
+      await reglages.setVoixSecours(true);
       final corrige = article(
         1,
         contenu:
@@ -171,9 +223,16 @@ void main() {
     });
 
     test(
-      'réseau coupé pendant l’écoute : le téléphone prend le relais',
+      'réseau coupé pendant l’écoute : le téléphone propose le relais',
       () async {
         final c = creer(media: [media(1)]);
+        await c.ecouter([article(1)]);
+        lecteur.tomberEnPanne();
+        await pumpEventQueue();
+        expect(c.active, isFalse);
+        expect(c.proposition, contains('réseau'));
+
+        await reglages.setVoixSecours(true);
         await c.ecouter([article(1)]);
         lecteur.tomberEnPanne();
         await pumpEventQueue();
@@ -184,6 +243,7 @@ void main() {
     );
 
     test('aucune voix du tout : l’app le dit', () async {
+      await reglages.setVoixSecours(true);
       final c = creer(voix: MoteurFactice(disponible: false));
       await c.ecouter([article(1)]);
       expect(c.active, isFalse);

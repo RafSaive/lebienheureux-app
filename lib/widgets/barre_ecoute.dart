@@ -12,26 +12,49 @@ import 'touche.dart';
 
 /// L'écoute en cours, en bas de l'écran. Rien quand personne n'écoute.
 class BarreEcoute extends StatelessWidget {
-  const BarreEcoute({super.key, this.seule = false});
+  const BarreEcoute({
+    super.key,
+    this.seule = false,
+    this.messagesSeuls = false,
+  });
 
   /// Seule en bas de l'écran : elle laisse la place du geste d'accueil.
   final bool seule;
+
+  /// Sur l'onglet Écouter, les commandes sont déjà en grand dans la page.
+  final bool messagesSeuls;
 
   @override
   Widget build(BuildContext context) {
     final ecoute = context.watch<EcouteController>();
     final e = context.encres;
-    final erreur = ecoute.erreur;
-    if (erreur != null) {
+    final proposition = ecoute.proposition;
+    final message = proposition ?? ecoute.erreur;
+    if (message != null) {
       return _Fond(
         seule: seule,
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(width: 16),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(erreur, style: context.typo.note),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(message, style: context.typo.note),
+                    if (proposition != null)
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          foregroundColor: e.rouge,
+                        ),
+                        onPressed: ecoute.avecLeTelephone,
+                        child: const Text('Écouter la voix du téléphone'),
+                      ),
+                  ],
+                ),
               ),
             ),
             IconButton(
@@ -44,7 +67,9 @@ class BarreEcoute extends StatelessWidget {
       );
     }
     final article = ecoute.article;
-    if (!ecoute.active || article == null) return const SizedBox.shrink();
+    if (messagesSeuls || !ecoute.active || article == null) {
+      return const SizedBox.shrink();
+    }
     return _Fond(
       seule: seule,
       child: Row(
@@ -104,6 +129,9 @@ class BarreEcoute extends StatelessWidget {
     final place = c.file.length > 1
         ? 'Article ${c.rang + 1} sur ${c.file.length}'
         : 'À l’écoute';
+    if (c.enLecture && c.absents > 0) {
+      return '$place, ${c.absents} sans Estelle pour l’instant';
+    }
     return c.enLecture ? place : '$place, en pause';
   }
 }
@@ -333,8 +361,15 @@ class _FeuilleVoixState extends State<_FeuilleVoix> {
               TitrePage(
                 'La voix du téléphone',
                 note:
-                    'Elle prend le relais quand un article n’a pas été lu par '
-                    'Estelle, la voix du journal, ou quand le réseau manque.',
+                    'Estelle, la voix du journal, passe toujours en premier. '
+                    'Celle du téléphone dépanne quand un article n’est pas '
+                    'encore lu, ou quand le réseau manque.',
+              ),
+              LigneInterrupteur(
+                titre: 'Dépanner sans demander',
+                texte: 'Sinon, l’app vous le propose à chaque fois.',
+                valeur: reglages.voixSecours,
+                onChanged: reglages.setVoixSecours,
               ),
               for (final v in voix)
                 Touche(

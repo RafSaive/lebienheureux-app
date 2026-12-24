@@ -304,7 +304,7 @@ class _HomeShellState extends State<HomeShell> {
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (onglet != _ecouter) const BarreEcoute(),
+            BarreEcoute(messagesSeuls: onglet == _ecouter),
             BarreOnglets(
               onglets: onglets,
               choisi: onglet,

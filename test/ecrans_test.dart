@@ -163,6 +163,38 @@ void main() {
     });
   });
 
+  group('Estelle d’abord', () {
+    for (final confort in [false, true]) {
+      testWidgets('sans elle, la voix du téléphone se propose'
+          '${confort ? ', en grand confort' : ''}', (t) async {
+        t.platformDispatcher.textScaleFactorTestValue = 1.6;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        await lancer(
+          t,
+          client: site,
+          taille: const Size(320, 568),
+          telephone: faux(maintenant: noel),
+          reglages: {'accueil_fait': true, 'grand_confort': confort},
+        );
+        final bouton = find.textContaining('Écouter cette pause');
+        await t.scrollUntilVisible(
+          bouton,
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await t.pumpAndSettle();
+        await t.tap(bouton);
+        await t.pumpAndSettle();
+        expect(find.textContaining('Estelle n’a pas encore lu'), findsOne);
+
+        await t.tap(find.text('Écouter la voix du téléphone'));
+        await t.pumpAndSettle();
+        expect(find.textContaining('Estelle n’a pas encore lu'), findsNothing);
+        expect(find.byTooltip('Pause'), findsOne);
+      });
+    }
+  });
+
   group('rien ne déborde', () {
     for (final (nom, taille, echelle) in const [
       ('petit téléphone', Size(320, 568), 1.0),

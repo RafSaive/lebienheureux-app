@@ -89,7 +89,9 @@ class ReglagesScreen extends StatelessWidget {
         ),
         LigneLien(
           titre: 'La voix du téléphone',
-          texte: 'Quand un article n’a pas été lu par la voix du journal',
+          texte: r.voixSecours
+              ? 'Quand Estelle n’a pas encore lu un article'
+              : 'Seulement quand vous la demandez',
           onTap: () => montrerVoix(context),
         ),
         LigneLien(
