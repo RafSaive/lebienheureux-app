@@ -38,7 +38,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter build apk --release
-      # Widget « La une » : lecture de l'API et rendu, sur la JVM (Robolectric).
+      # Widgets, menu Partager et e-mail, sur la JVM (Robolectric).
       - run: ./gradlew :app:testDebugUnitTest
         working-directory: android
       - run: flutter build appbundle --release
@@ -60,7 +60,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      # Build non signée (app + widget « La une ») : vérifie que tout compile.
+      # Build non signée (app, widgets, menu Partager) : vérifie que tout compile.
       # La signature et l'envoi sur TestFlight demandent un compte Apple Developer.
       - run: flutter build ios --release --no-codesign
       - run: cd build/ios/iphoneos && zip -qr ../../../Runner-unsigned.zip Runner.app
@@ -68,3 +68,10 @@ jobs:
         with:
           name: lebienheureux-ios-unsigned
           path: Runner-unsigned.zip
+      # Le Labo du menu Partager, écrit en Swift : mêmes cas que celui de l'app.
+      - run: |
+          flutter build ios --simulator --debug --no-codesign
+          TELEPHONE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
+          xcodebuild test -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
+            -destination "id=$TELEPHONE" -only-testing:RunnerTests \
+            CODE_SIGNING_ALLOWED=NO

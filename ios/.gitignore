@@ -32,3 +32,6 @@ Runner/GeneratedPluginRegistrant.*
 !default.mode2v3
 !default.pbxuser
 !default.perspectivev3
+
+# Équipe de signature, propre à chaque machine
+Flutter/Signature.xcconfig

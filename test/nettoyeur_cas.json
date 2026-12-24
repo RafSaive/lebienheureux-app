@@ -1,0 +1,54 @@
+[
+  {
+    "texte": "Regarde https://exemple.be/article?utm_source=x&utm_medium=social&id=12&fbclid=abc",
+    "propre": "https://exemple.be/article?id=12",
+    "site": "exemple.be",
+    "retires": ["utm_source", "utm_medium", "fbclid"],
+    "inconnus": ["id"]
+  },
+  {
+    "texte": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42&si=azerty",
+    "propre": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42",
+    "site": "youtube.com",
+    "retires": ["si"],
+    "gardes": ["v", "t"]
+  },
+  {
+    "texte": "https://x.com/quelquun/status/123?s=20&t=abc",
+    "propre": "https://x.com/quelquun/status/123",
+    "site": "x.com",
+    "retires": ["s", "t"]
+  },
+  {
+    "texte": "https://www.google.com/url?q=https://lebienheureux.be/2026/12/mon-article/&sa=D",
+    "propre": "https://lebienheureux.be/2026/12/mon-article/",
+    "site": "lebienheureux.be",
+    "notes": 1
+  },
+  {
+    "texte": "https://l.facebook.com/l.php?u=https%3A%2F%2Fexemple.be%2Fpage%3Ffbclid%3Dabc&h=zzz",
+    "propre": "https://exemple.be/page",
+    "site": "exemple.be",
+    "retires": ["fbclid"],
+    "notes": 1
+  },
+  {
+    "texte": "https://bit.ly/3abcDEF",
+    "propre": "https://bit.ly/3abcDEF",
+    "site": "bit.ly",
+    "raccourci": true
+  },
+  {
+    "texte": "https://exemple.be/page?q=caf%C3%A9+cr%C3%A8me#suite",
+    "propre": "https://exemple.be/page?q=caf%C3%A9+cr%C3%A8me#suite",
+    "site": "exemple.be",
+    "inconnus": ["q"]
+  },
+  {
+    "texte": "https://www.instagram.com/p/abc/?igsh=zzz#commentaires",
+    "propre": "https://www.instagram.com/p/abc/#commentaires",
+    "site": "instagram.com",
+    "retires": ["igsh"]
+  },
+  { "texte": "Bonjour, pas de lien ici.", "propre": null }
+]
