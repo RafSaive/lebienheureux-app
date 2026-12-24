@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/avis/plan.dart';
 import 'package:lebienheureux/state/reglages.dart';
+import 'package:lebienheureux/widgets/barre_ecoute.dart';
 
 import 'fixtures.dart';
 
@@ -191,6 +192,30 @@ void main() {
         await t.pumpAndSettle();
         expect(find.textContaining('Estelle n’a pas encore lu'), findsNothing);
         expect(find.byTooltip('Pause'), findsOne);
+      });
+
+      testWidgets('dans un article, le message reste une barre en bas'
+          '${confort ? ', en grand confort' : ''}', (t) async {
+        await lancer(
+          t,
+          client: site,
+          taille: const Size(320, 568),
+          telephone: faux(maintenant: noel),
+          reglages: {'accueil_fait': true, 'grand_confort': confort},
+        );
+        if (confort) await toucher(t, 'Lire');
+        final titre = find.textContaining('Une faille d’iOS').first;
+        await t.ensureVisible(titre);
+        await t.pumpAndSettle();
+        await t.tap(titre);
+        await t.pumpAndSettle();
+        final bouton = find.text('ÉCOUTER L’ARTICLE');
+        await t.ensureVisible(bouton);
+        await t.pumpAndSettle();
+        await t.tap(bouton);
+        await t.pumpAndSettle();
+        expect(find.textContaining('Estelle n’a pas encore lu'), findsOne);
+        expect(t.getSize(find.byType(BarreEcoute)).height, lessThan(160));
       });
     }
   });

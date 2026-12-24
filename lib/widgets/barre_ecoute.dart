@@ -42,6 +42,7 @@ class BarreEcoute extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(message, style: context.typo.note),
                     if (proposition != null)
