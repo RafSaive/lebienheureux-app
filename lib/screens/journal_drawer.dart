@@ -11,6 +11,7 @@ import '../widgets/manchette.dart';
 import 'favorites_screen.dart';
 import 'page_screen.dart';
 import 'reglages_screen.dart';
+import '../widgets/touche.dart';
 
 /// Menu latéral : favoris, réglages, toutes les rubriques et les pages du
 /// journal.
@@ -129,7 +130,7 @@ class _Link extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return Touche(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 11),

@@ -74,12 +74,15 @@ Pause composerPause({
   }
 
   final limite = maintenant.subtract(const Duration(hours: 48));
+  // Celui de la veille ne remplace jamais celui du soir.
+  final soiree = maintenant.subtract(const Duration(hours: 12));
   final candidats = [
     for (final a in recents)
       if (!ouverts.contains(a.id) &&
           !a.sansTexte &&
           (a.date.isAfter(limite) || a.id == une?.id) &&
-          !(a.estBricABrac && moment != Moment.nuit))
+          !(a.estBricABrac &&
+              (moment != Moment.nuit || a.date.isBefore(soiree))))
         a,
   ];
   candidats.sort((a, b) {

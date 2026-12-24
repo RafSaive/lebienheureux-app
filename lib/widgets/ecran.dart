@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import 'barre_ecoute.dart';
+import 'touche.dart';
 
 /// Marge des colonnes de l'app : 16 points sur un téléphone, une colonne de
 /// lecture centrée sur une tablette.
@@ -84,16 +85,14 @@ class Encart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = context.encres;
+    final contenu = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+      child: child,
+    );
     return Material(
       color: e.papierCreux,
       shape: Border(left: BorderSide(color: e.rouge, width: 4)),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-          child: child,
-        ),
-      ),
+      child: onTap == null ? contenu : Touche(onTap: onTap, child: contenu),
     );
   }
 }
@@ -211,7 +210,7 @@ class LigneLien extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => Touche(
     onTap: onTap,
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 13),

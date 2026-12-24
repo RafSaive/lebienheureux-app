@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/article.dart';
 import '../theme.dart';
 import '../util/dates.dart';
+import 'touche.dart';
 
 /// « 🛰️ ACTUALITÉS • 25 OCTOBRE 2026 »
 class Signe extends StatelessWidget {
@@ -57,7 +58,7 @@ class Etiquette extends StatelessWidget {
             child: Text(label.toUpperCase(), style: context.typo.etiquette),
           ),
           if (onToutVoir != null)
-            InkWell(
+            Touche(
               onTap: onToutVoir,
               child: Text(
                 'TOUT VOIR ›',

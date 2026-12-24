@@ -124,6 +124,7 @@ class CarteCardStop extends StatelessWidget {
       button: true,
       label: 'Appeler Card Stop, $cardStopAffiche',
       excludeSemantics: true,
+      onTap: () => appeler(context, cardStopNumero, cardStopAffiche),
       child: Material(
         color: fond,
         borderRadius: BorderRadius.circular(12),

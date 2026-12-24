@@ -81,10 +81,10 @@ class Telephone {
   ) as Map).cast<String, String>();
 
   /// Le journal s'ouvre même si l'écran verrouillé ou la vérification en
-  /// arrière-plan ne démarrent pas.
+  /// arrière-plan ne démarrent pas, ou se font attendre.
   static Future<T?> _essayer<T>(Future<T> f) async {
     try {
-      return await f;
+      return await f.timeout(const Duration(seconds: 3));
     } on Object catch (e) {
       debugPrint('Service du téléphone indisponible : $e');
       return null;

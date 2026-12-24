@@ -7,6 +7,7 @@ import '../services/lexique.dart';
 import '../services/liens.dart';
 import '../theme.dart';
 import '../util/html_text.dart';
+import 'touche.dart';
 
 /// Contenu HTML d'un article ou d'une page, mis en forme comme sur le site.
 /// En mode [sliver], le contenu est construit au fil du défilement, ce qui
@@ -207,7 +208,7 @@ class CarteExterne extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Material(
         color: e.papierCreux,
-        child: InkWell(
+        child: Touche(
           onTap: url.isEmpty ? null : () => ouvrirLien(context, url),
           child: Container(
             padding: const EdgeInsets.all(14),

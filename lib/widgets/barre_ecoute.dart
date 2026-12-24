@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../util/dates.dart';
 import 'ecran.dart';
 import 'journal_bits.dart';
+import 'touche.dart';
 
 /// L'écoute en cours, en bas de l'écran. Rien quand personne n'écoute.
 class BarreEcoute extends StatelessWidget {
@@ -50,31 +51,33 @@ class BarreEcoute extends StatelessWidget {
         children: [
           BoutonLecture(taille: 30, couleur: e.rouge),
           Expanded(
-            child: Semantics(
-              button: true,
-              label: 'Réglages de l’écoute',
-              child: InkWell(
-                onTap: () => montrerEcoute(context),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        article.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.typo.titreCarte.copyWith(fontSize: 17),
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        _etat(ecoute),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.typo.credit,
-                      ),
-                    ],
+            child: MergeSemantics(
+              child: Semantics(
+                button: true,
+                label: 'Réglages de l’écoute',
+                child: InkWell(
+                  onTap: () => montrerEcoute(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          article.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.typo.titreCarte.copyWith(fontSize: 17),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          _etat(ecoute),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.typo.credit,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -334,7 +337,8 @@ class _FeuilleVoixState extends State<_FeuilleVoix> {
                     'Estelle, la voix du journal, ou quand le réseau manque.',
               ),
               for (final v in voix)
-                InkWell(
+                Touche(
+                  choisie: v.id == choisie,
                   onTap: () => reglages.setVoix(v.id),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),

@@ -138,6 +138,31 @@ void main() {
   });
 
   // Un texte qui déborde fait échouer le test tout seul.
+  group('au lecteur d’écran', () {
+    testWidgets('chaque ligne à toucher est un bouton', (t) async {
+      final lecteur = t.ensureSemantics();
+      await lancer(
+        t,
+        client: site,
+        telephone: faux(maintenant: noel),
+      );
+      await toucher(t, 'Dossiers');
+
+      final suivre = find.bySemanticsLabel(RegExp('^Suivre '));
+      expect(suivre, findsWidgets);
+      expect(
+        t.getSemantics(suivre.first),
+        isSemantics(isButton: true, hasToggledState: true, hasTapAction: true),
+      );
+      final dossier = find.bySemanticsLabel(RegExp('épisode'));
+      expect(
+        t.getSemantics(dossier.first),
+        isSemantics(isButton: true, hasToggledState: false, hasTapAction: true),
+      );
+      lecteur.dispose();
+    });
+  });
+
   group('rien ne déborde', () {
     for (final (nom, taille, echelle) in const [
       ('petit téléphone', Size(320, 568), 1.0),

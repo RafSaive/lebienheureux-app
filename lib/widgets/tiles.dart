@@ -4,6 +4,7 @@ import '../models/article.dart';
 import '../screens/article_reader.dart';
 import '../theme.dart';
 import 'journal_bits.dart';
+import 'touche.dart';
 
 /// Ouvre un article ; on peut ensuite glisser vers les articles voisins de [list].
 void openArticle(BuildContext context, List<Article> list, Article article) {
@@ -26,7 +27,7 @@ class _Tap extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => Touche(
     onTap: () => openArticle(context, list, article),
     splashColor: context.encres.papierCreux,
     highlightColor: context.encres.papierCreux.withValues(alpha: 0.5),

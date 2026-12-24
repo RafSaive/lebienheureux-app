@@ -29,6 +29,7 @@ import '../widgets/journal_bits.dart';
 import '../widgets/manchette.dart';
 import 'dossier_screen.dart';
 import 'dossiers_view.dart';
+import '../widgets/touche.dart';
 
 /// Lecture d'articles : on glisse latéralement vers l'article suivant ou
 /// précédent de la liste d'où l'on vient.
@@ -608,7 +609,7 @@ class _Footer extends StatelessWidget {
         _NewsletterCard(articleLink: article.link),
         if (next != null) ...[
           const SizedBox(height: 12),
-          InkWell(
+          Touche(
             onTap: onNext,
             child: Container(
               padding: const EdgeInsets.all(16),
@@ -709,7 +710,9 @@ class _TextSizeSheet extends StatelessWidget {
               children: [
                 for (final s in Reglages.scales)
                   Expanded(
-                    child: InkWell(
+                    child: Touche(
+                      choisie: prefs.textScale == s,
+                      etiquette: 'Texte à ${(s * 100).round()} %',
                       onTap: () {
                         HapticFeedback.selectionClick();
                         prefs.setTextScale(s);

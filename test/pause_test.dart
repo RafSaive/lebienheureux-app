@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/avis/en_fond.dart';
+import 'package:lebienheureux/models/article.dart';
 import 'package:lebienheureux/services/local_store.dart';
 import 'package:lebienheureux/services/pause.dart';
 import 'package:lebienheureux/services/petits_widgets.dart';
@@ -97,6 +98,35 @@ void main() {
           ),
         ),
         isNot(contains(8)),
+      );
+    });
+
+    test('le bric-à-brac de la veille ne remplace pas celui du soir', () {
+      Article bric(int id, int jour, double minutes) => article(
+        id,
+        titre: 'Il est 21h, le bric-à-brac du $jour décembre',
+        contenu: minutesDeTexte(minutes),
+        date: DateTime(2026, 12, jour, 21),
+      );
+      // Celui du 24 est trop long pour deux minutes : celui du 23 reste caché.
+      final choix = ids(
+        composerPause(
+          minutes: 2,
+          recents: [bric(8, 24, 9), bric(7, 23, 2), recents.first],
+          maintenant: DateTime(2026, 12, 24, 23),
+        ),
+      );
+      expect(choix, isNot(contains(7)));
+      // Après minuit, celui de 21 h est toujours celui du soir.
+      expect(
+        ids(
+          composerPause(
+            minutes: 2,
+            recents: [bric(8, 24, 2), recents.first],
+            maintenant: DateTime(2026, 12, 25, 2),
+          ),
+        ).first,
+        8,
       );
     });
 

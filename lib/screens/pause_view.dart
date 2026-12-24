@@ -22,6 +22,7 @@ import '../widgets/journal_bits.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/tiles.dart';
 import 'changements_screen.dart';
+import '../widgets/touche.dart';
 
 /// La pause : une question, quelques articles, une fin.
 class PauseView extends StatelessWidget {
@@ -99,19 +100,23 @@ class ChoixDuree extends StatelessWidget {
         for (final (i, minutes) in Pause.choix.indexed) ...[
           if (i > 0) const SizedBox(width: 10),
           Expanded(
-            child: Semantics(
-              selected: c.minutes == minutes,
-              child: c.minutes == minutes
-                  ? FilledButton(
-                      style: FilledButton.styleFrom(padding: EdgeInsets.zero),
-                      onPressed: () => _choisir(c, minutes),
-                      child: Text('$minutes min'),
-                    )
-                  : OutlinedButton(
-                      style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
-                      onPressed: () => _choisir(c, minutes),
-                      child: Text('$minutes min'),
-                    ),
+            child: MergeSemantics(
+              child: Semantics(
+                selected: c.minutes == minutes,
+                child: c.minutes == minutes
+                    ? FilledButton(
+                        style: FilledButton.styleFrom(padding: EdgeInsets.zero),
+                        onPressed: () => _choisir(c, minutes),
+                        child: Text('$minutes min'),
+                      )
+                    : OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                        ),
+                        onPressed: () => _choisir(c, minutes),
+                        child: Text('$minutes min'),
+                      ),
+              ),
             ),
           ),
         ],
@@ -225,7 +230,7 @@ class _LignePause extends StatelessWidget {
             ?_pourVous(context),
           ].join(' · ');
 
-    return InkWell(
+    return Touche(
       onTap: () => openArticle(context, liste, a),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -382,7 +387,7 @@ class _FinState extends State<_Fin> {
           onTap: widget.onTout,
         ),
         const Divider(),
-        InkWell(
+        Touche(
           onTap: () => setState(() => _regle = !_regle),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),

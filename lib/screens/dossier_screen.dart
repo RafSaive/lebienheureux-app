@@ -12,6 +12,7 @@ import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/tiles.dart';
 import 'dossiers_view.dart';
+import '../widgets/touche.dart';
 
 void ouvrirDossier(BuildContext context, int id) =>
     Navigator.of(context)
@@ -231,7 +232,7 @@ class _Episode extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = article.date.toLocal();
-    return InkWell(
+    return Touche(
       onTap: () => openArticle(context, liste, article),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

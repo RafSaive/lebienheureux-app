@@ -10,6 +10,7 @@ import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
 import 'dossier_screen.dart';
 import 'numeros_screen.dart';
+import '../widgets/touche.dart';
 
 /// L'onglet « Dossiers » : les affaires qui durent, puis les anciens numéros.
 class DossiersView extends StatelessWidget {
@@ -76,7 +77,7 @@ class _CarteDossier extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: InkWell(
+              child: Touche(
                 onTap: () => ouvrirDossier(context, d.id),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
@@ -152,16 +153,21 @@ class BoutonSuivre extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = context.encres;
     final suivi = dossier.suivi;
-    return Semantics(
-      toggled: suivi,
-      child: TextButton.icon(
-        style: TextButton.styleFrom(
-          foregroundColor: suivi ? e.rouge : e.encreDoux,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+    return MergeSemantics(
+      child: Semantics(
+        toggled: suivi,
+        child: TextButton.icon(
+          style: TextButton.styleFrom(
+            foregroundColor: suivi ? e.rouge : e.encreDoux,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+          ),
+          onPressed: () => context.read<DossiersController>().basculer(dossier),
+          icon: Icon(suivi ? Icons.star_rounded : Icons.star_border_rounded),
+          label: Text(
+            suivi ? 'Suivi' : 'Suivre',
+            semanticsLabel: 'Suivre ${dossier.nom}',
+          ),
         ),
-        onPressed: () => context.read<DossiersController>().basculer(dossier),
-        icon: Icon(suivi ? Icons.star_rounded : Icons.star_border_rounded),
-        label: Text(suivi ? 'Suivi' : 'Suivre'),
       ),
     );
   }

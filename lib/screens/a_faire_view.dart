@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../util/dates.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
+import '../widgets/touche.dart';
 
 /// L'onglet « À faire » : les dates à ne pas rater, puis ce qui touche les
 /// appareils du lecteur.
@@ -118,7 +119,7 @@ class _LigneEcheance extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                InkWell(
+                Touche(
                   onTap: () => _ouvrir(context),
                   child: Text(
                     echeance.titre,
@@ -394,7 +395,7 @@ class _LigneConcerne extends StatelessWidget {
             onChanged: () => c.basculerFait(cle),
           ),
           Expanded(
-            child: InkWell(
+            child: Touche(
               onTap: () => ouvrirArticleParId(context, a.id),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

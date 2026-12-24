@@ -21,6 +21,21 @@ WpApi _offlineApi() =>
 
 void main() {
   group('FeedController', () {
+    test('un écran fermé pendant le chargement ne se plaint pas', () async {
+      final c = FeedController(
+        WpApi(
+          client: fakeWordPress([
+            [wpPost(id: 1)],
+          ]),
+        ),
+        await _emptyStore(),
+      );
+      final chargement = c.start();
+      c.dispose();
+      await chargement;
+      expect(c.articles, isEmpty);
+    });
+
     test('charge la une, puis les pages suivantes sans doublon', () async {
       final c = FeedController(
         WpApi(

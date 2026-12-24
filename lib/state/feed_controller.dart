@@ -122,6 +122,13 @@ class FeedController extends ChangeNotifier {
     }
   }
 
+  /// L'écran s'est fermé : une réponse encore en route est ignorée.
+  @override
+  void dispose() {
+    _generation++;
+    super.dispose();
+  }
+
   Future<void> search(String query) {
     final q = query.trim();
     if (q == _query) return Future.value();
