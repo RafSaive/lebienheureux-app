@@ -54,7 +54,9 @@ class Courrier(messager: BinaryMessenger) {
         fun intention(
             contexte: Context, a: String, sujet: String, texte: String, piece: File?,
         ): Intent {
-            val mailto = Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", a, null))
+            // L'adresse passe par EXTRA_EMAIL : aussi dans le lien, certaines
+            // messageries l'écriraient deux fois.
+            val mailto = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
             val joint = piece?.takeIf { it.exists() }?.let { preter(contexte, it) }
             val intention = if (joint == null) {
                 mailto

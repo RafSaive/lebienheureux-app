@@ -54,6 +54,8 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // La raison d'un échec se lit directement dans le journal de la CI.
+        unitTests.all { it.testLogging.setExceptionFormat("full") }
     }
 }
 

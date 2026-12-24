@@ -43,26 +43,29 @@ class EntreesTest {
     fun lEmailEstPretMaisPasEnvoye() {
         val email = Courrier.intention(context, "a@exemple.be", "Question", "Bonjour,", null)
         assertEquals(Intent.ACTION_SENDTO, email.action)
-        assertEquals("mailto:a@exemple.be", email.data.toString())
+        assertEquals("mailto:", email.dataString)
+        assertEquals(listOf("a@exemple.be"), email.getStringArrayExtra(Intent.EXTRA_EMAIL)?.toList())
         assertEquals("Question", email.getStringExtra(Intent.EXTRA_SUBJECT))
         assertEquals("Bonjour,", email.getStringExtra(Intent.EXTRA_TEXT))
     }
 
+    /**
+     * En un seul test : FileProvider retient le dossier temporaire du premier
+     * appel, et Robolectric en change à chaque test.
+     */
     @Test
-    fun laCaptureEstPreteeALaSeuleMessagerie() {
+    fun seuleUneCaptureDuDossierTemporaireEstPretee() {
+        val prive = File(context.filesDir, "favoris.json").apply { writeText("{}") }
+        val sans = Courrier.intention(context, "a@exemple.be", "Alerte", "", prive)
+        assertEquals(Intent.ACTION_SENDTO, sans.action)
+        assertNull(IntentCompat.getParcelableExtra(sans, Intent.EXTRA_STREAM, Uri::class.java))
+
         val capture = File(context.cacheDir, "capture.png").apply { writeText("image") }
-        val email = Courrier.intention(context, "a@exemple.be", "Alerte", "", capture)
-        assertEquals(Intent.ACTION_SEND, email.action)
-        assertEquals(Intent.ACTION_SENDTO, email.selector?.action)
-        val joint = IntentCompat.getParcelableExtra(email, Intent.EXTRA_STREAM, Uri::class.java)
+        val avec = Courrier.intention(context, "a@exemple.be", "Alerte", "", capture)
+        assertEquals(Intent.ACTION_SEND, avec.action)
+        assertEquals(Intent.ACTION_SENDTO, avec.selector?.action)
+        val joint = IntentCompat.getParcelableExtra(avec, Intent.EXTRA_STREAM, Uri::class.java)
         assertNotNull(joint)
         assertEquals("${context.packageName}.pieces", joint?.authority)
-    }
-
-    @Test
-    fun unFichierHorsDuDossierTemporaireNEstPasPrete() {
-        val prive = File(context.filesDir, "favoris.json").apply { writeText("{}") }
-        val email = Courrier.intention(context, "a@exemple.be", "Alerte", "", prive)
-        assertNull(IntentCompat.getParcelableExtra(email, Intent.EXTRA_STREAM, Uri::class.java))
     }
 }
