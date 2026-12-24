@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../widgets/barre_ecoute.dart';
 import '../widgets/choix_avis.dart';
 import '../widgets/choix_compteur.dart';
+import '../widgets/choix_nuit.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/notification_polie.dart';
@@ -38,19 +39,14 @@ class ReglagesScreen extends StatelessWidget {
           onChanged: r.setGrandConfort,
         ),
         const Etiquette(label: 'L’édition de nuit'),
-        _Choix(
-          valeurs: EditionDeNuit.values,
-          choisie: r.nuit,
-          libelle: (v) => v.libelle,
-          onChoix: r.setNuit,
-        ),
+        const ChoixNuit(),
         const Etiquette(label: 'Le journal à emporter'),
         Text(
           'Télécharger l’édition du jour, images comprises, pour la lire sans '
           'réseau.',
           style: context.typo.note,
         ),
-        _Choix(
+        ChoixUnique(
           valeurs: Emporter.values,
           choisie: r.emporter,
           libelle: (v) => v.libelle,
@@ -154,49 +150,4 @@ class ReglagesScreen extends StatelessWidget {
     );
     if (oui ?? false) memoire.oublier();
   }
-}
-
-class _Choix<T> extends StatelessWidget {
-  const _Choix({
-    required this.valeurs,
-    required this.choisie,
-    required this.libelle,
-    required this.onChoix,
-  });
-
-  final List<T> valeurs;
-  final T choisie;
-  final String Function(T) libelle;
-  final ValueChanged<T> onChoix;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (final v in valeurs)
-        Semantics(
-          inMutuallyExclusiveGroup: true,
-          checked: v == choisie,
-          child: InkWell(
-            onTap: () => onChoix(v),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 11),
-              child: Row(
-                children: [
-                  Icon(
-                    v == choisie
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off,
-                    color: v == choisie
-                        ? context.encres.rouge
-                        : context.encres.encrePale,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(libelle(v), style: context.typo.resume)),
-                ],
-              ),
-            ),
-          ),
-        ),
-    ],
-  );
 }

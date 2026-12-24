@@ -61,9 +61,7 @@ void main() {
   }
 
   group('au premier lancement', () {
-    testWidgets('quatre étapes, puis le journal, sans rien demander', (
-      t,
-    ) async {
+    testWidgets('cinq étapes, puis le journal, sans rien demander', (t) async {
       final avertisseur = AvertisseurFactice();
       final prefs = await lancer(
         t,
@@ -73,7 +71,8 @@ void main() {
       );
       expect(find.textContaining('Ce téléphone est pour qui'), findsOneWidget);
       await toucher(t, 'Pour moi');
-      expect(find.text('1 sur 3'), findsOneWidget);
+      expect(find.text('1 sur 4'), findsOneWidget);
+      await toucher(t, 'Suite');
       await toucher(t, 'iPhone');
       await toucher(t, 'Suite');
       expect(find.text('Des notifications rares'), findsOneWidget);
@@ -89,6 +88,32 @@ void main() {
       expect(avertisseur.demandes, 0);
     });
 
+    testWidgets('l’édition de nuit attend qu’on la choisisse', (t) async {
+      t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+      bool nuit() =>
+          Theme.of(t.element(find.byType(Scaffold).last)).brightness ==
+          Brightness.dark;
+
+      // Le soir, sur un téléphone en mode sombre : le papier reste clair.
+      final prefs = await lancer(
+        t,
+        client: site,
+        telephone: faux(maintenant: DateTime(2026, 12, 24, 23)),
+        reglages: const {},
+      );
+      expect(nuit(), isFalse);
+      await toucher(t, 'Pour moi');
+      expect(find.textContaining('Un papier plus sombre'), findsOneWidget);
+      await toucher(t, 'Toujours');
+      expect(nuit(), isTrue);
+      await toucher(t, 'Jamais');
+      expect(nuit(), isFalse);
+      await toucher(t, 'Comme le téléphone');
+      expect(nuit(), isTrue);
+      expect(prefs.getString('edition_nuit'), 'telephone');
+    });
+
     testWidgets('l’autorisation vient au premier interrupteur', (t) async {
       final avertisseur = AvertisseurFactice();
       final prefs = await lancer(
@@ -98,6 +123,7 @@ void main() {
         reglages: const {},
       );
       await toucher(t, 'Pour moi');
+      await toucher(t, 'Suite');
       await toucher(t, 'Suite');
       await t.tap(find.byType(Switch).first);
       await t.pumpAndSettle();
@@ -118,6 +144,7 @@ void main() {
       );
       await toucher(t, 'Pour moi');
       await toucher(t, 'Suite');
+      await toucher(t, 'Suite');
       await t.tap(find.byType(Switch).first);
       await t.pumpAndSettle();
       expect(find.text(avisRefuses), findsOneWidget);
@@ -132,7 +159,7 @@ void main() {
         reglages: const {},
       );
       await toucher(t, 'En grand confort');
-      expect(find.text('1 sur 4'), findsOneWidget);
+      expect(find.text('1 sur 5'), findsOneWidget);
       expect(prefs.getBool('grand_confort'), isTrue);
       expect(find.byType(TextField), findsNWidgets(2));
     });
@@ -263,6 +290,7 @@ void main() {
                 reglages: {
                   'accueil_fait': true,
                   'grand_confort': confort,
+                  if (soir) 'edition_nuit': 'auto',
                   'appareils': ['iphone', 'windows'],
                   'dossiers_suivis': ['20'],
                   'proche_nom': 'Bénédicte',

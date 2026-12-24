@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Quand passer à l'édition de nuit (brun foncé, encre claire).
+/// Quand passer à l'édition de nuit (brun foncé, encre claire). Éteinte tant
+/// que le lecteur ne l'a pas choisie.
 enum EditionDeNuit {
+  jamais('Jamais'),
+
   /// Le soir, et quand le téléphone est en mode sombre.
   auto('Le soir, et quand le téléphone est en mode sombre'),
   telephone('Comme le téléphone'),
-  jamais('Jamais'),
   toujours('Toujours');
 
   const EditionDeNuit(this.libelle);
@@ -50,7 +52,7 @@ class Reglages extends ChangeNotifier {
       _ecrire(() => _prefs.setBool('grand_confort', v));
 
   EditionDeNuit get nuit =>
-      _enum(EditionDeNuit.values, 'edition_nuit') ?? EditionDeNuit.auto;
+      _enum(EditionDeNuit.values, 'edition_nuit') ?? EditionDeNuit.jamais;
   Future<void> setNuit(EditionDeNuit v) =>
       _ecrire(() => _prefs.setString('edition_nuit', v.name));
 

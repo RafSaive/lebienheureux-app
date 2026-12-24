@@ -6,14 +6,15 @@ import '../state/reglages.dart';
 import '../theme.dart';
 import '../widgets/choix_avis.dart';
 import '../widgets/choix_compteur.dart';
+import '../widgets/choix_nuit.dart';
 import '../widgets/ecran.dart';
 import '../widgets/manchette.dart';
 import '../widgets/notification_polie.dart';
 import 'a_faire_view.dart';
 import 'secours_view.dart';
 
-/// Le premier lancement : pour qui, quels appareils, quelles notifications,
-/// et la notification polie. Chaque étape peut se passer, tout se change plus
+/// Le premier lancement : pour qui, quel papier le soir, quels appareils,
+/// quelles notifications, et la notification polie. Chaque étape peut se passer, tout se change plus
 /// tard dans les réglages.
 class AccueilScreen extends StatefulWidget {
   const AccueilScreen({super.key, this.onFini});
@@ -55,6 +56,7 @@ class _AccueilScreenState extends State<AccueilScreen> {
       // Le grand confort s'installe souvent pour quelqu'un d'autre : autant
       // laisser son numéro tout de suite.
       if (confort) const FormulaireProche(),
+      const _Nuit(),
       const _Appareils(),
       const _Avis(),
       const NotificationPolie(),
@@ -229,6 +231,25 @@ class _Choix extends StatelessWidget {
         Icon(Icons.chevron_right, color: context.encres.rouge),
       ],
     ),
+  );
+}
+
+class _Nuit extends StatelessWidget {
+  const _Nuit();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TitrePage(
+        'Un papier plus sombre le soir ?',
+        note:
+            'L’édition de nuit : fond brun, encre claire. Elle reste éteinte '
+            'si vous ne touchez à rien. « Toujours » vous la montre tout de '
+            'suite.',
+      ),
+      ChoixNuit(),
+    ],
   );
 }
 

@@ -8,7 +8,7 @@ Gratuite, sans compte, sans pub. Les articles viennent directement du site WordP
 
 **Une édition qui se termine**
 - **La pause** : 2, 5 ou 10 minutes, l'app choisit les articles qui tiennent dedans, puis elle dit que c'est fini
-- L'édition du matin, de l'après-midi et du soir ; papier de jour, édition de nuit
+- L'édition du matin, de l'après-midi et du soir ; papier de jour, et une édition de nuit pour qui la choisit (éteinte au départ)
 - Le journal à emporter (lecture hors ligne) et les anciens numéros
 
 **Lire et comprendre**

@@ -242,6 +242,57 @@ class LigneLien extends StatelessWidget {
   );
 }
 
+/// Un seul choix parmi plusieurs, une ligne chacun.
+class ChoixUnique<T> extends StatelessWidget {
+  const ChoixUnique({
+    super.key,
+    required this.valeurs,
+    required this.choisie,
+    required this.libelle,
+    required this.onChoix,
+  });
+
+  final List<T> valeurs;
+  final T choisie;
+  final String Function(T) libelle;
+  final ValueChanged<T> onChoix;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final v in valeurs)
+        MergeSemantics(
+          child: Semantics(
+            inMutuallyExclusiveGroup: true,
+            checked: v == choisie,
+            child: InkWell(
+              onTap: () => onChoix(v),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                child: Row(
+                  children: [
+                    Icon(
+                      v == choisie
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                      color: v == choisie
+                          ? context.encres.rouge
+                          : context.encres.encrePale,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(libelle(v), style: context.typo.resume),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
 /// Des choix en pastilles : rouges quand ils sont pris.
 class Pastille extends StatelessWidget {
   const Pastille({

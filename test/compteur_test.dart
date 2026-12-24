@@ -199,7 +199,7 @@ void main() {
       await t.ensureVisible(find.text('Pour moi'));
       await t.tap(find.text('Pour moi'));
       await t.pumpAndSettle();
-      for (final bouton in ['Suite', 'Suite', 'Ouvrir le journal']) {
+      for (final bouton in ['Suite', 'Suite', 'Suite', 'Ouvrir le journal']) {
         await t.tap(find.text(bouton));
         await t.pumpAndSettle();
       }
