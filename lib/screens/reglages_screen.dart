@@ -7,6 +7,7 @@ import '../state/reglages.dart';
 import '../theme.dart';
 import '../widgets/barre_ecoute.dart';
 import '../widgets/choix_avis.dart';
+import '../widgets/choix_compteur.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/notification_polie.dart';
@@ -90,6 +91,13 @@ class ReglagesScreen extends StatelessWidget {
           titre: 'La voix du téléphone',
           texte: 'Quand un article n’a pas été lu par la voix du journal',
           onTap: () => montrerVoix(context),
+        ),
+        LigneLien(
+          titre: 'Ce que le journal compte',
+          texte: r.compter
+              ? 'Des totaux, jamais qui lit'
+              : 'Coupé sur ce téléphone',
+          onTap: () => page('Le compteur', const DetailCompteur()),
         ),
         LigneLien(
           titre: 'Oublier mes lectures',

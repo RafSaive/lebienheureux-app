@@ -28,7 +28,8 @@ Gratuite, sans compte, sans pub. Les articles viennent directement du site WordP
 - Le courrier du capybara (par e-mail) et la phrase à partager en image
 
 **Sans rien demander**
-- Pas de compte, pas de pub, aucun traceur ; ce que vous lisez reste dans le téléphone
+- Pas de compte, pas de pub, aucun traceur
+- Un compteur anonyme, expliqué au premier lancement et qui se coupe : combien de lecteurs, jamais lesquels (voir plus bas)
 - Notifications éteintes au départ, chacune expliquée ; le téléphone les fabrique lui-même, sans serveur
 - « La notification polie » : quatre widgets (la une, la pause, la prochaine date, un dossier)
 - **Grand confort** : grands caractères, gros boutons, trois onglets, l'écoute en premier, le numéro d'un proche
@@ -68,6 +69,20 @@ L'app lit un article avec la voix d'Estelle si un fichier audio lui est rattach�
 > Texte lu : version du 2026-12-24T05:15:54, 0 EDIT.
 
 Si l'article a reçu un EDIT depuis, l'app laisse l'enregistrement de côté et lit avec la voix du téléphone.
+
+## Le compteur
+
+L'app ajoute ses propres unités à l'Umami du site (`lib/services/compteur.dart`) : même site, hôte `app.lebienheureux.be`, étiquette `app-iphone` ou `app-android`. Sans filtre, Umami donne le total site + app ; avec l'étiquette, l'app seule.
+
+| Dans Umami | Ce que ça veut dire |
+|---|---|
+| Page `/2026/12/…/` | un article ouvert dans l'app, à la même adresse que sur le site |
+| Page `/app/pause`, `/app/secours`… | un écran visité |
+| `app-ouverte` | une ouverture (ou un retour après 30 minutes) |
+| `app-semaine`, `app-mois` | un téléphone actif cette semaine, ce mois : compté une seule fois |
+| `pause-finie`, `ecoute`, `partage` | une pause lue en entier, un article écouté, un partage |
+
+Aucun identifiant ne part : c'est le téléphone qui sait s'il a déjà été compté. Les versions de développement ne comptent pas, sauf avec `--dart-define=COMPTER=true`.
 
 ## Développement
 
@@ -114,6 +129,11 @@ keyPassword=…
 ```
 
 L'identifiant ne peut plus changer après la première publication : à valider avant.
+
+### Ce qu'il faut déclarer sur la confidentialité
+
+- **App Store** : « Données d'utilisation, interactions avec le produit » et « Position approximative » (le pays et la ville qu'Umami déduit de l'adresse de connexion). Usage : analyse. Non liées à l'identité, aucun suivi. Même contenu que `ios/Runner/PrivacyInfo.xcprivacy`.
+- **Google Play** : « Activité dans les applis, interactions » et « Position approximative », collectées, non partagées, facultatives (l'interrupteur est dans l'app), pour l'analyse. Chiffrées pendant le transfert.
 
 ## Licence
 

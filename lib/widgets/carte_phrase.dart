@@ -1,9 +1,11 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../services/compteur.dart';
 import '../config.dart';
 import '../models/article.dart';
 import '../theme.dart';
@@ -56,6 +58,7 @@ class _FeuillePhraseState extends State<_FeuillePhrase> {
 
   Future<void> _partager(BuildContext context) async {
     setState(() => _envoie = true);
+    context.read<Compteur>().partage('phrase');
     try {
       final rendu =
           _cle.currentContext!.findRenderObject()! as RenderRepaintBoundary;

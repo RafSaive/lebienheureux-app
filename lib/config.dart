@@ -34,6 +34,12 @@ abstract final class AppConfig {
   /// liste, `assets/donnees/echeances.json`.
   static const pageEcheances = 'a-faire-avant-le';
 
+  /// L'Umami du site, où l'app ajoute ses propres unités (voir `Compteur`).
+  /// L'adresse et le numéro de site sont ceux du code public des pages.
+  static const compteurUrl = 'https://lbh.saive.org/api/lecture';
+  static const compteurSite = 'b54eceec-3799-4efc-8d7a-a475d5f3f0ca';
+  static const compteurHote = 'app.lebienheureux.be';
+
   /// La boîte des lecteurs : questions, erreurs, alertes.
   static const adresseCapybara = 'capibara@lebienheureux.be';
 

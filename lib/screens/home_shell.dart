@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../config.dart';
 import '../ecoute/ecoute_controller.dart';
+import '../services/compteur.dart';
 import '../services/liens.dart';
 import '../services/local_store.dart';
 import '../services/portier.dart';
@@ -104,10 +105,14 @@ class _HomeShellState extends State<HomeShell> {
   /// Dans le premier onglet : la pause, la une ou une rubrique.
   String _page = _pause;
 
+  /// Dernier écran compté.
+  String? _compte;
+
   @override
   void initState() {
     super.initState();
     _portier = Portier(context.read(), _entrer);
+    _compter();
   }
 
   @override
@@ -173,16 +178,32 @@ class _HomeShellState extends State<HomeShell> {
 
   bool get _confort => context.read<Reglages>().grandConfort;
 
+  void _montrer(String? onglet, String page) {
+    setState(() {
+      _onglet = onglet;
+      _page = page;
+    });
+    _compter();
+  }
+
+  /// L'écran affiché, compté une fois tant qu'on y reste.
+  void _compter() {
+    final onglets = _confort ? _ongletsConfort : _onglets;
+    final onglet = _onglet ?? onglets.first.cle;
+    final ecran = onglet == _pause && !_confort ? _page : onglet;
+    if (ecran == _compte) return;
+    _compte = ecran;
+    context.read<Compteur>().ecran(ecran);
+  }
+
   /// Un onglet absent du grand confort s'ouvre comme une page.
   void _aller(String cle) {
     final presents = _confort ? _ongletsConfort : _onglets;
     if (presents.any((o) => o.cle == cle)) {
-      setState(() {
-        _onglet = cle;
-        if (cle == _pause) _page = _pause;
-      });
+      _montrer(cle, cle == _pause ? _pause : _page);
       return;
     }
+    context.read<Compteur>().ecran(cle);
     _pousser(
       cle == _dossiers ? 'Dossiers' : 'À faire',
       cle == _dossiers ? const DossiersView() : const AFaireView(),
@@ -198,10 +219,7 @@ class _HomeShellState extends State<HomeShell> {
   void _ouvrirRubrique(String slug) {
     if (slug == DossiersController.slugRacine) return _aller(_dossiers);
     if (!_confort && AppConfig.navRubriques.contains(slug)) {
-      setState(() {
-        _onglet = _pause;
-        _page = slug;
-      });
+      _montrer(_pause, slug);
       return;
     }
     final category = context.read<JournalController>().bySlug(slug);
@@ -218,7 +236,7 @@ class _HomeShellState extends State<HomeShell> {
     if (_confort) {
       _pousser('Tout le journal', UneView(onRubrique: _ouvrirRubrique));
     } else {
-      setState(() => _page = _une);
+      _montrer(_pause, _une);
     }
   }
 
@@ -251,10 +269,7 @@ class _HomeShellState extends State<HomeShell> {
       canPop: accueil,
       onPopInvokedWithResult: (parti, _) {
         if (parti) return;
-        setState(() {
-          _onglet = null;
-          _page = _pause;
-        });
+        _montrer(null, _pause);
       },
       child: Scaffold(
         key: _scaffold,
@@ -294,11 +309,11 @@ class _HomeShellState extends State<HomeShell> {
               onglets: onglets,
               choisi: onglet,
               grands: confort,
-              onChoix: (cle) => setState(() {
+              onChoix: (cle) => _montrer(
+                cle,
                 // Retoucher l'onglet ramène à la pause.
-                if (cle == _pause && onglet == _pause) _page = _pause;
-                _onglet = cle;
-              }),
+                cle == _pause && onglet == _pause ? _pause : _page,
+              ),
             ),
           ],
         ),
@@ -323,7 +338,7 @@ class _HomeShellState extends State<HomeShell> {
               if (journal.bySlug(slug) case final c?) (slug, c.name),
           ],
           selected: page,
-          onSelect: (cle) => setState(() => _page = cle),
+          onSelect: (cle) => _montrer(_onglet, cle),
         ),
         Expanded(
           child: AnimatedSwitcher(

@@ -64,6 +64,13 @@ class Reglages extends ChangeNotifier {
   Future<void> setAccueilFait(bool v) =>
       _ecrire(() => _prefs.setBool('accueil_fait', v));
 
+  // ---- Compteur
+
+  /// Ajouter ses lectures aux totaux du journal (voir `Compteur`).
+  bool get compter => _prefs.getBool('compter') ?? true;
+  Future<void> setCompter(bool v) =>
+      _ecrire(() => _prefs.setBool('compter', v));
+
   // ---- Ce qui me concerne
 
   /// Identifiants des appareils et services cochés (voir `appareils.dart`).

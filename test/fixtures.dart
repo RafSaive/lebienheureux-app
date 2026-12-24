@@ -213,12 +213,14 @@ Telephone faux({
   LecteurFactice? lecteur,
   MoteurFactice? moteur,
   Lexique? lexique,
+  http.Client? compteur,
 }) => Telephone(
   dossierSon: () async => Directory.systemTemp,
   avertisseur: avertisseur,
   lecteur: () => lecteur ?? LecteurFactice(),
   moteur: (_) => moteur ?? MoteurFactice(),
   lexique: lexique,
+  compteur: compteur,
   maintenant: () => maintenant ?? DateTime(2026, 10, 20, 12, 30),
 );
 

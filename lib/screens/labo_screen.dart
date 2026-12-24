@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
@@ -10,6 +11,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../services/compteur.dart';
 import '../services/liens.dart';
 import '../theme.dart';
 import '../util/nettoyeur.dart';
@@ -25,15 +27,19 @@ void ouvrirLabo(
   OutilLabo outil, {
   String? texte,
   String? image,
-}) => Navigator.of(context).push(
-  MaterialPageRoute<void>(
-    builder: (_) => switch (outil) {
-      OutilLabo.lien => LienScreen(texte: texte),
-      OutilLabo.qr => const QrScreen(),
-      OutilLabo.photo => PhotoScreen(chemin: image),
-    },
-  ),
-);
+}) {
+  // L'outil, jamais ce qu'on lui donne.
+  context.read<Compteur>().ecran('labo/${outil.name}');
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => switch (outil) {
+        OutilLabo.lien => LienScreen(texte: texte),
+        OutilLabo.qr => const QrScreen(),
+        OutilLabo.photo => PhotoScreen(chemin: image),
+      },
+    ),
+  );
+}
 
 /// Le nettoyeur de liens : où il mène, et ce qu'il transportait.
 class LienScreen extends StatefulWidget {

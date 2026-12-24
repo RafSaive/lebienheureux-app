@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:workmanager/workmanager.dart';
 
@@ -25,6 +26,7 @@ class Telephone {
     required this.moteur,
     this.dossier,
     this.ecranVerrouille,
+    this.compteur,
     this.lexique,
     this.prononciation = const {},
     this.maintenant = DateTime.now,
@@ -39,9 +41,19 @@ class Telephone {
   final Lecteur Function() lecteur;
   final MoteurVocal Function(Reglages) moteur;
   final EcranVerrouille? ecranVerrouille;
+
+  /// Par où partent les totaux du compteur ; null, rien ne part.
+  final http.Client? compteur;
   final Lexique? lexique;
   final Map<String, String> prononciation;
   final DateTime Function() maintenant;
+
+  /// Une version de développement ne gonfle pas les chiffres du journal, sauf
+  /// si on le demande : `flutter run --dart-define=COMPTER=true`.
+  static const _compte = bool.fromEnvironment(
+    'COMPTER',
+    defaultValue: kReleaseMode,
+  );
 
   static Future<Telephone> ouvrir() async {
     final (dossier, lexique, prononciation, ecran, _) = await (
@@ -58,6 +70,7 @@ class Telephone {
       lecteur: LecteurJustAudio.new,
       moteur: (r) => MoteurTelephone(choix: () => r.voix),
       ecranVerrouille: ecran,
+      compteur: _compte ? http.Client() : null,
       lexique: lexique,
       prononciation: prononciation,
     );

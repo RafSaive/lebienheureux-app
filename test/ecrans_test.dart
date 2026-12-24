@@ -146,6 +146,24 @@ void main() {
       ('tablette couchée', Size(1180, 820), 1.0),
     ]) {
       for (final confort in [false, true]) {
+        testWidgets('accueil, $nom${confort ? ', grand confort' : ''}', (
+          t,
+        ) async {
+          t.platformDispatcher.textScaleFactorTestValue = echelle;
+          addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+          await lancer(
+            t,
+            client: site,
+            taille: taille,
+            telephone: faux(maintenant: noel),
+            reglages: const {},
+          );
+          await toucher(t, confort ? 'En grand confort' : 'Pour moi');
+          while (find.text('Suite').evaluate().isNotEmpty) {
+            await toucher(t, 'Suite');
+          }
+          await toucher(t, 'Ouvrir le journal');
+        });
         for (final soir in [false, true]) {
           testWidgets(
             '$nom${confort ? ', grand confort' : ''}${soir ? ', le soir' : ''}',
@@ -187,6 +205,14 @@ void main() {
               await t.tap(find.byTooltip('Menu'));
               await t.pumpAndSettle();
               await toucher(t, 'RÉGLAGES');
+              await t.scrollUntilVisible(
+                find.text('Ce que le journal compte'),
+                200,
+                scrollable: find.byType(Scrollable).last,
+              );
+              await toucher(t, 'Ce que le journal compte');
+              await t.tap(find.byTooltip('Retour').last);
+              await t.pumpAndSettle();
               for (var i = 0; i < 6; i++) {
                 await t.drag(
                   find.byType(Scrollable).last,

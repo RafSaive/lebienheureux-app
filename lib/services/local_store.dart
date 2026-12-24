@@ -7,7 +7,7 @@ import '../models/article.dart';
 import '../models/category.dart';
 
 /// Persistance locale : favoris (lisibles hors-ligne), dernières listes
-/// d'articles consultées et mémoire de lecture. Rien ne quitte le téléphone.
+/// d'articles consultées et mémoire de lecture. Rien de tout ça ne quitte le téléphone.
 ///
 /// Les réglages et les favoris vivent dans les préférences ; les listes
 /// d'articles, plus lourdes, dans des fichiers de [dossier] quand il est donné.

@@ -5,6 +5,7 @@ import '../config.dart';
 import '../state/reglages.dart';
 import '../theme.dart';
 import '../widgets/choix_avis.dart';
+import '../widgets/choix_compteur.dart';
 import '../widgets/ecran.dart';
 import '../widgets/manchette.dart';
 import '../widgets/notification_polie.dart';
@@ -87,18 +88,19 @@ class _AccueilScreenState extends State<AccueilScreen> {
                     ),
                   ),
                   padding: EdgeInsets.fromLTRB(marge, 12, marge, 12),
-                  child: Row(
+                  // En très grands caractères, les boutons s'empilent.
+                  child: OverflowBar(
+                    alignment: MainAxisAlignment.spaceBetween,
+                    overflowAlignment: OverflowBarAlignment.center,
+                    overflowSpacing: 4,
                     children: [
                       TextButton(
                         onPressed: () => _aller(etape - 1),
                         child: const Text('Retour'),
                       ),
-                      Expanded(
-                        child: Text(
-                          '$etape sur ${etapes.length - 1}',
-                          textAlign: TextAlign.center,
-                          style: context.typo.credit,
-                        ),
+                      Text(
+                        '$etape sur ${etapes.length - 1}',
+                        style: context.typo.credit,
                       ),
                       FilledButton(
                         onPressed: derniere ? _finir : () => _aller(etape + 1),
@@ -142,11 +144,12 @@ class _PourQui extends StatelessWidget {
         const SizedBox(height: 18),
         Text(
           'Un journal qui tient dans une pause, et qui se termine. Pas de '
-          'compte, pas de publicité, et rien de ce que vous lisez ne quitte ce '
-          'téléphone.',
+          'compte, pas de publicité, et personne ne sait ce que vous lisez.',
           style: typo.resume.copyWith(fontSize: 17),
         ),
-        const SizedBox(height: 26),
+        const SizedBox(height: 8),
+        const ChoixCompteur(),
+        const SizedBox(height: 18),
         Text('Ce téléphone est pour qui ?', style: typo.titreUne),
         const SizedBox(height: 14),
         _Choix(

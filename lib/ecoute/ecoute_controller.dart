@@ -38,6 +38,7 @@ class EcouteController extends ChangeNotifier {
     this._vitrine,
     this._enregistrements,
     this._texte = const TexteADire(),
+    this._surEcoute,
     DateTime Function()? maintenant,
   }) : _maintenant = maintenant ?? DateTime.now {
     _abonnements = [
@@ -56,6 +57,9 @@ class EcouteController extends ChangeNotifier {
   final Enregistrements? _enregistrements;
   final TexteADire _texte;
   final DateTime Function() _maintenant;
+
+  /// Un article commence à se faire entendre ; vrai pour la voix du journal.
+  final void Function(bool voixDuJournal)? _surEcoute;
   late final List<StreamSubscription<Object?>> _abonnements;
 
   static const vitesses = [0.8, 1.0, 1.15, 1.3, 1.5];
@@ -74,6 +78,7 @@ class EcouteController extends ChangeNotifier {
   Map<int, Enregistrement> _voix = const {};
   int _fabriques = 0;
   int _enCours = 0;
+  int? _entendu;
   bool _affame = false;
   bool _fabrique = false;
 
@@ -232,6 +237,7 @@ class EcouteController extends ChangeNotifier {
       _rang = rang;
       notifyListeners();
       _afficher();
+      _annoncer();
     }
     _fabriquer(_generation);
   }
@@ -345,6 +351,16 @@ class EcouteController extends ChangeNotifier {
     _etat = e;
     notifyListeners();
     _afficher();
+    if (e == EtatEcoute.lecture) _annoncer();
+    if (e == EtatEcoute.arret) _entendu = null;
+  }
+
+  /// Une seule fois par article : ni la pause ni la reprise ne recomptent.
+  void _annoncer() {
+    final id = article?.id;
+    if (id == null || id == _entendu) return;
+    _entendu = id;
+    _surEcoute?.call(voixDuJournal);
   }
 
   void _afficher() => _vitrine?.montrer(

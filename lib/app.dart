@@ -11,6 +11,7 @@ import 'ecoute/enregistrements.dart';
 import 'ecoute/texte_a_dire.dart';
 import 'screens/accueil_screen.dart';
 import 'screens/home_shell.dart';
+import 'services/compteur.dart';
 import 'services/emporteur.dart';
 import 'services/lexique.dart';
 import 'services/local_store.dart';
@@ -52,6 +53,14 @@ class LebienheureuxApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => Reglages(prefs)),
         ChangeNotifierProvider(
           create: (_) => Horloge(maintenant: t.maintenant),
+        ),
+        Provider(
+          create: (c) => Compteur(
+            reglages: c.read(),
+            store: c.read(),
+            client: t.compteur,
+            maintenant: t.maintenant,
+          ),
         ),
         // Le journal se charge pendant que le lecteur répond à l'accueil.
         ChangeNotifierProvider(
@@ -105,6 +114,8 @@ class LebienheureuxApp extends StatelessWidget {
               enregistrements: Enregistrements(api),
               texte: TexteADire(prononciation: t.prononciation),
               maintenant: t.maintenant,
+              surEcoute: (voixDuJournal) =>
+                  c.read<Compteur>().ecoute(voixDuJournal: voixDuJournal),
             );
             t.ecranVerrouille?.controleur = ecoute;
             return ecoute;

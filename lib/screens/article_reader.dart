@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../config.dart';
 import '../models/article.dart';
 import '../ecoute/ecoute_controller.dart';
+import '../services/compteur.dart';
 import '../services/liens.dart';
 import '../services/wp_api.dart';
 import '../state/dossiers_controller.dart';
@@ -114,13 +115,16 @@ class _ArticleReaderState extends State<ArticleReader> {
           IconButton(
             tooltip: 'Partager',
             icon: const Icon(Icons.ios_share),
-            onPressed: () => SharePlus.instance.share(
-              ShareParams(
-                subject: _current.title,
-                text:
-                    'Lu sur ${AppConfig.appName} : ${_current.title}\n${_current.link}',
-              ),
-            ),
+            onPressed: () {
+              context.read<Compteur>().partage('article');
+              SharePlus.instance.share(
+                ShareParams(
+                  subject: _current.title,
+                  text:
+                      'Lu sur ${AppConfig.appName} : ${_current.title}\n${_current.link}',
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -245,6 +249,7 @@ class _ArticleViewState extends State<ArticleView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _memoire.ouvrir(_article);
+      context.read<Compteur>().article(_article);
       if (_reprise != null) _reprendre(4);
     });
   }

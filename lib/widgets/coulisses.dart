@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../avis/avertisseur.dart';
 import '../config.dart';
 import '../models/echeance.dart';
+import '../services/compteur.dart';
 import '../services/emporteur.dart';
 import '../services/petits_widgets.dart';
 import '../services/une_widget.dart';
@@ -47,6 +48,7 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
   late final PauseController _pause = context.read();
   late final Emporteur _emporteur = context.read();
   late final Avertisseur _avertisseur = context.read();
+  late final Compteur _compteur = context.read();
 
   late DateTime _chargeLe = _horloge.maintenant;
   bool _chargeait = false;
@@ -63,8 +65,12 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
     _aFaire.addListener(_plusTard);
     _dossiers.addListener(_plusTard);
     _reglages.addListener(_plusTard);
+    // La fin de l'accueil, ou le compteur rallumé.
+    _reglages.addListener(_compteur.ouvrir);
+    _pause.addListener(_surPause);
     _surUne();
     _plusTard();
+    _compteur.ouvrir();
   }
 
   @override
@@ -76,6 +82,8 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
     _aFaire.removeListener(_plusTard);
     _dossiers.removeListener(_plusTard);
     _reglages.removeListener(_plusTard);
+    _reglages.removeListener(_compteur.ouvrir);
+    _pause.removeListener(_surPause);
     super.dispose();
   }
 
@@ -84,6 +92,7 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
     switch (state) {
       case AppLifecycleState.resumed:
         _horloge.demarrer();
+        _compteur.ouvrir();
         // Un widget vient peut-être d'être posé.
         _plusTard();
         if (_horloge.maintenant.difference(_chargeLe) < _perime) return;
@@ -92,6 +101,7 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
         _journal.refresh();
       case AppLifecycleState.paused:
         _horloge.arreter();
+        _compteur.quitter();
       default:
     }
   }
@@ -107,6 +117,12 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
     _aFaire.rafraichir(
       rubriques: {for (final c in _journal.categories) c.id: c.name},
     );
+  }
+
+  void _surPause() {
+    final pause = _pause.pause;
+    if (pause == null || !_pause.finie) return;
+    _compteur.pauseFinie(pause.minutes, pause.articles.map((a) => a.id));
   }
 
   /// Widgets et rappels suivent les changements, groupés : cocher cinq
