@@ -106,7 +106,10 @@ void main() {
     );
     await aLaUne(tester);
 
-    expect(find.text('Fin du rouleau\u00a0: vous avez tout lu\u00a0!'), findsOneWidget);
+    expect(
+      find.text('Fin du rouleau\u00a0: vous avez tout lu\u00a0!'),
+      findsOneWidget,
+    );
     for (var i = 1; i <= 8; i++) {
       expect(find.text('Article $i'), findsOneWidget, reason: 'Article $i');
     }

@@ -11,6 +11,7 @@ class PhotoNettoyee {
     this.lieu,
     this.appareil,
     this.prise,
+    this.refaite = false,
   });
 
   final Uint8List octets;
@@ -22,6 +23,10 @@ class PhotoNettoyee {
   final (double, double)? lieu;
   final String? appareil;
   final String? prise;
+
+  /// Convertie dans un autre format : rien n'a suivi, mais on ne sait pas ce
+  /// que l'original contenait.
+  final bool refaite;
 
   bool get rienTrouve => lieu == null && appareil == null && prise == null;
 }

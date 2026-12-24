@@ -500,7 +500,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
       ),
       pixels!.buffer.asUint8List(),
     );
-    return PhotoNettoyee(octets: jpeg, extension: 'jpg');
+    return PhotoNettoyee(octets: jpeg, extension: 'jpg', refaite: true);
   }
 
   @override
@@ -569,6 +569,10 @@ class _PhotoScreenState extends State<PhotoScreen> {
   }
 
   static String _constat(PhotoNettoyee p) {
+    if (p.refaite) {
+      return 'Le Labo a refait cette photo à neuf, en JPEG : le lieu, la date '
+          'et l’appareil n’ont pas suivi.';
+    }
     if (p.rienTrouve) {
       return 'Cette photo ne disait ni où, ni quand, ni avec quoi elle a été '
           'prise. La copie propre est prête quand même.';
