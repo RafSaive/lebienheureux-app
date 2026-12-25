@@ -133,7 +133,10 @@ class PhotoTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ArticleImage(url: article.thumbUrl, semanticLabel: article.imageAlt),
+          ArticleImage(
+            url: article.imageUrl ?? article.thumbUrl,
+            semanticLabel: article.imageAlt,
+          ),
           const SizedBox(height: 10),
           Text(article.title, style: context.typo.titreCarte),
           const SizedBox(height: 6),
@@ -166,13 +169,16 @@ class AvecVignette extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final url = article.thumbUrl ?? article.imageUrl;
+    final petite = MediaQuery.textScalerOf(context).scale(10) <= 12;
+    final url = petite
+        ? article.thumbUrl ?? article.imageUrl
+        : article.imageUrl ?? article.thumbUrl;
     if (url == null) return child;
     final photo = Opacity(
       opacity: pale ? palie : 1,
       child: ArticleImage(url: url, semanticLabel: article.imageAlt),
     );
-    if (MediaQuery.textScalerOf(context).scale(10) > 12) {
+    if (!petite) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [photo, const SizedBox(height: 10), child],
