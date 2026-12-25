@@ -54,12 +54,7 @@ class UneTile extends StatelessWidget {
           if (article.imageCredit.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                article.imageCredit,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: context.typo.credit,
-              ),
+              child: Text(article.imageCredit, style: context.typo.credit),
             ),
           const SizedBox(height: 12),
           Text(article.title, style: context.typo.titreUne),

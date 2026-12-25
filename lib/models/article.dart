@@ -56,6 +56,11 @@ class Article {
   /// Suite d'une affaire déjà racontée : « Mise à jour : … ».
   bool get estUneSuite => title.toLowerCase().startsWith('mise à jour');
 
+  /// L'auteur de la photo, sans la légende : « © NASA (domaine public) ». Sans
+  /// ©, la légende entière.
+  String get imageAuteur =>
+      imageCredit.substring(imageCredit.indexOf('©').clamp(0, 1 << 30));
+
   /// Le rendez-vous de 21 h : « Il est 21h, le bric-à-brac du 23 décembre ».
   bool get estBricABrac => title.toLowerCase().contains('bric-à-brac');
 

@@ -322,12 +322,7 @@ class _LignePause extends StatelessWidget {
               if (a.imageCredit.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 5),
-                  child: Text(
-                    a.imageCredit,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: typo.credit,
-                  ),
+                  child: Text(a.imageAuteur, style: typo.credit),
                 ),
               const SizedBox(height: 10),
             ],
