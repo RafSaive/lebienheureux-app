@@ -120,6 +120,16 @@ class TexteADire {
             ?m.group(4),
           ].map((g) => g.split('').join(' ')).join(', '),
         )
+        // CVE-2026-45930 : l'année, une pause, puis le numéro.
+        .replaceAllMapped(
+          RegExp(r'\bCVE[-\u2011](\d{4})[-\u2011](\d+)'),
+          (m) => 'CVE ${m.group(1)}, ${m.group(2)}',
+        )
+        // 12.4.3-4052 : la version, une pause, puis le numéro de fabrication.
+        .replaceAllMapped(
+          RegExp(r'(\d+(?:\.\d+)+)[-\u2011](?=\d+\b)'),
+          (m) => '${m.group(1)}, ',
+        )
         // « GPT-6.3 Astra » : une pause entre la version et le nom.
         .replaceAllMapped(_versionPuisNom, (m) => '${m.group(1)}, ')
         .replaceAllMapped(

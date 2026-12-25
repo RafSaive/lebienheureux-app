@@ -94,6 +94,19 @@ void main() {
     expect(voix.dire('2.5 Go et 2.5 Gb/s'), '2 point 5 Go et 2 point 5 Gb/s');
   });
 
+  test('un numéro de faille ou de fabrication se détache', () {
+    const voix = TexteADire();
+    expect(
+      voix.dire('La faille CVE-2026-45930.'),
+      'La faille CVE 2026, 45930.',
+    );
+    expect(voix.dire('CVE\u20112026\u201145930'), 'CVE 2026, 45930');
+    expect(
+      voix.dire('La version 12.4.3-4052 corrige'),
+      'La version 12 point 4 point 3, 4052 corrige',
+    );
+  });
+
   test('les longues phrases respirent, comme chez Estelle', () {
     final cas = (jsonDecode(
       File('test/respiration.json').readAsStringSync(),
@@ -133,6 +146,7 @@ void main() {
       'Les géants du claoude, Aïe claoude, et un nuage de pluie',
     );
     expect(voix.dire('macOS 27 et iOS'), 'mac O S 27 et i O S');
+    expect(voix.dire('vCenter, ESX et ESXi'), 'vé centeur, E S X et E S X i');
     // Collés, ces deux mots s'entendent « Australie ».
     expect(
       voix.dire('GPT-6.3 Astra «\u00a0lit\u00a0» un vinyle'),
