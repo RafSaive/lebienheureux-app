@@ -519,9 +519,12 @@ class _PhotoScreenState extends State<PhotoScreen> {
         const TitrePage(
           'Retirer le lieu d’une photo',
           note:
-              'Une photo peut contenir l’endroit exact où elle a été prise. Le '
-              'Labo retire ces notes cachées. L’original ne bouge pas, et rien '
-              'ne quitte ce téléphone.',
+              'Une photo transporte des notes invisibles, les données EXIF : '
+              'l’endroit exact où elle a été prise, la date et l’heure, le '
+              'modèle de l’appareil et ses réglages. Publiée telle quelle, '
+              'elle peut donner votre adresse. Le Labo efface toutes ces notes '
+              'de la copie à partager, et ne garde que le sens de l’image. '
+              'L’original ne bouge pas, et rien ne quitte ce téléphone.',
         ),
         if (_travaille)
           const Padding(

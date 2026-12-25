@@ -124,7 +124,10 @@ struct PartagerView: View {
     }
     .buttonStyle(.borderedProminent)
     .controlSize(.large)
-    note("L’original ne bouge pas, et rien ne quitte ce téléphone.")
+    note(
+      "Le Labo efface les données EXIF de la copie : ces notes invisibles disent où, quand et "
+        + "avec quoi une photo a été prise. L’original ne bouge pas, et rien ne quitte ce "
+        + "téléphone.")
   }
 
   // MARK: Morceaux

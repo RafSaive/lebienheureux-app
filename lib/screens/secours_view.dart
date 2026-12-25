@@ -66,7 +66,9 @@ class SecoursView extends StatelessWidget {
         LigneLien(
           icone: Icons.no_photography_outlined,
           titre: 'Retirer le lieu d’une photo',
-          texte: 'Avant de la publier ou de la mettre en vente',
+          texte:
+              'Effacer ses données EXIF : où, quand et avec quoi elle a été '
+              'prise. Utile avant de la publier ou de la mettre en vente',
           onTap: () => ouvrirLabo(context, OutilLabo.photo),
         ),
         const SizedBox(height: 8),
