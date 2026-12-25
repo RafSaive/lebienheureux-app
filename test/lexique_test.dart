@@ -130,7 +130,7 @@ void main() {
     );
     expect(
       voix.dire('Les géants du nuage, iCloud, et un nuage de pluie'),
-      'Les géants du cloud, Aïe Cloud, et un nuage de pluie',
+      'Les géants du claoude, Aïe claoude, et un nuage de pluie',
     );
     expect(voix.dire('macOS 27 et iOS'), 'mac O S 27 et i O S');
     // Dit à l'anglaise, et non comme un verbe.
