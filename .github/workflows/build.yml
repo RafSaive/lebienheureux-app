@@ -38,6 +38,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -70,6 +71,12 @@ jobs:
             audio_service_stop audio_service_skip_next audio_service_skip_previous; do
             grep -q "drawable/$image" ressources.txt || { echo "Image absente de l'APK : $image"; exit 1; }
           done
+      # Le faux Android des essais pèse 150 Mo : gardé d'une fois à l'autre, car
+      # Maven Central refuse parfois de le redonner (erreur 429).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/app/build.gradle.kts') }}
       # Widgets, menu Partager et e-mail, sur la JVM (Robolectric).
       - run: ./gradlew :app:testDebugUnitTest
         working-directory: android
