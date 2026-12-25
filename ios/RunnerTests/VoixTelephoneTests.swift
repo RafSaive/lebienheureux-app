@@ -8,6 +8,20 @@ class VoixTelephoneTests: XCTestCase {
   private let phrase =
     "Une faille d'iOS est déjà exploitée. La mise à jour est à installer ce soir, sans attendre."
 
+  /// Sur un simulateur tout neuf, le service vocal d'iOS met parfois plus d'une
+  /// demi-minute à démarrer : on l'attend une fois, avant de juger les voix.
+  override class func setUp() {
+    super.setUp()
+    let pont = VoixTelephone()
+    pont.patience = 120
+    let reveillee = XCTestExpectation(description: "service vocal")
+    pont.ecrire(
+      "Bonjour.", voix: nil,
+      dans: FileManager.default.temporaryDirectory.appendingPathComponent("reveil.caf")
+    ) { _ in reveillee.fulfill() }
+    _ = XCTWaiter().wait(for: [reveillee], timeout: 130)
+  }
+
   private func dire(_ pont: VoixTelephone, _ voix: String, _ nom: String) throws -> Double {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(nom).caf")
     let fini = expectation(description: nom)
@@ -27,6 +41,7 @@ class VoixTelephoneTests: XCTestCase {
     try XCTSkipIf(voix.isEmpty, "Aucune voix française sur cet appareil")
     let pont = VoixTelephone()
     var parlent = 0
+    var pannes: [String] = []
     for (i, id) in voix.enumerated() {
       let debut = Date()
       do {
@@ -35,10 +50,11 @@ class VoixTelephoneTests: XCTestCase {
         XCTAssertGreaterThan(duree, 2, id)
         parlent += 1
       } catch {
-        print("VOIX \(id) : \(error.localizedDescription)")
+        pannes.append("\(id) : \(error.localizedDescription)")
       }
     }
-    XCTAssertGreaterThan(parlent, 0, "Aucune voix française ne parle")
+    XCTAssertGreaterThan(
+      parlent, 0, "Aucune voix française ne parle. \(pannes.joined(separator: " ; "))")
   }
 
   /// L'app arrête toujours la lecture précédente avant d'en lancer une autre.

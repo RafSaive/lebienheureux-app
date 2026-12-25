@@ -80,4 +80,5 @@ jobs:
           TELEPHONE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
           xcodebuild test -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
             -destination "id=$TELEPHONE" -only-testing:RunnerTests \
-            CODE_SIGNING_ALLOWED=NO
+            -resultBundlePath build/essais.xcresult CODE_SIGNING_ALLOWED=NO ||
+            { xcrun xcresulttool get test-results summary --path build/essais.xcresult; exit 1; }
