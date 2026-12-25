@@ -41,9 +41,11 @@ class JournalPlie extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = context.encres;
     final typo = context.typo;
-    final photos = [for (final a in articles) ?(a.thumbUrl ?? a.imageUrl)]
-        .take(3)
-        .toList();
+    final illustres = articles.where((a) => a.imageUrl != null).take(3);
+    final photos = [
+      for (final (i, a) in illustres.indexed)
+        i == 0 ? a.imageUrl! : a.thumbUrl ?? a.imageUrl!,
+    ];
     return Stack(
       children: [
         // Les autres pages dépassent un peu.
