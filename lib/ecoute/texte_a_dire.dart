@@ -1,6 +1,7 @@
 import '../models/article.dart';
 import '../util/dates.dart';
 import '../util/html_text.dart';
+import 'respiration.dart';
 
 /// Prépare un article pour la voix : on dit ce qu'un présentateur dirait.
 ///
@@ -157,7 +158,7 @@ class TexteADire {
         (_) => dit,
       );
     });
-    return t.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return Respiration.respirer(t.replaceAll(RegExp(r'\s+'), ' ').trim());
   }
 
   /// Coupe un long paragraphe aux fins de phrase.

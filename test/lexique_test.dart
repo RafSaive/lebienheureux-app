@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lebienheureux/ecoute/respiration.dart';
 import 'package:lebienheureux/ecoute/texte_a_dire.dart';
 import 'package:lebienheureux/models/appareils.dart';
 import 'package:lebienheureux/models/echeance.dart';
@@ -91,6 +92,15 @@ void main() {
     expect(voix.dire('iOS 27.3.1 Bêta'), 'iOS 27 point 3 point 1, Bêta');
     expect(voix.dire('Windows 11 Pro'), 'Windows 11 Pro');
     expect(voix.dire('2.5 Go et 2.5 Gb/s'), '2 point 5 Go et 2 point 5 Gb/s');
+  });
+
+  test('les longues phrases respirent, comme chez Estelle', () {
+    final cas = (jsonDecode(
+      File('test/respiration.json').readAsStringSync(),
+    ) as List).cast<Map<String, dynamic>>();
+    for (final c in cas) {
+      expect(Respiration.respirer(c['ecrit'] as String), c['dit']);
+    }
   });
 
   test('la prononciation prend l’expression longue avant la courte', () {
