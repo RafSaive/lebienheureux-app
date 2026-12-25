@@ -10,6 +10,7 @@ import '../state/feed_controller.dart';
 import '../theme.dart';
 import '../widgets/feed_list.dart';
 import '../widgets/journal_bits.dart';
+import '../widgets/mise_en_page.dart';
 import '../widgets/tiles.dart';
 
 /// « Chercher dans le journal ».
@@ -84,40 +85,42 @@ class _SearchScreenState extends State<SearchScreen> {
             },
           ),
         ),
-        body: Consumer<FeedController>(
-          builder: (context, feed, _) {
-            if (feed.query.isEmpty) {
-              return ListView(
-                children: const [
-                  CapybaraMessage(
-                    title: 'Que cherche-t-on ?',
-                    text:
-                        'Un sujet, une marque, un mot du titre… '
-                        'Le capybara fouille les archives.',
-                  ),
-                ],
-              );
-            }
-            return FeedList(
-              controller: feed,
-              storageKey: 'search',
-              emptyTitle: 'Rien trouvé pour « ${feed.query} »',
-              emptyText:
-                  'Le capybara a pourtant bien cherché. '
-                  'Essayez un autre mot ?',
-              rows: (context) {
-                final items = feed.articles;
-                return [
-                  (_) => const SizedBox(height: 12),
-                  for (var i = 0; i < items.length; i++) ...[
-                    if (i > 0) (_) => const Filet(),
-                    (_) =>
-                        TitreTile(article: items[i], list: items, resume: true),
+        body: Cadre(
+          child: Consumer<FeedController>(
+            builder: (context, feed, _) {
+              if (feed.query.isEmpty) {
+                return ListView(
+                  children: const [
+                    CapybaraMessage(
+                      title: 'Que cherche-t-on ?',
+                      text:
+                          'Un sujet, une marque, un mot du titre… '
+                          'Le capybara fouille les archives.',
+                    ),
                   ],
-                ];
-              },
-            );
-          },
+                );
+              }
+              return FeedList(
+                controller: feed,
+                storageKey: 'search',
+                emptyTitle: 'Rien trouvé pour « ${feed.query} »',
+                emptyText:
+                    'Le capybara a pourtant bien cherché. '
+                    'Essayez un autre mot ?',
+                rows: (context) {
+                  final items = feed.articles;
+                  return [
+                    Ligne((_) => const SizedBox(height: 12)),
+                    ...lignesDArticles(
+                      context,
+                      items,
+                      (a) => TitreTile(article: a, list: items, resume: true),
+                    ),
+                  ];
+                },
+              );
+            },
+          ),
         ),
       ),
     );

@@ -1,0 +1,144 @@
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+
+/// Garde la place du lecteur quand l'écran se plie, se déplie ou se couche.
+///
+/// Une même ligne de texte n'est plus à la même hauteur quand la page change de
+/// largeur. On retient donc l'élément qui était en haut de l'écran, et on y
+/// revient une fois la page recomposée.
+class GardePlace {
+  GardePlace({
+    required this.position,
+    required this.racine,
+    this.cleDe,
+    this.rangDe,
+  });
+
+  final ScrollPosition? Function() position;
+
+  /// Un objet dessiné qui contient la liste.
+  final RenderObject? Function() racine;
+
+  /// Quand les lignes elles-mêmes changent (une ou deux colonnes), ce qui
+  /// reconnaît un élément d'une mise en page à l'autre.
+  final Object? Function(int rang)? cleDe;
+  final int? Function(Object cle)? rangDe;
+
+  static const _essaisMax = 12;
+
+  /// Ce qui précède la liste : la photo et le titre d'un article.
+  static const _entete = Object();
+
+  Object? _cle;
+  double _part = 0;
+
+  /// Où l'on s'est posé la dernière fois : tant que le lecteur n'a pas bougé,
+  /// plier et déplier dix fois ramène à la même ligne.
+  double? _pose;
+  int _essais = 0;
+
+  /// Vrai pendant qu'on cherche la ligne : ces sauts ne sont pas de la lecture.
+  bool get enCours => _essais > 0;
+
+  /// À appeler quand la largeur change, avant que la page se recompose.
+  void garder() {
+    if (!enCours) {
+      final p = position();
+      if (p == null || !p.hasPixels) return;
+      if (_pose == null || (p.pixels - _pose!).abs() > 1) _retenir(p);
+      if (_cle == null) return;
+    }
+    final lance = enCours;
+    _essais = _essaisMax;
+    if (!lance) WidgetsBinding.instance.addPostFrameCallback((_) => _revenir());
+  }
+
+  void _retenir(ScrollPosition p) {
+    _cle = null;
+    _pose = null;
+    if (p.pixels <= 4) return;
+    final liste = _liste(racine());
+    if (liste == null) return;
+    final entete = liste.constraints.precedingScrollExtent;
+    final haut = p.pixels - entete;
+    if (haut < 0) {
+      _cle = _entete;
+      _part = p.pixels / entete;
+      return;
+    }
+    for (var c = liste.firstChild; c != null; c = liste.childAfter(c)) {
+      final debut = liste.childScrollOffset(c)!;
+      if (debut + c.size.height <= haut) continue;
+      final rang = liste.indexOf(c);
+      final cle = cleDe == null ? rang : cleDe!(rang);
+      // Un titre de rubrique, un filet : l'article qui suit.
+      if (cle == null) continue;
+      _cle = cle;
+      _part = c.size.height == 0
+          ? 0
+          : ((haut - debut) / c.size.height).clamp(0.0, 1.0);
+      return;
+    }
+  }
+
+  void _revenir() {
+    final p = position();
+    final liste = _liste(racine());
+    final cible = p == null || liste == null ? null : _cible(p, liste);
+    if (p == null) {
+      _essais = 0;
+      return;
+    }
+    if (cible == null || (cible - p.pixels).abs() < 1 || --_essais == 0) {
+      _essais = 0;
+      _pose = p.pixels;
+      return;
+    }
+    p.jumpTo(cible);
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) => _revenir())
+      ..scheduleFrame();
+  }
+
+  double? _cible(ScrollPosition p, RenderSliverMultiBoxAdaptor liste) {
+    if (_cle == _entete) return _part * liste.constraints.precedingScrollExtent;
+    final rang = rangDe == null ? _cle as int? : rangDe!(_cle!);
+    return rang == null ? null : _viser(p, liste, rang);
+  }
+
+  /// La hauteur exacte si la ligne est construite, sinon une estimation d'après
+  /// ses voisines.
+  double? _viser(ScrollPosition p, RenderSliverMultiBoxAdaptor l, int rang) {
+    final premier = l.firstChild;
+    final dernier = l.lastChild;
+    if (premier == null || dernier == null) return null;
+    final avant = l.constraints.precedingScrollExtent;
+    final debut = l.childScrollOffset(premier)!;
+    final fin = l.childScrollOffset(dernier)! + dernier.size.height;
+    final i = l.indexOf(premier);
+    final j = l.indexOf(dernier);
+    final moyenne = (fin - debut) / (j - i + 1);
+    double y;
+    if (rang < i) {
+      y = debut - moyenne * (i - rang);
+    } else if (rang > j) {
+      y = fin + moyenne * (rang - j - 1);
+    } else {
+      RenderBox c = premier;
+      while (l.indexOf(c) < rang) {
+        c = l.childAfter(c)!;
+      }
+      y = l.childScrollOffset(c)! + _part * c.size.height;
+    }
+    return (avant + y).clamp(p.minScrollExtent, p.maxScrollExtent);
+  }
+
+  static RenderSliverMultiBoxAdaptor? _liste(RenderObject? racine) {
+    if (racine == null || racine is RenderSliverMultiBoxAdaptor) {
+      return racine as RenderSliverMultiBoxAdaptor?;
+    }
+    RenderSliverMultiBoxAdaptor? trouvee;
+    racine.visitChildren((c) => trouvee ??= _liste(c));
+    return trouvee;
+  }
+}

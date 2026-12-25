@@ -8,6 +8,7 @@ import '../state/reglages.dart';
 import '../theme.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
+import '../widgets/mise_en_page.dart';
 import 'labo_screen.dart';
 
 /// L'onglet « Secours » : « Que s'est-il passé ? », puis le Labo. Tout est
@@ -17,11 +18,9 @@ class SecoursView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final marge = margeLaterale(context);
-    return ListView(
-      key: const PageStorageKey('secours'),
-      padding: EdgeInsets.fromLTRB(marge, 22, marge, 32),
-      children: [
+    return DoublePage(
+      nom: 'secours',
+      debut: [
         const TitrePage(
           'Que s’est-il passé ?',
           note: 'Respirez. Cette page s’ouvre même sans internet.',
@@ -30,6 +29,8 @@ class SecoursView extends StatelessWidget {
           _BoutonFiche(f),
           const SizedBox(height: 10),
         ],
+      ],
+      suite: [
         const SizedBox(height: 6),
         const CarteCardStop(),
         const SizedBox(height: 14),

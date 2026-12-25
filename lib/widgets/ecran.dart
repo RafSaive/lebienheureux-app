@@ -1,15 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import 'barre_ecoute.dart';
+import 'mise_en_page.dart';
 import 'touche.dart';
-
-/// Marge des colonnes de l'app : 16 points sur un téléphone, une colonne de
-/// lecture centrée sur une tablette.
-double margeLaterale(BuildContext context) =>
-    math.max(16, (MediaQuery.sizeOf(context).width - 680) / 2);
 
 /// Un écran ouvert par-dessus le journal : titre en petites capitales, contenu
 /// défilant, et l'écoute en cours qui reste sous la main.
@@ -40,12 +34,14 @@ class Ecran extends StatelessWidget {
         shape: Border(bottom: BorderSide(color: context.encres.filet)),
         actions: actions,
       ),
-      body:
-          corps ??
-          ListView(
-            padding: EdgeInsets.fromLTRB(marge, 20, marge, 40),
-            children: enfants!,
-          ),
+      body: Cadre(
+        child:
+            corps ??
+            ListView(
+              padding: EdgeInsets.fromLTRB(marge, 20, marge, 40),
+              children: enfants!,
+            ),
+      ),
       bottomNavigationBar: const BarreEcoute(seule: true),
     );
   }

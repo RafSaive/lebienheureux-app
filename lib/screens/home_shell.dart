@@ -17,6 +17,7 @@ import '../widgets/barre_ecoute.dart';
 import '../widgets/barre_onglets.dart';
 import '../widgets/ecran.dart';
 import '../widgets/manchette.dart';
+import '../widgets/mise_en_page.dart';
 import '../widgets/nav_strip.dart';
 import 'a_faire_view.dart';
 import 'dossier_screen.dart';
@@ -270,6 +271,19 @@ class _HomeShellState extends State<HomeShell> {
         : onglets.first.cle;
     final accueil = onglet == onglets.first.cle && (confort || _page == _pause);
 
+    final cote = coteDesOnglets(context);
+    final barre = BarreOnglets(
+      onglets: onglets,
+      choisi: onglet,
+      grands: confort,
+      cote: cote,
+      onChoix: (cle) => _montrer(
+        cle,
+        // Retoucher l'onglet ramène à la pause.
+        cle == _pause && onglet == _pause ? _pause : _page,
+      ),
+    );
+
     return PopScope(
       canPop: accueil,
       onPopInvokedWithResult: (parti, _) {
@@ -288,38 +302,33 @@ class _HomeShellState extends State<HomeShell> {
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => const SearchScreen())),
         ),
-        body: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          switchInCurve: Curves.easeOut,
-          child: KeyedSubtree(
-            key: ValueKey(onglet),
-            child: switch (onglet) {
-              _dossiers => const DossiersView(),
-              _aFaire => const AFaireView(),
-              _secours => const SecoursView(),
-              _ecouter => EcouterView(onRefresh: _rafraichir),
-              _ when confort => PauseView(
-                onTout: _toutLeJournal,
-                onRefresh: _rafraichir,
-              ),
-              _ => _journal(),
-            },
+        body: Cadre(
+          cote: cote,
+          colonne: cote == null ? null : barre,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOut,
+            child: KeyedSubtree(
+              key: ValueKey(onglet),
+              child: switch (onglet) {
+                _dossiers => const DossiersView(),
+                _aFaire => const AFaireView(),
+                _secours => const SecoursView(),
+                _ecouter => EcouterView(onRefresh: _rafraichir),
+                _ when confort => PauseView(
+                  onTout: _toutLeJournal,
+                  onRefresh: _rafraichir,
+                ),
+                _ => _journal(),
+              },
+            ),
           ),
         ),
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            BarreEcoute(messagesSeuls: onglet == _ecouter),
-            BarreOnglets(
-              onglets: onglets,
-              choisi: onglet,
-              grands: confort,
-              onChoix: (cle) => _montrer(
-                cle,
-                // Retoucher l'onglet ramène à la pause.
-                cle == _pause && onglet == _pause ? _pause : _page,
-              ),
-            ),
+            BarreEcoute(messagesSeuls: onglet == _ecouter, seule: cote != null),
+            if (cote == null) barre,
           ],
         ),
       ),

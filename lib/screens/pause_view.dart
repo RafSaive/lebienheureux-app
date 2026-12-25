@@ -20,6 +20,7 @@ import '../util/attentions.dart';
 import '../util/dates.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
+import '../widgets/mise_en_page.dart';
 import '../widgets/journal_plie.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/tiles.dart';
@@ -40,20 +41,19 @@ class PauseView extends StatelessWidget {
     final controleur = context.watch<PauseController>();
     final feed = context.watch<FeedController>();
     final horloge = context.watch<Horloge>();
-    final marge = margeLaterale(context);
     final pause = controleur.pause;
+    final ouvert = deuxPages(context) != null;
+    final jour = dateLongue(horloge.maintenant);
+    final edition = horloge.moment.libelle;
 
     if (pause == null && feed.loading) return const UneSkeleton();
     return RefreshIndicator(
       onRefresh: onRefresh,
-      child: ListView(
-        key: const PageStorageKey('pause'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(marge, 0, marge, 32),
-        children: [
-          Folio(
-            '${dateLongue(horloge.maintenant)} · ${horloge.moment.libelle}',
-          ),
+      child: DoublePage(
+        nom: 'pause',
+        haut: 0,
+        debut: [
+          Folio(ouvert ? jour : '$jour · $edition'),
           const SizedBox(height: 18),
           if (pause == null)
             CapybaraMessage(
@@ -75,14 +75,35 @@ class PauseView extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             ChoixDuree(onTout: () => onTout('haut')),
-            ArticlesDeLaPause(pause: pause),
+            ArticlesDeLaPause(
+              pause: pause,
+              articles: ouvert ? pause.articles.take(1) : pause.articles,
+            ),
             if (pause.articles.isNotEmpty) ...[
               const SizedBox(height: 10),
               BoutonEcouterPause(pause: pause),
             ],
+            // Le journal ouvert : la une et le mot de la fin à gauche, les
+            // autres articles et la suite du journal en face.
+            if (ouvert) ...const [
+              SizedBox(height: 24),
+              _MotDeLaFin(),
+              SizedBox(height: 14),
+              _CommentChoisi(),
+            ],
+          ],
+        ],
+        suite: [
+          if (ouvert)
+            Folio('${edition[0].toUpperCase()}${edition.substring(1)}'),
+          if (pause != null) ...[
+            if (ouvert && pause.articles.length > 1)
+              ArticlesDeLaPause(pause: pause, articles: pause.articles.skip(1)),
             const _Changements(),
             const SizedBox(height: 24),
-            _Fin(onTout: () => onTout('fin')),
+            if (!ouvert) ...const [_MotDeLaFin(), SizedBox(height: 12)],
+            _LeReste(onTap: () => onTout('fin')),
+            if (!ouvert) ...const [SizedBox(height: 14), _CommentChoisi()],
           ],
         ],
       ),
@@ -214,16 +235,28 @@ class _Changements extends StatelessWidget {
 
 /// Les articles choisis, dans l'ordre. Un article ouvert pâlit et se coche.
 class ArticlesDeLaPause extends StatelessWidget {
-  const ArticlesDeLaPause({super.key, required this.pause});
+  const ArticlesDeLaPause({
+    super.key,
+    required this.pause,
+    required this.articles,
+  });
 
   final Pause pause;
+
+  /// Ceux de cette page : tous, ou une partie quand le journal est ouvert.
+  final Iterable<Article> articles;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final (i, a) in pause.articles.indexed)
-        _LignePause(article: a, liste: pause.articles, premier: i == 0),
+      for (final (i, a) in articles.indexed)
+        _LignePause(
+          article: a,
+          liste: pause.articles,
+          premier: a == pause.articles.first,
+          filet: i > 0,
+        ),
       if (pause.articles.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 18),
@@ -242,11 +275,15 @@ class _LignePause extends StatelessWidget {
     required this.article,
     required this.liste,
     required this.premier,
+    required this.filet,
   });
 
   final Article article;
   final List<Article> liste;
   final bool premier;
+
+  /// Un filet le sépare de l'article du dessus.
+  final bool filet;
 
   @override
   Widget build(BuildContext context) {
@@ -312,7 +349,7 @@ class _LignePause extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (premier) const SizedBox(height: 14) else const Filet(margin: 14),
+          if (filet) const Filet(margin: 14) else const SizedBox(height: 14),
           if (premier) ...[
             if (a.imageUrl ?? a.thumbUrl case final url?) ...[
               Opacity(
@@ -392,18 +429,15 @@ class BoutonEcouterPause extends StatelessWidget {
   }
 }
 
-/// La vraie fin, et ce qu'on peut faire ensuite sans y être poussé.
-class _Fin extends StatefulWidget {
-  const _Fin({required this.onTout});
-
-  final VoidCallback onTout;
+/// La vraie fin de la pause, dite par le capybara.
+class _MotDeLaFin extends StatefulWidget {
+  const _MotDeLaFin();
 
   @override
-  State<_Fin> createState() => _FinState();
+  State<_MotDeLaFin> createState() => _MotDeLaFinState();
 }
 
-class _FinState extends State<_Fin> {
-  bool _regle = false;
+class _MotDeLaFinState extends State<_MotDeLaFin> {
   int _touches = 0;
   String? _confidence;
 
@@ -411,10 +445,7 @@ class _FinState extends State<_Fin> {
   Widget build(BuildContext context) {
     final pause = context.watch<PauseController>();
     final horloge = context.watch<Horloge>();
-    final emporteur = context.watch<Emporteur>();
-    final typo = context.typo;
     final (titre, texte) = Attentions.fin(pause, horloge);
-    final ids = {for (final a in pause.pause!.articles) a.id};
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -435,17 +466,53 @@ class _FinState extends State<_Fin> {
             child: const Text('Encore une pause'),
           ),
         if (horloge.capybaraDort) const _DelireNocturne(),
-        const SizedBox(height: 12),
-        JournalPlie(
-          articles: [
-            for (final a in context.watch<FeedController>().articles)
-              if (!ids.contains(a.id)) a,
-          ],
-          reste: pause.restants,
-          jour: horloge.maintenant,
-          onTap: widget.onTout,
-        ),
-        const SizedBox(height: 14),
+      ],
+    );
+  }
+}
+
+/// Ce qu'on peut lire ensuite, sans y être poussé : tout le journal, plié.
+class _LeReste extends StatelessWidget {
+  const _LeReste({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pause = context.watch<PauseController>();
+    final ids = {for (final a in pause.pause!.articles) a.id};
+    return JournalPlie(
+      articles: [
+        for (final a in context.watch<FeedController>().articles)
+          if (!ids.contains(a.id)) a,
+      ],
+      reste: pause.restants,
+      jour: context.watch<Horloge>().maintenant,
+      onTap: onTap,
+    );
+  }
+}
+
+/// La règle du choix, pour qui la demande, et l'état du journal emporté.
+class _CommentChoisi extends StatefulWidget {
+  const _CommentChoisi();
+
+  @override
+  State<_CommentChoisi> createState() => _CommentChoisiState();
+}
+
+class _CommentChoisiState extends State<_CommentChoisi> {
+  bool _regle = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final maintenant = context.watch<Horloge>().maintenant;
+    final emporteur = context.watch<Emporteur>();
+    final typo = context.typo;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         Touche(
           onTap: () => setState(() => _regle = !_regle),
           child: Padding(
@@ -467,7 +534,7 @@ class _FinState extends State<_Fin> {
             padding: const EdgeInsets.only(top: 10),
             child: Text(
               'Journal rangé dans ce téléphone '
-              '${jourRelatif(date, horloge.maintenant)} à ${heure(date)} : '
+              '${jourRelatif(date, maintenant)} à ${heure(date)} : '
               '${emporteur.articles} articles s’ouvrent sans réseau.',
               style: typo.note,
             ),

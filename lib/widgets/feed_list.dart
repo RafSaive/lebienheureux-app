@@ -2,11 +2,70 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../models/article.dart';
 import '../services/compteur.dart';
 import '../state/feed_controller.dart';
 import '../theme.dart';
+import '../util/garde_place.dart';
 import 'journal_bits.dart';
+import 'mise_en_page.dart';
 import 'skeleton.dart';
+
+/// Une ligne de la liste, et les articles qu'elle montre : c'est à eux qu'on se
+/// raccroche quand la mise en page change.
+class Ligne {
+  const Ligne(this.construire, [this.articles = const []]);
+
+  final WidgetBuilder construire;
+  final List<Article> articles;
+}
+
+/// Une suite d'articles, séparés par un filet, deux par deux quand le journal
+/// est ouvert.
+List<Ligne> lignesDArticles(
+  BuildContext context,
+  List<Article> articles,
+  Widget Function(Article article) tuile, {
+  double filet = 14,
+}) {
+  final parLigne = deuxPages(context) == null ? 1 : 2;
+  return [
+    for (var i = 0; i < articles.length; i += parLigne) ...[
+      if (i > 0) Ligne((_) => FiletDePage(margin: filet)),
+      if (i + 1 < articles.length && parLigne == 2)
+        Ligne(
+          (_) => EnRegard(
+            gauche: tuile(articles[i]),
+            droite: tuile(articles[i + 1]),
+          ),
+          [articles[i], articles[i + 1]],
+        )
+      else if (parLigne == 2)
+        Ligne(
+          (_) => EnRegard(gauche: tuile(articles[i]), droite: const SizedBox()),
+          [articles[i]],
+        )
+      else
+        Ligne((_) => tuile(articles[i]), [articles[i]]),
+    ],
+  ];
+}
+
+/// Un filet, interrompu entre les deux pages du journal ouvert.
+class FiletDePage extends StatelessWidget {
+  const FiletDePage({super.key, this.color, this.margin = 14});
+
+  final Color? color;
+  final double margin;
+
+  @override
+  Widget build(BuildContext context) {
+    final filet = Filet(color: color, margin: margin);
+    return deuxPages(context) == null
+        ? filet
+        : EnRegard(gauche: filet, droite: filet);
+  }
+}
 
 /// Liste défilante branchée sur un [FeedController] : tirer pour actualiser,
 /// chargement continu en bas, états vide / hors-ligne / erreur.
@@ -23,7 +82,7 @@ class FeedList extends StatefulWidget {
   });
 
   final FeedController controller;
-  final List<WidgetBuilder> Function(BuildContext context) rows;
+  final List<Ligne> Function(BuildContext context) rows;
   final String storageKey;
   final String emptyTitle;
   final String? emptyText;
@@ -49,11 +108,31 @@ class _FeedListState extends State<FeedList> {
   ScrollPosition? _position;
   int _palier = 0;
 
+  List<Ligne> _lignes = const [];
+  double? _largeur;
+  late final _place = GardePlace(
+    position: () => _position,
+    racine: () => mounted ? context.findRenderObject() : null,
+    cleDe: (rang) => _lignes.elementAtOrNull(rang)?.articles.firstOrNull?.id,
+    rangDe: (id) {
+      final rang = _lignes.indexWhere((l) => l.articles.any((a) => a.id == id));
+      return rang < 0 ? null : rang;
+    },
+  );
+
   @override
   void initState() {
     super.initState();
     _palier = _paliersPasses;
     widget.controller.addListener(_surSuite);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final largeur = MediaQuery.sizeOf(context).width;
+    if (_largeur != null && _largeur != largeur) _place.garder();
+    _largeur = largeur;
   }
 
   @override
@@ -153,7 +232,8 @@ class _FeedListState extends State<FeedList> {
       );
     }
 
-    final rows = widget.rows(context);
+    final rows = _lignes = widget.rows(context);
+    final marge = margeDePage(context);
     return RefreshIndicator(
       onRefresh: _refresh,
       child: Stack(
@@ -165,10 +245,10 @@ class _FeedListState extends State<FeedList> {
               child: ListView.builder(
                 key: PageStorageKey(widget.storageKey),
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                padding: EdgeInsets.fromLTRB(marge, 4, marge, 32),
                 itemCount: rows.length + 1,
                 itemBuilder: (context, i) =>
-                    i < rows.length ? rows[i](context) : _footer(c),
+                    i < rows.length ? rows[i].construire(context) : _footer(c),
               ),
             ),
           ),

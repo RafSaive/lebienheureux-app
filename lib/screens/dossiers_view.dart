@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../util/dates.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
+import '../widgets/mise_en_page.dart';
 import 'dossier_screen.dart';
 import 'numeros_screen.dart';
 import '../widgets/touche.dart';
@@ -22,15 +23,12 @@ class DossiersView extends StatelessWidget {
     final dossiers = controleur.dossiers;
     final suivis = dossiers.where((d) => d.suivi).toList();
     final autres = dossiers.where((d) => !d.suivi).toList();
-    final marge = margeLaterale(context);
 
     return RefreshIndicator(
       onRefresh: context.read<JournalController>().refresh,
-      child: ListView(
-        key: const PageStorageKey('dossiers'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(marge, 22, marge, 32),
-        children: [
+      child: DoublePage(
+        nom: 'dossiers',
+        debut: [
           const TitrePage(
             'Les dossiers',
             note:
@@ -52,8 +50,10 @@ class DossiersView extends StatelessWidget {
             ),
             for (final d in autres) _CarteDossier(d),
           ],
-          const Etiquette(label: 'Les anciens numéros'),
-          const _AnciensNumeros(),
+        ],
+        suite: const [
+          Etiquette(label: 'Les anciens numéros'),
+          _AnciensNumeros(),
         ],
       ),
     );

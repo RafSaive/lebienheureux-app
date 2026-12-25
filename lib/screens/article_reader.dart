@@ -22,6 +22,7 @@ import '../state/reglages.dart';
 import '../theme.dart';
 import '../util/chrono.dart';
 import '../util/dates.dart';
+import '../util/garde_place.dart';
 import '../widgets/article_html.dart';
 import '../widgets/barre_ecoute.dart';
 import '../widgets/carte_phrase.dart';
@@ -29,6 +30,7 @@ import '../widgets/courrier_capybara.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/manchette.dart';
+import '../widgets/mise_en_page.dart';
 import 'dossier_screen.dart';
 import 'dossiers_view.dart';
 import '../widgets/touche.dart';
@@ -91,60 +93,79 @@ class _ArticleReaderState extends State<ArticleReader> {
     final favorites = context.watch<FavoritesController>();
     final saved = favorites.contains(_current.id);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Manchette(size: 21, logo: false),
-        shape: Border(bottom: BorderSide(color: context.encres.filet)),
-        actions: [
-          IconButton(
-            tooltip: 'Taille du texte',
-            icon: const Icon(Icons.text_fields),
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              builder: (_) => const _TextSizeSheet(),
-            ),
-          ),
-          IconButton(
-            tooltip: saved
-                ? 'Retirer des favoris'
-                : 'Garder pour la prochaine pause',
-            icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
-            color: saved ? context.encres.rouge : null,
-            onPressed: () {
-              HapticFeedback.lightImpact();
-              favorites.toggle(_current);
-            },
-          ),
-          IconButton(
-            tooltip: 'Partager',
-            icon: const Icon(Icons.ios_share),
-            onPressed: () {
-              context.read<Compteur>().partage('article', _current);
-              SharePlus.instance.share(
-                ShareParams(
-                  subject: _current.title,
-                  text:
-                      'Lu sur ${AppConfig.appName} : ${_current.title}\n${_current.link}',
-                ),
-              );
-            },
-          ),
-        ],
+    // Sur l'iPhone Duo, l'heure et la caméra tiennent une colonne sur le côté :
+    // les commandes les y rejoignent, et l'article prend toute la hauteur.
+    final cote = colonneDuSysteme(context);
+    final commandes = [
+      IconButton(
+        tooltip: 'Taille du texte',
+        icon: const Icon(Icons.text_fields),
+        onPressed: () => showModalBottomSheet<void>(
+          context: context,
+          builder: (_) => const _TextSizeSheet(),
+        ),
       ),
-      body: PageView.builder(
-        controller: _pages,
-        itemCount: widget.articles.length,
-        onPageChanged: (i) {
-          setState(() => _index = i);
-          _precacheAround(i);
+      IconButton(
+        tooltip: saved
+            ? 'Retirer des favoris'
+            : 'Garder pour la prochaine pause',
+        icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
+        color: saved ? context.encres.rouge : null,
+        onPressed: () {
+          HapticFeedback.lightImpact();
+          favorites.toggle(_current);
         },
-        itemBuilder: (context, i) => ArticleView(
-          key: ValueKey(widget.articles[i].id),
-          article: widget.articles[i],
-          next: i + 1 < widget.articles.length ? widget.articles[i + 1] : null,
-          onNext: () => _goTo(i + 1),
-          pages: _pages,
-          affiche: i == _index,
+      ),
+      IconButton(
+        tooltip: 'Partager',
+        icon: const Icon(Icons.ios_share),
+        onPressed: () {
+          context.read<Compteur>().partage('article', _current);
+          SharePlus.instance.share(
+            ShareParams(
+              subject: _current.title,
+              text:
+                  'Lu sur ${AppConfig.appName} : ${_current.title}\n${_current.link}',
+            ),
+          );
+        },
+      ),
+    ];
+
+    return Scaffold(
+      appBar: cote != null
+          ? null
+          : AppBar(
+              title: const Manchette(size: 21, logo: false),
+              shape: Border(bottom: BorderSide(color: context.encres.filet)),
+              actions: commandes,
+            ),
+      body: Cadre(
+        cote: cote,
+        colonne: cote == null
+            ? null
+            : ColonneCommandes(
+                cote: cote,
+                haut: const [BackButton()],
+                bas: commandes,
+              ),
+        child: PageView.builder(
+          controller: _pages,
+          itemCount: widget.articles.length,
+          onPageChanged: (i) {
+            setState(() => _index = i);
+            _precacheAround(i);
+          },
+          itemBuilder: (context, i) => ArticleView(
+            key: ValueKey(widget.articles[i].id),
+            article: widget.articles[i],
+            next: i + 1 < widget.articles.length
+                ? widget.articles[i + 1]
+                : null,
+            onNext: () => _goTo(i + 1),
+            pages: _pages,
+            affiche: i == _index,
+          ),
         ),
       ),
       bottomNavigationBar: const BarreEcoute(seule: true),
@@ -193,6 +214,12 @@ class _ArticleViewState extends State<ArticleView> {
   /// Le temps passé à lire, et jusqu'où : pour le compteur.
   late final Chrono _chrono;
   final _pied = GlobalKey();
+  final _texte = GlobalKey();
+  double? _largeur;
+  late final _place = GardePlace(
+    position: () => _scroll.hasClients ? _scroll.position : null,
+    racine: () => _texte.currentContext?.findRenderObject(),
+  );
   Duration _lisDepuis = Duration.zero;
   double _profondeur = 0;
   bool _lu = false;
@@ -215,6 +242,7 @@ class _ArticleViewState extends State<ArticleView> {
     _scroll.addListener(() {
       final max = _scroll.position.maxScrollExtent;
       _progress.value = max <= 0 ? 0 : (_scroll.offset / max).clamp(0, 1);
+      if (_place.enCours) return;
       _chrono.bouger();
       _mesurer();
     });
@@ -225,6 +253,14 @@ class _ArticleViewState extends State<ArticleView> {
     } else {
       _presenter();
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final largeur = MediaQuery.sizeOf(context).width;
+    if (_largeur != null && _largeur != largeur) _place.garder();
+    _largeur = largeur;
   }
 
   @override
@@ -332,9 +368,11 @@ class _ArticleViewState extends State<ArticleView> {
   @override
   Widget build(BuildContext context) {
     final a = _article;
-    final width = MediaQuery.sizeOf(context).width;
-    // Colonne de lecture limitée à ~680 px sur tablette.
-    final side = math.max(20.0, (width - 680) / 2);
+    final pages = deuxPages(context);
+    // Le journal ouvert : la photo et le titre à gauche, le texte à droite.
+    // Sinon, une colonne de lecture limitée à ~680 px sur tablette.
+    final side = math.max(20.0, margeLaterale(context));
+    final (gauche, droite) = pages == null ? (side, side) : (0.0, 20.0);
     // Taille choisie dans l'app, en plus du réglage du téléphone.
     final scale = context.watch<Reglages>().textScale;
 
@@ -352,41 +390,71 @@ class _ArticleViewState extends State<ArticleView> {
             contextMenuBuilder: _menu,
             child: _Feuilleter(
               pages: widget.pages,
-              child: Scrollbar(
-                controller: _scroll,
-                child: CustomScrollView(
-                  controller: _scroll,
-                  slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(side, 22, side, 0),
-                      sliver: SliverToBoxAdapter(child: _Header(article: a)),
-                    ),
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(side, 24, side, 0),
-                      sliver: a.sansTexte
-                          ? SliverToBoxAdapter(child: _attente(context))
-                          : ArticleHtml(
-                              a.contentHtml,
-                              sliver: true,
-                              lexique: true,
-                            ),
-                    ),
-                    if (!a.sansTexte)
-                      SliverPadding(
-                        padding: EdgeInsets.fromLTRB(side, 8, side, 48),
-                        sliver: SliverToBoxAdapter(
-                          child: SelectionContainer.disabled(
-                            child: _Footer(
-                              key: _pied,
-                              article: a,
-                              next: widget.next,
-                              onNext: widget.onNext,
-                            ),
-                          ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (pages != null)
+                    Padding(
+                      padding: EdgeInsets.only(right: pages.blanc),
+                      child: SizedBox(
+                        width: pages.gauche + 16,
+                        child: SingleChildScrollView(
+                          primary: false,
+                          padding: const EdgeInsets.fromLTRB(20, 22, 0, 32),
+                          child: _Affiche(article: a),
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                  Expanded(
+                    key: const ValueKey('texte'),
+                    child: Scrollbar(
+                      controller: _scroll,
+                      child: CustomScrollView(
+                        controller: _scroll,
+                        slivers: [
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(gauche, 22, droite, 0),
+                            sliver: SliverToBoxAdapter(
+                              child: pages == null
+                                  ? _Header(article: a)
+                                  : Text(a.excerpt, style: context.typo.chapo),
+                            ),
+                          ),
+                          SliverPadding(
+                            key: _texte,
+                            padding: EdgeInsets.fromLTRB(gauche, 24, droite, 0),
+                            sliver: a.sansTexte
+                                ? SliverToBoxAdapter(child: _attente(context))
+                                : ArticleHtml(
+                                    a.contentHtml,
+                                    sliver: true,
+                                    lexique: true,
+                                  ),
+                          ),
+                          if (!a.sansTexte)
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(
+                                gauche,
+                                8,
+                                droite,
+                                48,
+                              ),
+                              sliver: SliverToBoxAdapter(
+                                child: SelectionContainer.disabled(
+                                  child: _Footer(
+                                    key: _pied,
+                                    article: a,
+                                    next: widget.next,
+                                    onNext: widget.onNext,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -540,8 +608,55 @@ class _RepriseState extends State<_Reprise> {
   );
 }
 
+/// Le haut d'un article, sur une seule colonne.
 class _Header extends StatelessWidget {
   const _Header({required this.article});
+
+  final Article article;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _Titre(article),
+      const Filet(margin: 16),
+      if (article.excerpt.isNotEmpty) ...[
+        Text(article.excerpt, style: context.typo.chapo),
+        const SizedBox(height: 18),
+      ],
+      _BoutonEcouter(article),
+      if (article.imageUrl != null) ...[
+        const SizedBox(height: 22),
+        _Photo(article),
+      ],
+    ],
+  );
+}
+
+/// La page de gauche du journal ouvert : la photo, le titre, et l'écoute. Le
+/// chapô est en tête du texte, en face.
+class _Affiche extends StatelessWidget {
+  const _Affiche({required this.article});
+
+  final Article article;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (article.imageUrl != null) ...[
+        _Photo(article),
+        const SizedBox(height: 18),
+      ],
+      _Titre(article),
+      const SizedBox(height: 18),
+      _BoutonEcouter(article),
+    ],
+  );
+}
+
+class _Titre extends StatelessWidget {
+  const _Titre(this.article);
 
   final Article article;
 
@@ -571,27 +686,28 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(a.title, style: context.typo.titreArticle),
-        const Filet(margin: 16),
-        if (a.excerpt.isNotEmpty) ...[
-          Text(a.excerpt, style: context.typo.chapo),
-          const SizedBox(height: 18),
-        ],
-        Align(
-          alignment: Alignment.centerLeft,
-          child: SelectionContainer.disabled(child: _BoutonEcouter(a)),
-        ),
-        if (a.imageUrl != null) ...[
-          const SizedBox(height: 22),
-          ArticleImage(url: a.imageUrl, semanticLabel: a.imageAlt),
-          if (a.imageCredit.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(a.imageCredit, style: context.typo.credit),
-            ),
-        ],
       ],
     );
   }
+}
+
+class _Photo extends StatelessWidget {
+  const _Photo(this.article);
+
+  final Article article;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ArticleImage(url: article.imageUrl, semanticLabel: article.imageAlt),
+      if (article.imageCredit.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(article.imageCredit, style: context.typo.credit),
+        ),
+    ],
+  );
 }
 
 class _BoutonEcouter extends StatelessWidget {
@@ -609,11 +725,16 @@ class _BoutonEcouter extends StatelessWidget {
       EtatEcoute.prepare => (Icons.hourglass_top_rounded, 'LA VOIX ARRIVE…'),
       _ => (Icons.play_arrow_rounded, 'REPRENDRE'),
     };
-    return OutlinedButton.icon(
-      style: journalButtonStyle(context),
-      onPressed: article.sansTexte ? null : () => ecoute.basculer(article),
-      icon: Icon(icone, size: 18),
-      label: Text(texte),
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: SelectionContainer.disabled(
+        child: OutlinedButton.icon(
+          style: journalButtonStyle(context),
+          onPressed: article.sansTexte ? null : () => ecoute.basculer(article),
+          icon: Icon(icone, size: 18),
+          label: Text(texte),
+        ),
+      ),
     );
   }
 }

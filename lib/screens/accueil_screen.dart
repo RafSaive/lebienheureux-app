@@ -9,6 +9,7 @@ import '../widgets/choix_compteur.dart';
 import '../widgets/choix_nuit.dart';
 import '../widgets/ecran.dart';
 import '../widgets/manchette.dart';
+import '../widgets/mise_en_page.dart';
 import '../widgets/notification_polie.dart';
 import 'a_faire_view.dart';
 import 'secours_view.dart';

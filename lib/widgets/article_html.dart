@@ -7,6 +7,7 @@ import '../services/lexique.dart';
 import '../services/liens.dart';
 import '../theme.dart';
 import '../util/html_text.dart';
+import 'image_fondue.dart';
 import 'touche.dart';
 
 /// Contenu HTML d'un article ou d'une page, mis en forme comme sur le site.
@@ -161,6 +162,21 @@ class _ImagesGardees extends WidgetFactory {
   @override
   ImageProvider? imageProviderFromNetwork(String url) =>
       url.isEmpty ? null : CachedNetworkImageProvider(url);
+
+  /// Le même fondu qu'ailleurs dans le journal.
+  @override
+  Widget? buildImageWidget(BuildTree tree, ImageSource src) {
+    if (!src.url.startsWith('http')) return super.buildImageWidget(tree, src);
+    final legende = src.image?.alt ?? src.image?.title;
+    return ImageFondue(
+      image: imageProviderFromNetwork(src.url)!,
+      fit: BoxFit.fill,
+      semanticLabel: legende,
+      excludeFromSemantics: legende == null,
+      siPanne: (context) =>
+          onErrorBuilder(context, tree, null, src) ?? const SizedBox.shrink(),
+    );
+  }
 }
 
 /// Vidéo ou message hébergé ailleurs. L'app ne charge rien chez YouTube ou X

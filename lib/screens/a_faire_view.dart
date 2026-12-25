@@ -11,6 +11,7 @@ import '../state/reglages.dart';
 import '../theme.dart';
 import '../util/dates.dart';
 import '../widgets/ecran.dart';
+import '../widgets/mise_en_page.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/touche.dart';
 
@@ -22,16 +23,13 @@ class AFaireView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controleur = context.watch<AFaireController>();
-    final marge = margeLaterale(context);
     final echeances = controleur.echeances;
 
     return RefreshIndicator(
       onRefresh: () => controleur.rafraichir(force: true),
-      child: ListView(
-        key: const PageStorageKey('a-faire'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(marge, 22, marge, 32),
-        children: [
+      child: DoublePage(
+        nom: 'a-faire',
+        debut: [
           const TitrePage(
             'À faire avant le…',
             note:
@@ -47,7 +45,9 @@ class AFaireView extends StatelessWidget {
             const Filet(margin: 0),
             _LigneEcheance(e),
           ],
-          const SizedBox(height: 30),
+        ],
+        suite: [
+          if (deuxPages(context) == null) const SizedBox(height: 30),
           const TitrePage('Ça me concerne'),
           const MesAppareils(),
           const SizedBox(height: 8),

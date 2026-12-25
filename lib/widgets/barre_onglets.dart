@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme.dart';
+import 'mise_en_page.dart';
 
 /// Un onglet du bas : sa clé, son nom, son dessin.
 typedef Onglet = ({String cle, String nom, IconData icone, IconData choisi});
 
-/// Les onglets du bas, sous un filet, comme le pied d'une page.
+/// Les onglets du bas, sous un filet, comme le pied d'une page. Sur un pliant
+/// ouvert, ou sur l'iPhone Duo, ils passent sur le côté : [cote].
 class BarreOnglets extends StatelessWidget {
   const BarreOnglets({
     super.key,
@@ -14,6 +16,7 @@ class BarreOnglets extends StatelessWidget {
     required this.choisi,
     required this.onChoix,
     this.grands = false,
+    this.cote,
   });
 
   final List<Onglet> onglets;
@@ -23,12 +26,31 @@ class BarreOnglets extends StatelessWidget {
   /// Grand confort : icônes et noms plus grands.
   final bool grands;
 
+  /// Le côté où les ranger, l'un sous l'autre ; null en bas.
+  final Cote? cote;
+
   @override
   Widget build(BuildContext context) {
     final e = context.encres;
     // Au-delà, quatre noms ne tiennent plus côte à côte.
     final echelle = MediaQuery.textScalerOf(context)
         .clamp(maxScaleFactor: grands ? 1.5 : 1.3);
+    final boutons = [
+      for (final o in onglets)
+        _Bouton(
+          onglet: o,
+          actif: o.cle == choisi,
+          grand: grands,
+          echelle: echelle,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onChoix(o.cle);
+          },
+        ),
+    ];
+    if (cote case final cote?) {
+      return ColonneCommandes(cote: cote, bas: boutons);
+    }
     return Material(
       color: e.papier,
       child: Container(
@@ -37,23 +59,7 @@ class BarreOnglets extends StatelessWidget {
         ),
         child: SafeArea(
           top: false,
-          child: Row(
-            children: [
-              for (final o in onglets)
-                Expanded(
-                  child: _Bouton(
-                    onglet: o,
-                    actif: o.cle == choisi,
-                    grand: grands,
-                    echelle: echelle,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      onChoix(o.cle);
-                    },
-                  ),
-                ),
-            ],
-          ),
+          child: Row(children: [for (final b in boutons) Expanded(child: b)]),
         ),
       ),
     );
@@ -93,6 +99,8 @@ class _Bouton extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Toute la largeur répond au doigt, en bas comme sur le côté.
+              const SizedBox(width: double.infinity),
               Icon(
                 actif ? onglet.choisi : onglet.icone,
                 color: couleur,

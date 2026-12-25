@@ -9,6 +9,7 @@ import '../state/horloge.dart';
 import '../util/dates.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
+import '../widgets/mise_en_page.dart';
 import '../widgets/tiles.dart';
 
 void ouvrirNumero(BuildContext context, DateTime jour) => Navigator.of(context)
@@ -113,12 +114,13 @@ class _NumeroScreenState extends State<NumeroScreen> {
       corps: FutureBuilder<List<Article>>(
         future: _articles,
         builder: (context, snap) {
-          final marge = margeLaterale(context);
           final attente = snap.connectionState != ConnectionState.done;
           final items = snap.data ?? const <Article>[];
-          return ListView(
-            padding: EdgeInsets.fromLTRB(marge, 20, marge, 40),
-            children: [
+          return DoublePage(
+            nom: 'numero-$_jour',
+            haut: 20,
+            bas: 40,
+            debut: [
               TitrePage(
                 'Le journal du ${jourMois(_jour)}',
                 note: attente || snap.hasError || items.isEmpty
@@ -145,10 +147,13 @@ class _NumeroScreenState extends State<NumeroScreen> {
                   title: 'Rien n’est paru ce jour-là',
                   text: 'Le capybara avait pris sa journée.',
                 )
-              else ...[
+              else
                 UneTile(article: items.first, list: items),
-                for (final a in items.skip(1)) ...[
-                  const Filet(),
+            ],
+            suite: [
+              if (items.isNotEmpty) ...[
+                for (final (i, a) in items.skip(1).indexed) ...[
+                  if (i > 0 || deuxPages(context) == null) const Filet(),
                   TitreTile(article: a, list: items),
                 ],
                 const SizedBox(height: 24),

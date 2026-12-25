@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'mise_en_page.dart';
 
 /// Silhouette de la une pendant le premier chargement, qui « respire » doucement.
 class UneSkeleton extends StatefulWidget {
@@ -34,7 +35,10 @@ class _UneSkeletonState extends State<UneSkeleton>
         ).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut)),
         child: ListView(
           physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.symmetric(
+            horizontal: margeLaterale(context),
+            vertical: 16,
+          ),
           children: [
             const AspectRatio(aspectRatio: 3 / 2, child: _Block()),
             const SizedBox(height: 16),

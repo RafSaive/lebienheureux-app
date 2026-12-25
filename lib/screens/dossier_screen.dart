@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../util/dates.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
+import '../widgets/mise_en_page.dart';
 import '../widgets/tiles.dart';
 import 'dossiers_view.dart';
 import '../widgets/touche.dart';
@@ -62,7 +63,6 @@ class _DossierScreenState extends State<DossierScreen> {
   @override
   Widget build(BuildContext context) {
     final dossier = context.watch<DossiersController>().parId(widget.id);
-    final marge = margeLaterale(context);
     if (dossier == null) {
       return const Ecran(
         titre: 'Dossier',
@@ -79,10 +79,12 @@ class _DossierScreenState extends State<DossierScreen> {
             if (n.metrics.extentAfter < 600) _episodes.loadMore();
             return false;
           },
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(marge, 20, marge, 40),
-            children: [
-              ..._entete(context, dossier),
+          child: DoublePage(
+            nom: 'dossier-${widget.id}',
+            haut: 20,
+            bas: 40,
+            debut: _entete(context, dossier),
+            suite: [
               const Etiquette(label: 'La chronologie'),
               ..._chronologie(context),
             ],

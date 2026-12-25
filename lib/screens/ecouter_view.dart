@@ -12,6 +12,7 @@ import '../util/dates.dart';
 import '../widgets/barre_ecoute.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
+import '../widgets/mise_en_page.dart';
 import 'pause_view.dart';
 import 'secours_view.dart';
 
@@ -26,19 +27,19 @@ class EcouterView extends StatelessWidget {
     final horloge = context.watch<Horloge>();
     final ecoute = context.watch<EcouteController>();
     final pause = context.watch<PauseController>().pause;
-    final marge = margeLaterale(context);
+    final auProgramme =
+        !ecoute.active && pause != null && pause.articles.isNotEmpty;
     return RefreshIndicator(
       onRefresh: onRefresh,
-      child: ListView(
-        key: const PageStorageKey('ecouter'),
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(marge, 0, marge, 32),
-        children: [
+      child: DoublePage(
+        nom: 'ecouter',
+        haut: 0,
+        debut: [
           Folio(dateLongue(horloge.maintenant)),
           const SizedBox(height: 20),
           if (ecoute.active)
             const _EnCours()
-          else if (pause == null || pause.articles.isEmpty)
+          else if (!auProgramme)
             _Rien(enCharge: context.watch<FeedController>().loading)
           else ...[
             Text('Écouter le journal', style: context.typo.titrePage),
@@ -46,6 +47,10 @@ class EcouterView extends StatelessWidget {
             const ChoixDuree(),
             const SizedBox(height: 14),
             BoutonEcouterPause(pause: pause, plein: true),
+          ],
+        ],
+        suite: [
+          if (auProgramme) ...[
             const Etiquette(label: 'Au programme'),
             for (final (i, a) in pause.articles.indexed)
               LigneLien(

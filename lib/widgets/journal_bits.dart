@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/article.dart';
 import '../theme.dart';
 import '../util/dates.dart';
+import 'image_fondue.dart';
 import 'touche.dart';
 
 /// « 🛰️ ACTUALITÉS • 25 OCTOBRE 2026 »
@@ -73,7 +74,7 @@ class Etiquette extends StatelessWidget {
 
 /// Image d'article au format 3:2 du site. La place est réservée avant le
 /// chargement (pas de saut de mise en page) et l'image est décodée à la
-/// taille affichée, pour un défilement fluide.
+/// taille affichée, pour un défilement fluide. Elle arrive en fondu.
 class ArticleImage extends StatelessWidget {
   const ArticleImage({super.key, required this.url, this.semanticLabel = ''});
 
@@ -81,32 +82,25 @@ class ArticleImage extends StatelessWidget {
   final String semanticLabel;
 
   @override
-  Widget build(BuildContext context) {
-    final placeholder = ColoredBox(color: context.encres.papierCreux);
-    return AspectRatio(
-      aspectRatio: 3 / 2,
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: 3 / 2,
+    child: ColoredBox(
+      color: context.encres.papierCreux,
       child: url == null
-          ? placeholder
+          ? null
           : LayoutBuilder(
-              builder: (context, constraints) {
-                final dpr = MediaQuery.devicePixelRatioOf(context);
-                return CachedNetworkImage(
-                  imageUrl: url!,
-                  fit: BoxFit.cover,
-                  memCacheWidth: (constraints.maxWidth * dpr).round(),
-                  fadeInDuration: const Duration(milliseconds: 180),
-                  placeholder: (_, _) => placeholder,
-                  errorWidget: (_, _, _) => placeholder,
-                  imageBuilder: (context, provider) => Semantics(
-                    image: true,
-                    label: semanticLabel,
-                    child: Image(image: provider, fit: BoxFit.cover),
-                  ),
-                );
-              },
+              builder: (context, c) => ImageFondue(
+                key: ValueKey(url),
+                image: ResizeImage.resizeIfNeeded(
+                  (c.maxWidth * MediaQuery.devicePixelRatioOf(context)).round(),
+                  null,
+                  CachedNetworkImageProvider(url!),
+                ),
+                semanticLabel: semanticLabel,
+              ),
             ),
-    );
-  }
+    ),
+  );
 }
 
 /// Fine ligne grise entre deux articles.
