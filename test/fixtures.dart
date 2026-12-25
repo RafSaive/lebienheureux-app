@@ -209,6 +209,7 @@ void mockHomeWidget({String? launchedFrom, List<MethodCall>? calls}) {
 /// Un téléphone sans son ni notifications, à l'heure voulue.
 Telephone faux({
   DateTime? maintenant,
+  DateTime Function()? horloge,
   Avertisseur avertisseur = const AvertisseurMuet(),
   LecteurFactice? lecteur,
   MoteurFactice? moteur,
@@ -221,7 +222,7 @@ Telephone faux({
   moteur: (_) => moteur ?? MoteurFactice(),
   lexique: lexique,
   compteur: compteur,
-  maintenant: () => maintenant ?? DateTime(2026, 10, 20, 12, 30),
+  maintenant: horloge ?? () => maintenant ?? DateTime(2026, 10, 20, 12, 30),
 );
 
 /// Lance l'app au format d'un iPhone, accueil déjà passé.

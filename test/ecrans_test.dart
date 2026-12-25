@@ -29,6 +29,7 @@ void main() {
               '<p>Apple corrige une faille. Un VPN n’y change rien.</p>'
               '<h3>Que faire ?</h3><ul><li>Ouvrir les réglages.</li></ul>'
               '<p><em>Sources : <a href="https://exemple.be">Apple</a></em></p>',
+          imageUrl: 'https://exemple.be/1',
           date: DateTime.utc(2026, 12, 24, 6),
         ),
         for (var i = 2; i <= 6; i++)
@@ -37,6 +38,7 @@ void main() {
             title:
                 '🇧🇪 Un titre de longueur ordinaire, numéro $i, pour la une',
             content: minutesDeTexte(2),
+            imageUrl: 'https://exemple.be/$i',
             date: DateTime.utc(2026, 12, 24, 5 - i ~/ 3),
           ),
       ],
@@ -358,6 +360,28 @@ void main() {
                   'proche_numero': '0470 12 34 56',
                 },
               );
+              // Toute la une, et la journée d'avant.
+              await toucher(t, confort ? 'Lire' : 'À LA UNE');
+              if (confort) {
+                await t.scrollUntilVisible(
+                  find.text('Ouvrir le journal ›'),
+                  300,
+                  scrollable: find.byType(Scrollable).last,
+                );
+                await toucher(t, 'Ouvrir le journal ›');
+              }
+              for (var i = 0; i < 8; i++) {
+                await t.drag(
+                  find.byType(Scrollable).last,
+                  const Offset(0, -450),
+                  warnIfMissed: false,
+                );
+                await t.pumpAndSettle();
+              }
+              if (confort) {
+                await t.tap(find.byTooltip('Retour').last);
+                await t.pumpAndSettle();
+              }
               final onglets = confort
                   ? ['Lire', 'Secours', 'Écouter']
                   : ['Dossiers', 'À faire', 'Secours', 'La pause'];

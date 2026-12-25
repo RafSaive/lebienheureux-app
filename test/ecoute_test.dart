@@ -90,10 +90,15 @@ void main() {
       reglages = Reglages(await SharedPreferences.getInstance());
     });
 
+    var heure = DateTime(2026, 12, 24, 8);
+    final compte = <String>[];
+
     EcouteController creer({
       List<Map<String, dynamic>> media = const [],
       MoteurFactice? voix,
     }) {
+      heure = DateTime(2026, 12, 24, 8);
+      compte.clear();
       final c = EcouteController(
         moteur: voix ?? moteur,
         lecteur: lecteur,
@@ -102,7 +107,12 @@ void main() {
         enregistrements: Enregistrements(
           WpApi(client: fakeWordPress(const [[]], media: media)),
         ),
-        maintenant: () => DateTime(2026, 12, 24, 8),
+        maintenant: () => heure,
+        surEcoute: (a, estelle) =>
+            compte.add('${a.id} ${estelle ? 'Estelle' : 'téléphone'}'),
+        surFin: (a, temps, terminee, _) => compte.add(
+          '${a.id} ${temps.inSeconds} s${terminee ? ', fini' : ''}',
+        ),
       );
       addTearDown(c.dispose);
       return c;
@@ -118,6 +128,40 @@ void main() {
       },
       'media_details': {'length': 180},
     };
+
+    void passer(int secondes) => heure = heure.add(Duration(seconds: secondes));
+
+    test('chaque écoute dit combien elle a duré, silences à part', () async {
+      final c = creer(media: [media(1), media(2), media(3)]);
+      await c.ecouter([article(1), article(2), article(3)]);
+      lecteur.finir(); // « Bonjour »
+      await pumpEventQueue();
+      passer(60);
+      await c.pause();
+      passer(600);
+      await c.reprendre();
+      passer(30);
+      lecteur.finir();
+      expect(compte, ['1 Estelle', '1 90 s, fini', '2 Estelle']);
+
+      passer(20);
+      await c.suivant();
+      expect(compte.skip(3), ['2 20 s', '3 Estelle']);
+      passer(10);
+      await c.arreter();
+      expect(compte.last, '3 10 s');
+      expect(compte, hasLength(6));
+    });
+
+    test('la dernière écoute va au bout elle aussi', () async {
+      final c = creer(media: [media(1)]);
+      await c.ecouter([article(1)]);
+      passer(45);
+      lecteur.finir();
+      await pumpEventQueue();
+      expect(c.active, isFalse);
+      expect(compte, ['1 Estelle', '1 45 s, fini']);
+    });
 
     test(
       'deux articles enregistrés : la voix du journal, liaisons comprises',

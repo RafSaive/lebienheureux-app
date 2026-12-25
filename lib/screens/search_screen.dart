@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../services/compteur.dart';
 import '../services/local_store.dart';
 import '../services/wp_api.dart';
 import '../state/feed_controller.dart';
@@ -24,12 +25,14 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   late final FeedController _feed;
+  late final Compteur _compteur;
   late final _champ = TextEditingController(text: widget.depart);
   Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
+    _compteur = context.read();
     _feed = FeedController(context.read<WpApi>(), context.read<LocalStore>());
     if (widget.depart case final mot?) _feed.search(mot);
   }
@@ -37,6 +40,9 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    if (_feed.query.isNotEmpty && !_feed.loading && _feed.error == null) {
+      _compteur.recherche(trouve: _feed.articles.isNotEmpty);
+    }
     _champ.dispose();
     _feed.dispose();
     super.dispose();

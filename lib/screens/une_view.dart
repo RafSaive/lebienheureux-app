@@ -3,14 +3,17 @@ import 'package:provider/provider.dart';
 
 import '../config.dart';
 import '../state/feed_controller.dart';
+import '../state/horloge.dart';
 import '../state/journal_controller.dart';
+import '../theme.dart';
+import '../util/dates.dart';
 import '../widgets/feed_list.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/tiles.dart';
-import '../theme.dart';
 
 /// La une, mise en page comme celle du site : l'article principal, les titres
-/// suivants, les blocs de rubrique, puis « Les jours précédents » à l'infini.
+/// suivants, les blocs de rubrique, puis les jours précédents, un par un, sans
+/// fin.
 class UneView extends StatelessWidget {
   const UneView({super.key, required this.onRubrique});
 
@@ -21,10 +24,14 @@ class UneView extends StatelessWidget {
   static const _une = 6;
   static const _parBloc = 4;
 
+  /// Dans une journée, une grande photo tous les cinq articles.
+  static const _rythme = 5;
+
   @override
   Widget build(BuildContext context) {
     final feed = context.watch<FeedController>();
     final journal = context.watch<JournalController>();
+    final maintenant = context.watch<Horloge>().maintenant;
 
     return FeedList(
       controller: feed,
@@ -76,15 +83,24 @@ class UneView extends StatelessWidget {
           }
         }
 
-        final suite = items.skip(_une).where((a) => !shown.contains(a.id));
-        if (suite.isNotEmpty) {
-          rows.add((_) => const Etiquette(label: 'Les jours précédents'));
-          var first = true;
-          for (final a in suite) {
-            if (!first) rows.add((_) => const Filet(margin: 18));
-            first = false;
-            rows.add((_) => PhotoTile(article: a, list: items));
+        DateTime? jour;
+        var rang = 0;
+        for (final a in items.skip(_une)) {
+          if (shown.contains(a.id)) continue;
+          final sien = DateUtilsJour.jour(a.date.toLocal());
+          if (sien != jour) {
+            jour = sien;
+            rang = 0;
+            rows.add((_) => Etiquette(label: teteDeJournee(sien, maintenant)));
+          } else {
+            rows.add((_) => const Filet(margin: 18));
           }
+          rows.add(
+            rang % _rythme == 0
+                ? (_) => PhotoTile(article: a, list: items)
+                : (_) => VignetteTile(article: a, list: items),
+          );
+          rang++;
         }
         return rows;
       },

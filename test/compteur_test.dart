@@ -119,7 +119,7 @@ void main() {
         ))
         ..ouvrir()
         ..pauseFinie(5, [1, 2])
-        ..ecoute(voixDuJournal: true);
+        ..ecoute(article(1), voixDuJournal: true);
       await pumpEventQueue();
       expect(recus, isEmpty);
     });
@@ -162,10 +162,187 @@ void main() {
       },
     );
 
+    test('le temps passé part en quittant l’app', () async {
+      maintenant = DateTime(2026, 12, 24, 12);
+      final (recus, client) = umami();
+      final c = await compteur(client)
+        ..ouvrir();
+      maintenant = maintenant.add(const Duration(seconds: 95));
+      c.quitter();
+      await pumpEventQueue();
+      expect(unite(recus.first)['data'], {'version': '1.1.0'});
+      expect(unite(recus.last)['name'], 'temps-app');
+      expect(unite(recus.last)['data'], {
+        'secondes': 95,
+        'duree': 'de 30 s à 2 min',
+      });
+
+      // Le temps passé ailleurs ne compte pas.
+      maintenant = maintenant.add(const Duration(minutes: 10));
+      c.ouvrir();
+      maintenant = maintenant.add(const Duration(seconds: 5));
+      c.quitter();
+      await pumpEventQueue();
+      expect((unite(recus.last)['data'] as Map)['secondes'], 5);
+    });
+
+    test('lectures et écoutes portent l’adresse de l’article', () async {
+      final (recus, client) = umami();
+      final c = await compteur(client);
+      expect(
+        c.tempsDeLecture(article(7), const Duration(seconds: 2), 1),
+        isFalse,
+      );
+      expect(
+        c.tempsDeLecture(article(7), const Duration(seconds: 130), 0.8),
+        isTrue,
+      );
+      c.finEcoute(
+        article(7),
+        const Duration(minutes: 6),
+        terminee: true,
+        voixDuJournal: true,
+      );
+      await pumpEventQueue();
+      expect(noms(recus), ['temps-de-lecture', 'temps-d-ecoute']);
+      for (final r in recus) {
+        expect(unite(r)['url'], '/2026/12/article-7/');
+      }
+      expect(unite(recus.first)['data'], {
+        'secondes': 130,
+        'duree': 'de 2 à 5 min',
+        'profondeur': '75\u00a0%',
+      });
+      expect(unite(recus.last)['data'], {
+        'secondes': 360,
+        'duree': 'de 5 à 15 min',
+        'terminee': 'oui',
+        'voix': 'Estelle',
+      });
+    });
+
     test('un serveur en panne ne dérange pas le lecteur', () async {
       (await compteur(MockClient((_) => throw http.ClientException('coupé'))))
           .ouvrir();
       await pumpEventQueue();
+    });
+  });
+
+  group('dans l’app', () {
+    final depart = DateTime(2026, 12, 24, 12, 32);
+    late DateTime heure;
+    late List<http.Request> recus;
+    setUp(() {
+      heure = depart;
+      mockHomeWidget();
+      PackageInfo.setMockInitialValues(
+        appName: 'LBH',
+        packageName: 'be.lebienheureux',
+        version: '1.1.0',
+        buildNumber: '4',
+        buildSignature: '',
+      );
+    });
+
+    Future<void> ouvrir(WidgetTester t) async {
+      final (r, client) = umami();
+      recus = r;
+      await lancer(
+        t,
+        client: fakeWordPress([
+          [
+            for (var i = 1; i <= 3; i++)
+              wpPost(
+                id: i,
+                title: 'Article $i',
+                content: [for (var p = 0; p < 12; p++) minutesDeTexte(0.25)]
+                    .join(),
+                date: DateTime.utc(2026, 12, 24, 11 - i),
+              ),
+          ],
+        ]),
+        telephone: faux(horloge: () => heure, compteur: client),
+      );
+      recus.clear();
+    }
+
+    Map<String, dynamic>? evenement(String nom) =>
+        recus.map(unite).where((u) => u['name'] == nom).lastOrNull;
+
+    /// Descend jusqu'en bas, [pas] par écran.
+    Future<void> lire(WidgetTester t, Duration pas) async {
+      for (var i = 0; i < 14; i++) {
+        heure = heure.add(pas);
+        await t.drag(find.byType(CustomScrollView).last, const Offset(0, -500));
+        await t.pumpAndSettle();
+      }
+    }
+
+    testWidgets('un article lu jusqu’au bout, et le temps passé', (t) async {
+      await ouvrir(t);
+      await t.tap(find.text('Article 1'));
+      await t.pumpAndSettle();
+      expect(unite(recus.single)['url'], '/2026/10/article-1/');
+      await lire(t, const Duration(seconds: 10));
+      expect(evenement('article-lu')?['url'], '/2026/10/article-1/');
+
+      // Le téléphone reste sur la table une heure : trois minutes comptent.
+      heure = heure.add(const Duration(hours: 1));
+      await t.tap(find.byTooltip('Retour').last);
+      await t.pumpAndSettle();
+      final d = evenement('temps-de-lecture')?['data'] as Map;
+      expect(d['secondes'], inInclusiveRange(200, 320));
+      expect(d['profondeur'], '100\u00a0%');
+      expect(noms(recus).where((n) => n == 'article-lu'), hasLength(1));
+    });
+
+    testWidgets('filer d’un trait jusqu’en bas n’est pas lire', (t) async {
+      await ouvrir(t);
+      await t.tap(find.text('Article 1'));
+      await t.pumpAndSettle();
+      await lire(t, const Duration(milliseconds: 500));
+      await t.tap(find.byTooltip('Retour').last);
+      await t.pumpAndSettle();
+      expect(evenement('article-lu'), isNull);
+      expect((evenement('temps-de-lecture')?['data'] as Map)['secondes'], 7);
+    });
+
+    testWidgets('s’arrêter en route dit jusqu’où l’on est allé', (t) async {
+      await ouvrir(t);
+      await t.tap(find.text('Article 1'));
+      await t.pumpAndSettle();
+      heure = heure.add(const Duration(seconds: 40));
+      await t.tap(find.byTooltip('Retour').last);
+      await t.pumpAndSettle();
+      final d = evenement('temps-de-lecture')?['data'] as Map;
+      expect(d['secondes'], 40);
+      expect(d['profondeur'], anyOf('0\u00a0%', '25\u00a0%'));
+      expect(evenement('article-lu'), isNull);
+    });
+
+    testWidgets('la durée choisie et l’entrée vers le journal', (t) async {
+      await ouvrir(t);
+      await t.tap(find.text('5 min'));
+      await t.tap(find.text('10 min'));
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining('J’ai tout mon temps'));
+      await t.pumpAndSettle();
+      expect(noms(recus), ['pause-choisie', 'tout-le-journal', '/app/une']);
+      expect(unite(recus.first)['data'], {'minutes': 10});
+      expect(unite(recus[1])['data'], {'depuis': 'haut'});
+    });
+
+    testWidgets('une recherche compte, pas ses mots', (t) async {
+      await ouvrir(t);
+      await t.tap(find.byTooltip('Chercher dans le journal'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'mot secret');
+      await t.pump(const Duration(seconds: 1));
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Retour').last);
+      await t.pumpAndSettle();
+      expect(evenement('recherche')?['data'], {'trouve': 'oui'});
+      expect(recus.map((r) => r.body).join(), isNot(contains('secret')));
     });
   });
 

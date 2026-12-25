@@ -16,9 +16,11 @@ import '../services/liens.dart';
 import '../services/wp_api.dart';
 import '../state/dossiers_controller.dart';
 import '../state/favorites_controller.dart';
+import '../state/horloge.dart';
 import '../state/memoire.dart';
 import '../state/reglages.dart';
 import '../theme.dart';
+import '../util/chrono.dart';
 import '../util/dates.dart';
 import '../widgets/article_html.dart';
 import '../widgets/barre_ecoute.dart';
@@ -117,7 +119,7 @@ class _ArticleReaderState extends State<ArticleReader> {
             tooltip: 'Partager',
             icon: const Icon(Icons.ios_share),
             onPressed: () {
-              context.read<Compteur>().partage('article');
+              context.read<Compteur>().partage('article', _current);
               SharePlus.instance.share(
                 ShareParams(
                   subject: _current.title,
@@ -178,6 +180,7 @@ class _ArticleViewState extends State<ArticleView> {
   final _scroll = ScrollController();
   final _progress = ValueNotifier<double>(0);
   late final Memoire _memoire = context.read<Memoire>();
+  late final Compteur _compteur = context.read<Compteur>();
   late Article _article = widget.article;
   String? _erreur;
   String _selection = '';
@@ -187,17 +190,33 @@ class _ArticleViewState extends State<ArticleView> {
   bool _repris = false;
   late final AppLifecycleListener _cycle;
 
+  /// Le temps passé à lire, et jusqu'où : pour le compteur.
+  late final Chrono _chrono;
+  final _pied = GlobalKey();
+  Duration _lisDepuis = Duration.zero;
+  double _profondeur = 0;
+  bool _lu = false;
+
   @override
   void initState() {
     super.initState();
+    final horloge = context.read<Horloge>();
+    _chrono = Chrono(() => horloge.maintenant);
+    // Lu ici : `dispose` n'a plus le droit de chercher dans l'arbre.
+    _compteur;
     _cycle = AppLifecycleListener(
       onHide: () {
-        if (widget.affiche) _retenir();
+        if (widget.affiche) _quitter();
+      },
+      onShow: () {
+        if (widget.affiche && !_article.sansTexte) _chrono.partir();
       },
     );
     _scroll.addListener(() {
       final max = _scroll.position.maxScrollExtent;
       _progress.value = max <= 0 ? 0 : (_scroll.offset / max).clamp(0, 1);
+      _chrono.bouger();
+      _mesurer();
     });
     final position = _memoire.lecture(_article.id)?.position ?? 0;
     if (position > 0.05 && position < 0.85) _reprise = position;
@@ -212,7 +231,42 @@ class _ArticleViewState extends State<ArticleView> {
   void didUpdateWidget(ArticleView avant) {
     super.didUpdateWidget(avant);
     if (widget.affiche && !avant.affiche) _presenter();
-    if (!widget.affiche && avant.affiche) _retenir();
+    if (!widget.affiche && avant.affiche) _quitter();
+  }
+
+  /// L'article n'est plus sous les yeux.
+  void _quitter() {
+    _retenir();
+    if (!_chrono.tourne) return;
+    _chrono.arreter();
+    _mesurer();
+    final temps = _chrono.total;
+    if (_compteur.tempsDeLecture(_article, temps, _profondeur)) {
+      _lisDepuis += _chrono.prendre();
+    }
+  }
+
+  /// Jusqu'où l'article est descendu sous les yeux. Le pied de page ne compte
+  /// pas : le texte est fini quand « Fin de l'article » apparaît.
+  void _mesurer() {
+    if (!_scroll.hasClients || !_scroll.position.hasContentDimensions) return;
+    final p = _scroll.position;
+    final pied = _pied.currentContext?.findRenderObject();
+    if (pied is! RenderBox || !pied.hasSize) return;
+    final vue = context.findRenderObject();
+    if (vue is! RenderBox || !vue.hasSize) return;
+    final haut = pied.localToGlobal(Offset.zero, ancestor: vue).dy;
+    final total = p.maxScrollExtent + p.viewportDimension - pied.size.height;
+    final vu = haut < vue.size.height - 40
+        ? 1.0
+        : math.min(0.99, (p.pixels + p.viewportDimension) / total);
+    _profondeur = math.max(_profondeur, vu);
+    if (_lu || _profondeur < 1) return;
+    // Descendre d'un trait jusqu'en bas n'est pas lire.
+    final credible = Duration(seconds: _article.readingMinutes * 15);
+    if (_lisDepuis + _chrono.total < credible) return;
+    _lu = true;
+    _compteur.articleLu(_article);
   }
 
   /// Retient l'endroit où l'on s'arrête, aussi quand l'app passe à l'arrière :
@@ -223,7 +277,7 @@ class _ArticleViewState extends State<ArticleView> {
 
   @override
   void dispose() {
-    if (widget.affiche) _retenir();
+    if (widget.affiche) _quitter();
     _cycle.dispose();
     _scroll.dispose();
     _progress.dispose();
@@ -250,7 +304,8 @@ class _ArticleViewState extends State<ArticleView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _memoire.ouvrir(_article);
-      context.read<Compteur>().article(_article);
+      _compteur.article(_article);
+      _chrono.partir();
       if (_reprise != null) _reprendre(4);
     });
   }
@@ -322,6 +377,7 @@ class _ArticleViewState extends State<ArticleView> {
                         sliver: SliverToBoxAdapter(
                           child: SelectionContainer.disabled(
                             child: _Footer(
+                              key: _pied,
                               article: a,
                               next: widget.next,
                               onNext: widget.onNext,
@@ -563,7 +619,7 @@ class _BoutonEcouter extends StatelessWidget {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({required this.article, this.next, this.onNext});
+  const _Footer({super.key, required this.article, this.next, this.onNext});
 
   final Article article;
   final Article? next;

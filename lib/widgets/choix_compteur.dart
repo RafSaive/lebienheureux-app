@@ -30,15 +30,24 @@ class DetailCompteur extends StatelessWidget {
 
   static const _compte = [
     'L’ouverture de l’app, et si c’est la première de la semaine ou du mois',
-    'Les articles ouverts et les écrans visités',
-    'Les pauses finies, les écoutes et les partages',
+    'Les articles ouverts, le temps passé dessus, et s’ils sont lus jusqu’au '
+        'bout',
+    'Les écoutes : quelle voix, combien de temps, et si l’on va à la fin',
+    'Les écrans visités, le temps passé dans l’app et jusqu’où l’on déroule '
+        'le journal',
+    'La durée de pause choisie, les pauses finies, les partages, et si une '
+        'recherche a trouvé quelque chose',
+    'Si l’on arrive par un widget, une notification, un lien ou le menu '
+        'Partager',
     'iPhone ou Android, la version de l’app, le grand confort et les '
-        'notifications allumés ou non',
+        'notifications allumés ou non, et l’ancienneté de l’app sur ce '
+        'téléphone, par tranches',
   ];
 
   static const _jamais = [
     'Votre nom, votre numéro, ou un identifiant de téléphone',
-    'Vos appareils, vos dossiers suivis, vos favoris et vos recherches',
+    'Vos appareils, vos dossiers suivis, vos favoris, et les mots que vous '
+        'cherchez',
     'Le proche à appeler et les fiches de secours que vous ouvrez',
     'Ce que vous donnez au Labo : liens, QR codes et photos',
   ];
@@ -88,7 +97,8 @@ class DetailCompteur extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          'Comme pour n’importe quel site, votre adresse de connexion passe '
+          'Sans identifiant, nous ne savons pas qui vous êtes. Comme pour '
+          'n’importe quel site, votre adresse de connexion passe '
           'par ce serveur. Umami en déduit un pays et une ville approximative, '
           'puis ne la garde pas.',
           style: typo.note,

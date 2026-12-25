@@ -39,6 +39,21 @@ String jourRelatif(DateTime d, DateTime maintenant) {
   return 'le ${jourMois(a)}';
 }
 
+/// « Plus tôt aujourd'hui », « Hier, jeudi 24 décembre », « Mercredi 23
+/// décembre » : les têtes de chaque journée quand on remonte le journal.
+String teteDeJournee(DateTime d, DateTime maintenant) {
+  final jour = d.toLocal();
+  final ecart = DateUtilsJour.ecart(jour, maintenant.toLocal());
+  if (ecart <= 0) return 'Plus tôt aujourd’hui';
+  final memeAnnee = jour.year == maintenant.toLocal().year;
+  final date = DateFormat(
+    memeAnnee ? 'EEEE d MMMM' : 'EEEE d MMMM y',
+    'fr_FR',
+  ).format(jour).replaceFirst(' 1 ', ' 1er ');
+  if (ecart == 1) return 'Hier, $date';
+  return date[0].toUpperCase() + date.substring(1);
+}
+
 /// Calculs en jours de calendrier, insensibles au changement d'heure.
 abstract final class DateUtilsJour {
   static DateTime jour(DateTime d) => DateTime(d.year, d.month, d.day);

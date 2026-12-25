@@ -146,7 +146,7 @@ class _Presentation extends StatelessWidget {
         const SizedBox(height: 18),
         Text(
           'Un journal qui tient dans une pause, et qui se termine. Pas de '
-          'compte, pas de publicité, et personne ne sait ce que vous lisez.',
+          'compte, pas de publicité, et le journal ne sait pas qui vous êtes.',
           style: typo.resume.copyWith(fontSize: 17),
         ),
         const SizedBox(height: 8),

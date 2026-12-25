@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
+import '../services/compteur.dart';
 import '../state/feed_controller.dart';
 import '../theme.dart';
 import 'journal_bits.dart';
@@ -34,11 +36,90 @@ class FeedList extends StatefulWidget {
 }
 
 class _FeedListState extends State<FeedList> {
+  /// La suite se demande trois écrans à l'avance : on ne voit pas la couture.
+  static const _avance = 2600.0;
+
+  /// Au-delà, un bouton propose de remonter.
+  static const _loin = 3000.0;
+
+  /// Jusqu'où l'on déroule, pour le compteur : un palier ne compte qu'une fois.
+  static const _paliers = [40, 100, 200, 400, 1000];
+
+  final _remonter = ValueNotifier(false);
+  ScrollPosition? _position;
+  int _palier = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _palier = _paliersPasses;
+    widget.controller.addListener(_surSuite);
+  }
+
+  @override
+  void didUpdateWidget(FeedList avant) {
+    super.didUpdateWidget(avant);
+    if (avant.controller == widget.controller) return;
+    avant.controller.removeListener(_surSuite);
+    widget.controller.addListener(_surSuite);
+    _palier = _paliersPasses;
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_surSuite);
+    _remonter.dispose();
+    super.dispose();
+  }
+
+  int get _paliersPasses {
+    final n = widget.controller.articles.length;
+    return _paliers.where((p) => n >= p).length;
+  }
+
+  void _surSuite() {
+    while (_palier < _paliersPasses) {
+      context.read<Compteur>().defilement(_paliers[_palier++]);
+    }
+  }
+
   bool _onScroll(ScrollNotification n) {
-    if (n.metrics.axis == Axis.vertical && n.metrics.extentAfter < 900) {
-      widget.controller.loadMore();
+    if (n.metrics.axis != Axis.vertical) return false;
+    if (n.context case final c?) _position = Scrollable.maybeOf(c)?.position;
+    _remonter.value = n.metrics.pixels > _loin;
+    // Après une panne de réseau, on attend un nouveau geste.
+    final c = widget.controller;
+    if (n.metrics.extentAfter < _avance &&
+        (!c.suiteEnPanne || n is ScrollStartNotification)) {
+      c.loadMore();
     }
     return false;
+  }
+
+  /// Une liste trop courte pour défiler demande sa suite d'elle-même.
+  bool _onTaille(ScrollMetricsNotification n) {
+    final c = widget.controller;
+    if (n.metrics.axis == Axis.vertical &&
+        n.metrics.maxScrollExtent <= 0 &&
+        !c.suiteEnPanne) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) c.loadMore();
+      });
+    }
+    return false;
+  }
+
+  void _enHaut() {
+    final p = _position;
+    if (p == null) return;
+    HapticFeedback.lightImpact();
+    // De très loin, on saute l'essentiel et on finit en douceur.
+    if (p.pixels > 1600) p.jumpTo(1600);
+    p.animateTo(
+      0,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   Future<void> _refresh() async {
@@ -75,22 +156,41 @@ class _FeedListState extends State<FeedList> {
     final rows = widget.rows(context);
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: ListView.builder(
-          key: PageStorageKey(widget.storageKey),
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-          itemCount: rows.length + 1,
-          itemBuilder: (context, i) =>
-              i < rows.length ? rows[i](context) : _footer(c),
-        ),
+      child: Stack(
+        children: [
+          NotificationListener<ScrollMetricsNotification>(
+            onNotification: _onTaille,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScroll,
+              child: ListView.builder(
+                key: PageStorageKey(widget.storageKey),
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                itemCount: rows.length + 1,
+                itemBuilder: (context, i) =>
+                    i < rows.length ? rows[i](context) : _footer(c),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 14,
+            bottom: 14,
+            child: ValueListenableBuilder(
+              valueListenable: _remonter,
+              builder: (context, loin, bouton) => AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: loin ? bouton : const SizedBox.shrink(),
+              ),
+              child: _EnHaut(onTap: _enHaut),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _footer(FeedController c) {
-    if (c.loadingMore) {
+    if (c.loadingMore || (c.loading && c.offline)) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 24),
         child: Center(
@@ -103,20 +203,49 @@ class _FeedListState extends State<FeedList> {
     }
     final text = c.offline
         ? 'Hors-ligne : voici l’édition gardée sous le coude.'
+        : c.suiteEnPanne
+        ? 'La suite n’est pas arrivée.'
         : c.hasMore
         ? ''
         : 'Fin du rouleau : vous avez tout lu !';
     if (text.isEmpty) return const SizedBox(height: 48);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 28),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: context.typo.chapo.copyWith(
-          fontSize: 17,
-          color: context.encres.encrePale,
-        ),
+      child: Column(
+        children: [
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: context.typo.chapo.copyWith(
+              fontSize: 17,
+              color: context.encres.encrePale,
+            ),
+          ),
+          if (c.suiteEnPanne)
+            TextButton(onPressed: c.loadMore, child: const Text('Réessayer')),
+        ],
       ),
     );
   }
+}
+
+/// Revenir à la première page, quand on est descendu loin.
+class _EnHaut extends StatelessWidget {
+  const _EnHaut({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Revenir en haut',
+    onPressed: onTap,
+    icon: const Icon(Icons.arrow_upward_rounded, size: 24),
+    style: IconButton.styleFrom(
+      backgroundColor: context.encres.plein,
+      foregroundColor: context.encres.surPlein,
+      minimumSize: const Size.square(48),
+      elevation: 3,
+      shadowColor: Colors.black,
+    ),
+  );
 }

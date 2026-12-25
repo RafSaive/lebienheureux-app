@@ -13,8 +13,11 @@ sealed class Entree {
 
 /// Une notification, un widget, ou un lien du journal touché ailleurs.
 class EntreeLien extends Entree {
-  const EntreeLien(this.uri);
+  const EntreeLien(this.uri, {this.par = 'lien'});
   final Uri uri;
+
+  /// `notification`, `widget` ou `lien`.
+  final String par;
 }
 
 /// « Partager » depuis une autre app (Android) : un texte ou une image.
@@ -37,9 +40,11 @@ class Portier {
     : _avertisseur = avertisseur,
       _surEntree = surEntree {
     _abonnements = [
-      _avertisseur.liens.listen((u) => _surEntree(EntreeLien(u))),
+      _avertisseur.liens.listen(
+        (u) => _surEntree(EntreeLien(u, par: 'notification')),
+      ),
       PetitsWidgets.liens.listen((u) {
-        if (u != null) _surEntree(EntreeLien(u));
+        if (u != null) _surEntree(EntreeLien(u, par: 'widget'));
       }),
     ];
     canal.setMethodCallHandler((appel) async {
@@ -56,8 +61,12 @@ class Portier {
 
   /// L'entrée qui a lancé l'app, s'il y en a une.
   Future<void> _lancement() async {
-    final uri = await _notification() ?? await PetitsWidgets.lienDeLancement();
-    if (uri != null) return _surEntree(EntreeLien(uri));
+    if (await _notification() case final uri?) {
+      return _surEntree(EntreeLien(uri, par: 'notification'));
+    }
+    if (await PetitsWidgets.lienDeLancement() case final uri?) {
+      return _surEntree(EntreeLien(uri, par: 'widget'));
+    }
     try {
       _tendre(await canal.invokeMethod<Object?>('lancement'));
     } on MissingPluginException {

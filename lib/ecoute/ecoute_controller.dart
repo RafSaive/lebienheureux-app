@@ -40,6 +40,7 @@ class EcouteController extends ChangeNotifier {
     this._enregistrements,
     this._texte = const TexteADire(),
     this._surEcoute,
+    this._surFin,
     DateTime Function()? maintenant,
   }) : _maintenant = maintenant ?? DateTime.now {
     _abonnements = [
@@ -60,7 +61,17 @@ class EcouteController extends ChangeNotifier {
   final DateTime Function() _maintenant;
 
   /// Un article commence à se faire entendre ; vrai pour la voix du journal.
-  final void Function(bool voixDuJournal)? _surEcoute;
+  final void Function(Article article, bool voixDuJournal)? _surEcoute;
+
+  /// Un article ne se fait plus entendre : combien de temps il a parlé, et s'il
+  /// est allé au bout.
+  final void Function(
+    Article article,
+    Duration temps,
+    bool terminee,
+    bool voixDuJournal,
+  )?
+  _surFin;
   late final List<StreamSubscription<Object?>> _abonnements;
 
   static const vitesses = [0.8, 1.0, 1.15, 1.3, 1.5];
@@ -84,7 +95,11 @@ class EcouteController extends ChangeNotifier {
   Map<int, Enregistrement> _voix = const {};
   int _fabriques = 0;
   int _enCours = 0;
-  int? _entendu;
+
+  /// L'article qu'on entend, déjà annoncé, et depuis combien de temps.
+  ({Article article, bool voixDuJournal})? _entendu;
+  Duration _parle = Duration.zero;
+  DateTime? _parleDepuis;
   bool _affame = false;
   bool _fabrique = false;
 
@@ -287,6 +302,7 @@ class EcouteController extends ChangeNotifier {
     _enCours = i;
     final rang = _morceaux[i].article;
     if (rang != _rang) {
+      _finir(terminee: true);
       if (_finArticle) {
         _finArticle = false;
         _rang = rang;
@@ -304,6 +320,7 @@ class EcouteController extends ChangeNotifier {
   void _surEpuise() {
     if (!active) return;
     if (_fabriques >= _morceaux.length) {
+      _finir(terminee: true);
       arreter();
     } else {
       // La voix va plus vite que le téléphone : on reprend dès que possible.
@@ -361,6 +378,7 @@ class EcouteController extends ChangeNotifier {
   Future<void> _sauter(int rang) async {
     if (!active) return;
     if (rang >= _file.length) return arreter();
+    if (rang != _rang) _finir(terminee: false);
     final generation = ++_generation;
     await _moteur.arreter();
     await _lecteur.arreter();
@@ -413,19 +431,37 @@ class EcouteController extends ChangeNotifier {
   }
 
   void _changer(EtatEcoute e) {
+    _mesurer();
     _etat = e;
+    if (e == EtatEcoute.lecture) _parleDepuis = _maintenant();
     notifyListeners();
     _afficher();
     if (e == EtatEcoute.lecture) _annoncer();
-    if (e == EtatEcoute.arret) _entendu = null;
+    if (e == EtatEcoute.arret) _finir(terminee: false);
+  }
+
+  /// Seul le temps où la voix parle compte, pas les silences.
+  void _mesurer() {
+    if (_parleDepuis case final d?) _parle += _maintenant().difference(d);
+    _parleDepuis = null;
+  }
+
+  void _finir({required bool terminee}) {
+    final e = _entendu;
+    if (e == null) return;
+    _mesurer();
+    _surFin?.call(e.article, _parle, terminee, e.voixDuJournal);
+    _entendu = null;
+    _parle = Duration.zero;
+    if (enLecture) _parleDepuis = _maintenant();
   }
 
   /// Une seule fois par article : ni la pause ni la reprise ne recomptent.
   void _annoncer() {
-    final id = article?.id;
-    if (id == null || id == _entendu) return;
-    _entendu = id;
-    _surEcoute?.call(voixDuJournal);
+    final a = article;
+    if (a == null || a.id == _entendu?.article.id) return;
+    _entendu = (article: a, voixDuJournal: voixDuJournal);
+    _surEcoute?.call(a, voixDuJournal);
   }
 
   void _afficher() => _vitrine?.montrer(

@@ -144,6 +144,76 @@ class PhotoTile extends StatelessWidget {
   }
 }
 
+/// Une petite photo à droite du titre. En grands caractères, elle passe
+/// au-dessus, en pleine largeur : le titre a besoin de la place.
+class AvecVignette extends StatelessWidget {
+  const AvecVignette({
+    super.key,
+    required this.article,
+    required this.child,
+    this.pale = false,
+  });
+
+  final Article article;
+  final Widget child;
+
+  /// Un article déjà lu : sa photo pâlit avec son titre.
+  final bool pale;
+
+  static const palie = 0.45;
+
+  static const _largeur = 108.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = article.thumbUrl ?? article.imageUrl;
+    if (url == null) return child;
+    final photo = Opacity(
+      opacity: pale ? palie : 1,
+      child: ArticleImage(url: url, semanticLabel: article.imageAlt),
+    );
+    if (MediaQuery.textScalerOf(context).scale(10) > 12) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [photo, const SizedBox(height: 10), child],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: child),
+        const SizedBox(width: 14),
+        SizedBox(width: _largeur, child: photo),
+      ],
+    );
+  }
+}
+
+/// Titre, signe et petite photo : la suite d'une journée.
+class VignetteTile extends StatelessWidget {
+  const VignetteTile({super.key, required this.article, required this.list});
+
+  final Article article;
+  final List<Article> list;
+
+  @override
+  Widget build(BuildContext context) => _Tap(
+    list: list,
+    article: article,
+    child: AvecVignette(
+      article: article,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(article.title, style: context.typo.titreCarte),
+          const SizedBox(height: 6),
+          Signe(article: article),
+        ],
+      ),
+    ),
+  );
+}
+
 /// Carte des pages de rubrique : photo pleine largeur, titre en blanc sur
 /// un dégradé sombre.
 class OverlayTile extends StatelessWidget {

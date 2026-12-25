@@ -128,6 +128,10 @@ class _HomeShellState extends State<HomeShell> {
 
   void _entrer(Entree entree) {
     if (!mounted) return;
+    context.read<Compteur>().arrivee(switch (entree) {
+      EntreeLien(:final par) => par,
+      _ => 'partage',
+    });
     Navigator.of(context).popUntil((r) => r.isFirst);
     switch (entree) {
       case EntreeTexte(:final texte):
@@ -232,7 +236,8 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  void _toutLeJournal() {
+  void _toutLeJournal(String depuis) {
+    context.read<Compteur>().toutLeJournal(depuis);
     if (_confort) {
       _pousser('Tout le journal', UneView(onRubrique: _ouvrirRubrique));
     } else {

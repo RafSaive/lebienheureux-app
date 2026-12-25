@@ -8,6 +8,7 @@ Gratuite, sans compte, sans pub. Les articles viennent directement du site WordP
 
 **Une édition qui se termine**
 - **La pause** : 2, 5 ou 10 minutes, l'app choisit les articles qui tiennent dedans, puis elle dit que c'est fini
+- **Tout le journal**, pour qui a tout son temps : la une, puis chaque journée passée, jusqu'au premier numéro, sans jamais tourner la page
 - L'édition du matin, de l'après-midi et du soir ; papier de jour, et une édition de nuit pour qui la choisit (éteinte au départ)
 - Le journal à emporter (lecture hors ligne) et les anciens numéros
 
@@ -29,7 +30,7 @@ Gratuite, sans compte, sans pub. Les articles viennent directement du site WordP
 
 **Sans rien demander**
 - Pas de compte, pas de pub, aucun traceur
-- Un compteur anonyme, expliqué au premier lancement et qui se coupe : combien de lecteurs, jamais lesquels (voir plus bas)
+- Un compteur sans identifiant, expliqué au premier lancement et qui se coupe : combien de lecteurs, jamais lesquels (voir plus bas)
 - Notifications éteintes au départ, chacune expliquée ; le téléphone les fabrique lui-même, sans serveur
 - « La notification polie » : quatre widgets (la une, la pause, la prochaine date, un dossier)
 - **Grand confort** : grands caractères, gros boutons, trois onglets, l'écoute en premier, le numéro d'un proche
@@ -78,9 +79,20 @@ L'app ajoute ses propres unités à l'Umami du site (`lib/services/compteur.dart
 |---|---|
 | Page `/2026/12/…/` | un article ouvert dans l'app, à la même adresse que sur le site |
 | Page `/app/pause`, `/app/secours`… | un écran visité |
-| `app-ouverte` | une ouverture (ou un retour après 30 minutes) |
+| `app-ouverte` | une ouverture (ou un retour après 30 minutes), avec la version de l'app |
 | `app-semaine`, `app-mois` | un téléphone actif cette semaine, ce mois : compté une seule fois |
-| `pause-finie`, `ecoute`, `partage` | une pause lue en entier, un article écouté, un partage |
+| `temps-app` | le temps passé dans l'app, à chaque fois qu'on la quitte |
+| `arrivee` | on arrive par un widget, une notification, un lien ou « Partager » |
+| `temps-de-lecture` | le temps passé sur un article, et jusqu'où l'on est descendu |
+| `article-lu` | un article lu jusqu'au bout, en un temps crédible (un quart du temps annoncé au moins) |
+| `ecoute`, `temps-d-ecoute` | un article écouté : quelle voix, combien de temps, terminé ou non |
+| `pause-choisie`, `pause-finie` | 2, 5 ou 10 minutes ; une pause lue en entier |
+| `tout-le-journal` | « Tout le journal » touché en haut de la pause, ou à la fin |
+| `defilement` | 40, 100, 200, 400 ou 1000 articles déroulés dans une liste |
+| `recherche` | une recherche, qui a trouvé ou non ; jamais les mots |
+| `partage` | un article ou une phrase partagés |
+
+Les évènements d'un article portent son adresse : filtrer Umami sur une page montre aussi son temps de lecture et ses écoutes. Les durées arrivent deux fois, en `secondes` pour les moyennes et en `duree` par tranches. Trois minutes sans un geste, et le temps de lecture s'arrête : un téléphone oublié sur la table ne lit pas.
 
 Aucun identifiant ne part : c'est le téléphone qui sait s'il a déjà été compté. Les versions de développement ne comptent pas, sauf avec `--dart-define=COMPTER=true`.
 
@@ -134,7 +146,7 @@ L'identifiant ne peut plus changer après la première publication : à valider 
 
 ### Ce qu'il faut déclarer sur la confidentialité
 
-- **App Store** : « Données d'utilisation, interactions avec le produit » et « Position approximative » (le pays et la ville qu'Umami déduit de l'adresse de connexion). Usage : analyse. Non liées à l'identité, aucun suivi. Même contenu que `ios/Runner/PrivacyInfo.xcprivacy`.
+- **App Store** : « Données d'utilisation, interactions avec le produit » et « Position approximative » (le pays et la ville qu'Umami déduit de l'adresse de connexion). Usage : analyse. Non liées à l'identité, aucun suivi. Même contenu que `ios/Runner/PrivacyInfo.xcprivacy`. Les temps de lecture et d'écoute sont des interactions avec le produit : rien à ajouter. Ne pas cocher « Historique de recherche », les mots ne partent pas.
 - **Google Play** : « Activité dans les applis, interactions » et « Position approximative », collectées, non partagées, facultatives (l'interrupteur est dans l'app), pour l'analyse. Chiffrées pendant le transfert.
 
 ## Licence

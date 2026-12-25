@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../ecoute/ecoute_controller.dart';
 import '../models/appareils.dart';
 import '../models/article.dart';
+import '../services/compteur.dart';
 import '../services/emporteur.dart';
 import '../services/pause.dart';
 import '../services/wp_api.dart';
@@ -19,17 +20,19 @@ import '../util/attentions.dart';
 import '../util/dates.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
+import '../widgets/journal_plie.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/tiles.dart';
-import 'changements_screen.dart';
 import '../widgets/touche.dart';
+import 'changements_screen.dart';
 
 /// La pause : une question, quelques articles, une fin.
 class PauseView extends StatelessWidget {
   const PauseView({super.key, required this.onTout, required this.onRefresh});
 
-  /// « Tout le journal » : la une complète.
-  final VoidCallback onTout;
+  /// « Tout le journal » : la une complète, demandée du `haut` de la page ou à
+  /// la `fin` de la pause.
+  final ValueChanged<String> onTout;
   final Future<void> Function() onRefresh;
 
   @override
@@ -72,6 +75,8 @@ class PauseView extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const ChoixDuree(),
+            const SizedBox(height: 4),
+            _ToutMonTemps(onTap: () => onTout('haut')),
             const _Changements(),
             const SizedBox(height: 6),
             ArticlesDeLaPause(pause: pause),
@@ -80,12 +85,26 @@ class PauseView extends StatelessWidget {
               BoutonEcouterPause(pause: pause),
             ],
             const SizedBox(height: 24),
-            _Fin(onTout: onTout),
+            _Fin(onTout: () => onTout('fin')),
           ],
         ],
       ),
     );
   }
+}
+
+/// La quatrième réponse à « Vous avez combien de temps ? » : tout mon temps.
+class _ToutMonTemps extends StatelessWidget {
+  const _ToutMonTemps({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: onTap,
+    icon: const Icon(Icons.auto_stories_outlined, size: 22),
+    label: const Text('J’ai tout mon temps : tout le journal'),
+  );
 }
 
 /// 2, 5 ou 10 minutes.
@@ -106,14 +125,14 @@ class ChoixDuree extends StatelessWidget {
                 child: c.minutes == minutes
                     ? FilledButton(
                         style: FilledButton.styleFrom(padding: EdgeInsets.zero),
-                        onPressed: () => _choisir(c, minutes),
+                        onPressed: () => _choisir(context, minutes),
                         child: Text('$minutes min'),
                       )
                     : OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           padding: EdgeInsets.zero,
                         ),
-                        onPressed: () => _choisir(c, minutes),
+                        onPressed: () => _choisir(context, minutes),
                         child: Text('$minutes min'),
                       ),
               ),
@@ -124,9 +143,13 @@ class ChoixDuree extends StatelessWidget {
     );
   }
 
-  static void _choisir(PauseController c, int minutes) {
+  static void _choisir(BuildContext context, int minutes) {
     HapticFeedback.selectionClick();
-    c.choisir(minutes);
+    final pause = context.read<PauseController>();
+    if (pause.minutes != minutes) {
+      context.read<Compteur>().pauseChoisie(minutes);
+    }
+    pause.choisir(minutes);
   }
 }
 
@@ -230,47 +253,74 @@ class _LignePause extends StatelessWidget {
             ?_pourVous(context),
           ].join(' · ');
 
+    final textes = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                signe,
+                style: typo.signe.copyWith(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: lu ? e.encrePale : null,
+                ),
+              ),
+            ),
+            if (lu) ...[
+              Icon(
+                entame ? Icons.timelapse_rounded : Icons.check_rounded,
+                size: 16,
+                color: e.encrePale,
+              ),
+              const SizedBox(width: 4),
+              Text(entame ? 'commencé' : 'lu', style: typo.credit),
+            ],
+          ],
+        ),
+        const SizedBox(height: 3),
+        Text(
+          a.mark.isEmpty ? a.title : '${a.mark} ${a.title}',
+          style: (premier ? typo.titreUne : typo.titreCarte).copyWith(
+            fontSize: premier ? null : 20,
+            color: lu ? e.encrePale : null,
+          ),
+        ),
+        if (premier && !lu && a.excerpt.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(a.excerpt, style: typo.resume.copyWith(fontSize: 16.5)),
+        ],
+      ],
+    );
+
     return Touche(
       onTap: () => openArticle(context, liste, a),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Filet(margin: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  signe,
-                  style: typo.signe.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: lu ? e.encrePale : null,
+          if (premier) ...[
+            if (a.imageUrl ?? a.thumbUrl case final url?) ...[
+              Opacity(
+                opacity: lu ? AvecVignette.palie : 1,
+                child: ArticleImage(url: url, semanticLabel: a.imageAlt),
+              ),
+              if (a.imageCredit.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 5),
+                  child: Text(
+                    a.imageCredit,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: typo.credit,
                   ),
                 ),
-              ),
-              if (lu) ...[
-                Icon(
-                  entame ? Icons.timelapse_rounded : Icons.check_rounded,
-                  size: 16,
-                  color: e.encrePale,
-                ),
-                const SizedBox(width: 4),
-                Text(entame ? 'commencé' : 'lu', style: typo.credit),
-              ],
+              const SizedBox(height: 10),
             ],
-          ),
-          const SizedBox(height: 3),
-          Text(
-            a.mark.isEmpty ? a.title : '${a.mark} ${a.title}',
-            style: (premier ? typo.titreUne : typo.titreCarte).copyWith(
-              fontSize: premier ? null : 22,
-              color: lu ? e.encrePale : null,
-            ),
-          ),
-          if (premier && !lu && a.excerpt.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(a.excerpt, style: typo.resume.copyWith(fontSize: 16.5)),
-          ],
+            textes,
+          ] else
+            AvecVignette(article: a, pale: lu, child: textes),
         ],
       ),
     );
@@ -356,7 +406,7 @@ class _FinState extends State<_Fin> {
     final emporteur = context.watch<Emporteur>();
     final typo = context.typo;
     final (titre, texte) = Attentions.fin(pause, horloge);
-    final reste = pause.restants;
+    final ids = {for (final a in pause.pause!.articles) a.id};
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -377,16 +427,17 @@ class _FinState extends State<_Fin> {
             child: const Text('Encore une pause'),
           ),
         if (horloge.capybaraDort) const _DelireNocturne(),
-        LigneLien(
-          titre: 'Tout le journal',
-          texte: switch (reste) {
-            0 => 'La une complète et les jours précédents',
-            1 => 'Un autre article est paru aujourd’hui',
-            _ => '$reste autres articles sont parus aujourd’hui',
-          },
+        const SizedBox(height: 12),
+        JournalPlie(
+          articles: [
+            for (final a in context.watch<FeedController>().articles)
+              if (!ids.contains(a.id)) a,
+          ],
+          reste: pause.restants,
+          jour: horloge.maintenant,
           onTap: widget.onTout,
         ),
-        const Divider(),
+        const SizedBox(height: 14),
         Touche(
           onTap: () => setState(() => _regle = !_regle),
           child: Padding(
