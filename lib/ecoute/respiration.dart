@@ -25,8 +25,10 @@ abstract final class Respiration {
     "'"
     r']|qu)|après (?:avoir|être|qu|le |la |les |un |une )|'
     r'parce qu|alors qu|tandis qu|lorsqu|puisqu|ainsi qu|plutôt qu|afin d|'
-    r'pendant |depuis |malgré |selon |jusqu|au lieu d|grâce (?:à|au)|'
-    r'à partir d|quand (?!même)|dont |où |qui |'
+    r'pendant |depuis |malgré (?!tout)|selon (?!le(?:quel|squel)|laquelle)|'
+    "jusqu[’']?(?:au|en) |jusqu[’']aux |jusqu[’']à ce qu|"
+    r'au lieu d|grâce (?:à|au)|'
+    r'à partir d|quand (?!même)|dont |qui |'
     r'(?:sans|pour) (?!votre|notre|autre|quatre)[\p{L}\p{N}_]+(?:er|ir|re) |'
     r'en (?!avant)[\p{L}\p{N}_]+ant ))',
   );
@@ -39,14 +41,25 @@ abstract final class Respiration {
     r' [\p{L}\p{N}_])',
   );
 
+  static final _subordonnee = _re(
+    "(?<![\\p{L}\\p{N}_])(?:qu[ei’']|dont|où|si|quand|lorsqu)",
+  );
+
   /// Des mots qu'on ne sépare pas de ce qui les suit.
   static final _lies =
       ('le la les l un une des du de d à au aux en et ou ni ce cet cette ces '
               'celui celle ceux celles là cas moment jour plus moins pas très '
               'si aussi bien même juste peu tout tous toutes que qu qui ne n '
-              "se s il elle ils elles on y dès non c’est c'est est sont était "
+              's se il elle ils elles on y dès non est sont était '
               'sur sous avec pour sans chez par vers entre dans comme mais car '
-              'or donc deux trois quatre cinq dont où')
+              'or donc deux trois quatre cinq dont où me te lui leur nous vous '
+              // Des verbes qui appellent « dans » : « entrer dans ».
+              'entrent entrer entré entrés tient tiennent tenir arrive '
+              'arrivent arriver arrivé met mettent mettre mis mise passe '
+              'passent passer passé tombe tombent tomber tombé reste restent '
+              'rester resté vit vivent vivre enferme enferment range rangent '
+              'ranger rangé glisse glissent intègre intègrent intégré installe '
+              'installé installée cache cachent caché figure figurent')
           .split(' ')
           .toSet();
 
@@ -76,7 +89,9 @@ abstract final class Respiration {
     final c = _plusCentral(_faible, texte, 5, 5);
     if (c == null) return texte;
     if (!_aSonVerbe(c.avant)) {
-      if (_plusCentral(_verbe, c.apres, 4, 2) case final v?) {
+      // « que votre NAS est concerné » : ce sujet-là reste avec son verbe.
+      if (_plusCentral(_verbe, c.apres, 4, 2) case final v?
+          when !_subordonnee.hasMatch(v.avant)) {
         return '${c.avant}, ${v.avant}, ${_souffler(v.apres)}';
       }
     }
@@ -122,6 +137,14 @@ abstract final class Respiration {
 
   static int _nombre(String texte) => _mot.allMatches(texte).length;
 
+  /// Le dernier mot, sans ce qui s'y élide : « qu'ils » donne « ils ».
   static String _dernier(String texte) =>
-      _mot.allMatches(texte).lastOrNull?.group(0)!.toLowerCase() ?? '';
+      _mot
+          .allMatches(texte)
+          .lastOrNull
+          ?.group(0)!
+          .toLowerCase()
+          .split(RegExp("[’']"))
+          .last ??
+      '';
 }

@@ -24,8 +24,9 @@ _fort = re.compile(
     r" (?=(?:"
     r"avant (?:de |d[’']|qu)|après (?:avoir|être|qu|le |la |les |un |une )|"
     r"parce qu|alors qu|tandis qu|lorsqu|puisqu|ainsi qu|plutôt qu|afin d|"
-    r"pendant |depuis |malgré |selon |jusqu|au lieu d|grâce (?:à|au)|"
-    r"à partir d|quand (?!même)|dont |où |qui |"
+    r"pendant |depuis |malgré (?!tout)|selon (?!le(?:quel|squel)|laquelle)|"
+    r"jusqu[’']?(?:au|en) |jusqu[’']aux |jusqu[’']à ce qu|au lieu d|grâce (?:à|au)|"
+    r"à partir d|quand (?!même)|dont |qui |"
     r"(?:sans|pour) (?!votre|notre|autre|quatre)\w+(?:er|ir|re) |"
     r"en (?!avant)\w+ant ))"
 )
@@ -37,13 +38,22 @@ _verbe = re.compile(
     r"peut|peuvent|pourrait|pourraient|doit|doivent|devrait|devraient|va|vont) \w)"
 )
 
+_subordonnee = re.compile(r"(?<!\w)(?:qu[ei’']|dont|où|si|quand|lorsqu)")
+
 # Des mots qu'on ne sépare pas de ce qui les suit.
 _lies = set(
     "le la les l un une des du de d à au aux en et ou ni ce cet cette ces celui "
     "celle ceux celles là cas moment jour plus moins pas très si aussi bien même "
     "juste peu tout tous toutes que qu qui ne n se s il elle ils elles on y "
-    "dès non c’est c'est est sont était sur sous avec pour sans chez par vers "
-    "entre dans comme mais car or donc deux trois quatre cinq dont où".split()
+    "dès non est sont était sur sous avec pour sans chez par vers "
+    "entre dans comme mais car or donc deux trois quatre cinq dont où me te lui "
+    "leur nous vous "
+    # Des verbes qui appellent « dans » : « entrer dans », « tenir dans ».
+    "entrent entrer entré entrés tient tiennent tenir arrive arrivent arriver "
+    "arrivé met mettent mettre mis mise passe passent passer passé tombe tombent "
+    "tomber tombé reste restent rester resté vit vivent vivre enferme enferment "
+    "range rangent ranger rangé glisse glissent intègre intègrent intégré "
+    "installe installé installée cache cachent caché figure figurent".split()
 )
 
 
@@ -52,8 +62,9 @@ def _nombre(texte):
 
 
 def _dernier(texte):
+    """Le dernier mot, sans ce qui s'y élide : « qu'ils » donne « ils »."""
     mots = _mot.findall(texte)
-    return mots[-1].lower() if mots else ""
+    return re.split(r"[’']", mots[-1].lower())[-1] if mots else ""
 
 
 def _a_son_verbe(texte):
@@ -88,7 +99,8 @@ def _souffler(texte):
     avant, apres = choix[1], choix[2]
     if not _a_son_verbe(avant):
         verbe = _plus_central(_verbe, apres, 4, 2)
-        if verbe:
+        # « que votre NAS est concerné » : ce sujet-là reste avec son verbe.
+        if verbe and not _subordonnee.search(verbe[1]):
             return f"{avant}, {verbe[1]}, {_souffler(verbe[2])}"
     return f"{_souffler(avant)}, {_souffler(apres)}"
 
