@@ -44,6 +44,14 @@ jobs:
           channel: stable
           cache: true
       - run: flutter build apk --release
+      # Les images appelées par leur nom depuis Dart doivent survivre au tri.
+      - run: |
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump resources build/app/outputs/flutter-apk/app-release.apk > ressources.txt
+          for image in ic_notification audio_service_play_arrow audio_service_pause \
+            audio_service_stop audio_service_skip_next audio_service_skip_previous; do
+            grep -q "drawable/$image" ressources.txt || { echo "Image absente de l'APK : $image"; exit 1; }
+          done
       # Widgets, menu Partager et e-mail, sur la JVM (Robolectric).
       - run: ./gradlew :app:testDebugUnitTest
         working-directory: android

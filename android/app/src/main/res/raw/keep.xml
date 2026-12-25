@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La version publiée retire les images que rien ne semble utiliser. Celle-ci
+     n'est appelée que depuis Dart, par son nom : notifications et écran
+     verrouillé en ont besoin. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification" />
