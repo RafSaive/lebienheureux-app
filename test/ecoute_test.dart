@@ -146,7 +146,17 @@ void main() {
       },
     );
 
-    test('sans Estelle, le téléphone attend un oui', () async {
+    test('sans Estelle, « Écouter » lit quand même', () async {
+      final c = creer();
+      await c.ecouter([article(1, titre: 'Bonjour')]);
+      expect(c.proposition, isNull);
+      expect(c.enLecture, isTrue);
+      expect(c.voixDuJournal, isFalse);
+      expect(moteur.dits, ['Bonjour.', 'Contenu.']);
+    });
+
+    test('réglage éteint : le téléphone attend un oui', () async {
+      await reglages.setVoixSecours(false);
       final c = creer();
       await c.ecouter([article(1, titre: 'Bonjour')]);
       expect(c.active, isFalse);
@@ -161,6 +171,7 @@ void main() {
     });
 
     test('un EDIT, puis une nouvelle lecture : pas besoin de rouvrir l’app', () async {
+      await reglages.setVoixSecours(false);
       final corrige = article(
         1,
         contenu:
@@ -176,8 +187,7 @@ void main() {
       expect(c.voixDuJournal, isTrue);
     });
 
-    test('« Dépanner sans demander » : le téléphone lit d’office', () async {
-      await reglages.setVoixSecours(true);
+    test('une pause mêle les deux voix sans rien laisser de côté', () async {
       final c = creer(media: [media(1)]);
       await c.ecouter([article(1), article(2)]);
       expect(c.file.map((a) => a.id), [1, 2]);
@@ -186,6 +196,7 @@ void main() {
     });
 
     test('dans une pause, Estelle lit ce qu’elle a déjà lu', () async {
+      await reglages.setVoixSecours(false);
       final pause = [article(1), article(2), article(3)];
       final c = creer(media: [media(2), media(3)]);
       await c.ecouter(pause);
@@ -204,6 +215,7 @@ void main() {
     });
 
     test('sans réseau, l’app ne dit pas qu’Estelle n’a pas lu', () async {
+      await reglages.setVoixSecours(false);
       final c = EcouteController(
         moteur: moteur,
         lecteur: lecteur,
@@ -221,7 +233,6 @@ void main() {
     });
 
     test('un EDIT paru depuis : le téléphone lit le texte à jour', () async {
-      await reglages.setVoixSecours(true);
       final corrige = article(
         1,
         contenu:
@@ -241,6 +252,7 @@ void main() {
     test(
       'réseau coupé pendant l’écoute : le téléphone propose le relais',
       () async {
+        await reglages.setVoixSecours(false);
         final c = creer(media: [media(1)]);
         await c.ecouter([article(1)]);
         lecteur.tomberEnPanne();

@@ -228,7 +228,11 @@ void main() {
           client: site,
           taille: const Size(320, 568),
           telephone: faux(maintenant: noel),
-          reglages: {'accueil_fait': true, 'grand_confort': confort},
+          reglages: {
+            'accueil_fait': true,
+            'grand_confort': confort,
+            'ecoute_secours': false,
+          },
         );
         final bouton = find.textContaining('Écouter cette pause');
         await t.scrollUntilVisible(
@@ -247,7 +251,7 @@ void main() {
         expect(find.byTooltip('Pause'), findsOne);
       });
 
-      testWidgets('dans un article, le message reste une barre en bas'
+      testWidgets('au départ, « Écouter » lit toujours'
           '${confort ? ', en grand confort' : ''}', (t) async {
         await lancer(
           t,
@@ -255,6 +259,34 @@ void main() {
           taille: const Size(320, 568),
           telephone: faux(maintenant: noel),
           reglages: {'accueil_fait': true, 'grand_confort': confort},
+        );
+        if (confort) await toucher(t, 'Lire');
+        final titre = find.textContaining('Une faille d’iOS').first;
+        await t.ensureVisible(titre);
+        await t.pumpAndSettle();
+        await t.tap(titre);
+        await t.pumpAndSettle();
+        final bouton = find.text('ÉCOUTER L’ARTICLE');
+        await t.ensureVisible(bouton);
+        await t.pumpAndSettle();
+        await t.tap(bouton);
+        await t.pumpAndSettle();
+        expect(find.byTooltip('Pause'), findsWidgets);
+        expect(find.text('Voix du téléphone, en attendant Estelle'), findsOne);
+      });
+
+      testWidgets('dans un article, le message reste une barre en bas'
+          '${confort ? ', en grand confort' : ''}', (t) async {
+        await lancer(
+          t,
+          client: site,
+          taille: const Size(320, 568),
+          telephone: faux(maintenant: noel),
+          reglages: {
+            'accueil_fait': true,
+            'grand_confort': confort,
+            'ecoute_secours': false,
+          },
         );
         if (confort) await toucher(t, 'Lire');
         final titre = find.textContaining('Une faille d’iOS').first;

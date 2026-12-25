@@ -116,8 +116,9 @@ class Reglages extends ChangeNotifier {
       _ecrire(() => _prefs.setDouble('ecoute_vitesse', v));
 
   /// La voix du téléphone remplace d'office celle du journal quand un article
-  /// n'a pas encore été enregistré. Éteint au départ : on la propose.
-  bool get voixSecours => _prefs.getBool('ecoute_secours') ?? false;
+  /// n'a pas encore été enregistré : « Écouter » lit toujours. Éteint, l'app
+  /// demande d'abord.
+  bool get voixSecours => _prefs.getBool('ecoute_secours') ?? true;
   Future<void> setVoixSecours(bool v) =>
       _ecrire(() => _prefs.setBool('ecoute_secours', v));
 

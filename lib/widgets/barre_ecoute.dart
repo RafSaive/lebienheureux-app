@@ -133,7 +133,11 @@ class BarreEcoute extends StatelessWidget {
     if (c.enLecture && c.absents > 0) {
       return '$place, ${c.absents} sans Estelle pour l’instant';
     }
-    return c.enLecture ? place : '$place, en pause';
+    if (!c.enLecture) return '$place, en pause';
+    if (c.voixDuJournal) return place;
+    return c.file.length > 1
+        ? '$place, voix du téléphone'
+        : 'Voix du téléphone, en attendant Estelle';
   }
 }
 
