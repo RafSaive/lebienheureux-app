@@ -90,7 +90,7 @@ final class VoixTelephone: NSObject {
 
     let travail = Ecriture(url: url, patience: patience, fini: fini)
     enCours = travail
-    // La fin s'annonce par un tampon vide ou par le délégué, selon la voix.
+    // La fin s'annonce par le délégué, parfois seulement par un tampon vide.
     synthese.delegate = travail
     synthese.write(phrase) { travail.recevoir($0) }
   }
@@ -118,6 +118,8 @@ private final class Ecriture: NSObject, AVSpeechSynthesizerDelegate {
   private var fichier: AVAudioFile?
   private var clos = false
   private var dernierSigne = Date()
+  // Le silence à constater avant de fermer, une fois la fin annoncée.
+  private var calme: TimeInterval?
   private var garde: Timer?
 
   init(url: URL, patience: TimeInterval, fini: @escaping (Error?) -> Void) {
@@ -134,9 +136,10 @@ private final class Ecriture: NSObject, AVSpeechSynthesizerDelegate {
 
   func recevoir(_ tampon: AVAudioBuffer) {
     guard let pcm = tampon as? AVAudioPCMBuffer else { return }
-    // Un tampon vide annonce la fin, sauf s'il arrive avant le premier son.
+    // Un tampon vide annonce la fin, sauf avant le premier son. Il peut aussi
+    // séparer deux phrases : la suite a trois secondes pour arriver.
     if pcm.frameLength == 0 {
-      if verrou.withLock({ fichier != nil }) { finir() }
+      if verrou.withLock({ fichier != nil }) { annoncerFin(calme: 3) }
       return
     }
     do {
@@ -152,6 +155,30 @@ private final class Ecriture: NSObject, AVSpeechSynthesizerDelegate {
       }
     } catch {
       finir(error)
+    }
+  }
+
+  /// La fin est annoncée, mais des sons peuvent encore être en route : on ne
+  /// ferme qu'après [calme] secondes sans rien recevoir.
+  private func annoncerFin(calme duree: TimeInterval) {
+    verrou.withLock {
+      calme = min(calme ?? duree, duree)
+      dernierSigne = Date()
+    }
+    fermerAuCalme(dans: duree)
+  }
+
+  private func fermerAuCalme(dans delai: TimeInterval) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + delai) { [self] in
+      guard !termine else { return }
+      let (reste, muette) = verrou.withLock {
+        ((calme ?? 0) - Date().timeIntervalSince(dernierSigne), fichier == nil)
+      }
+      if reste > 0.01 {
+        fermerAuCalme(dans: reste)
+      } else {
+        finir(muette ? VoixTelephone.Panne.muette : nil)
+      }
     }
   }
 
@@ -195,10 +222,7 @@ private final class Ecriture: NSObject, AVSpeechSynthesizerDelegate {
   }
 
   func speechSynthesizer(_: AVSpeechSynthesizer, didFinish _: AVSpeechUtterance) {
-    // Les derniers tampons peuvent encore être en route.
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
-      finir(verrou.withLock { fichier == nil } ? VoixTelephone.Panne.muette : nil)
-    }
+    annoncerFin(calme: 0.5)
   }
 
   func speechSynthesizer(_: AVSpeechSynthesizer, didCancel _: AVSpeechUtterance) {

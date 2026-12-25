@@ -46,8 +46,8 @@ class VoixTelephoneTests: XCTestCase {
       let debut = Date()
       do {
         let duree = try dire(pont, id, "voix-\(i)")
-        print("VOIX \(id) : \(duree) s de son en \(Date().timeIntervalSince(debut)) s")
-        XCTAssertGreaterThan(duree, 2, id)
+        XCTAssertGreaterThan(
+          duree, 2, "\(id), coupée après \(Date().timeIntervalSince(debut)) s de travail")
         parlent += 1
       } catch {
         pannes.append("\(id) : \(error.localizedDescription)")

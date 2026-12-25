@@ -105,6 +105,7 @@ void main() {
     );
     expect(voix.dire('Voir europa.eu.'), 'Voir europa point eux u.');
     expect(voix.dire('Safeonweb et itsme'), 'Safe on web et itsmi');
+    expect(voix.dire('Un disque NVMe.'), 'Un disque enne vé emme eux.');
     // Dit à l'anglaise, et non comme un verbe.
     expect(voix.dire('Le toner, des toners'), 'Le tonère, des tonères');
   });
