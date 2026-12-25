@@ -103,6 +103,7 @@ void main() {
       'Sur cardstop point bé eux, MaïGov point bé eux et le bien heureux point '
       'bé eux/une.',
     );
+    expect(voix.dire('Voir europa.eu.'), 'Voir europa point eux u.');
     expect(voix.dire('Safeonweb et itsme'), 'Safe on web et itsmi');
   });
 }
