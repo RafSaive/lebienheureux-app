@@ -133,6 +133,11 @@ void main() {
       'Les géants du claoude, Aïe claoude, et un nuage de pluie',
     );
     expect(voix.dire('macOS 27 et iOS'), 'mac O S 27 et i O S');
+    // Collés, ces deux mots s'entendent « Australie ».
+    expect(
+      voix.dire('GPT-6.3 Astra «\u00a0lit\u00a0» un vinyle'),
+      'GPT-6 point 3, Astra : lit un vinyle',
+    );
     // Dit à l'anglaise, et non comme un verbe.
     expect(voix.dire('Le toner, des toners'), 'Le tonère, des tonères');
   });
