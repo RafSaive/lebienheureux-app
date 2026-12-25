@@ -51,10 +51,17 @@ class Enregistrement {
 
 /// Retrouve les enregistrements du site. Une demande pour toute une pause.
 class Enregistrements {
-  Enregistrements(this._api);
+  Enregistrements(this._api, {DateTime Function()? maintenant})
+    : _maintenant = maintenant ?? DateTime.now;
+
+  /// Une lecture peut être refaite, pour un mot mal dit : on redemande au site
+  /// de temps en temps, sans attendre que l'app redémarre.
+  static const _fraicheur = Duration(minutes: 10);
 
   final WpApi _api;
+  final DateTime Function() _maintenant;
   final _connus = <int, Enregistrement>{};
+  final _demandes = <int, DateTime>{};
 
   /// Le site n'a pas répondu à la dernière demande : un enregistrement manque
   /// peut-être seulement au téléphone.
@@ -62,10 +69,13 @@ class Enregistrements {
   bool _injoignable = false;
 
   Future<Map<int, Enregistrement>> pour(List<Article> articles) async {
+    final maintenant = _maintenant();
+    bool recent(int id) =>
+        maintenant.difference(_demandes[id] ?? DateTime(0)) < _fraicheur;
     final manquants = [
       for (final a in articles)
         // Une lecture dépassée par un EDIT a peut-être été refaite depuis.
-        if (!(_connus[a.id]?.aJour(a) ?? false)) a.id,
+        if (!(_connus[a.id]?.aJour(a) ?? false) || !recent(a.id)) a.id,
     ];
     _injoignable = false;
     if (manquants.isNotEmpty) {
@@ -73,6 +83,9 @@ class Enregistrements {
         // Du plus ancien au plus récent : le dernier déposé l'emporte.
         for (final e in (await _api.fetchEnregistrements(manquants)).reversed) {
           _connus[e.articleId] = e;
+        }
+        for (final id in manquants) {
+          _demandes[id] = maintenant;
         }
       } on ApiException {
         _injoignable = true;

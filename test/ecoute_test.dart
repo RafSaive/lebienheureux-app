@@ -187,6 +187,24 @@ void main() {
       expect(c.voixDuJournal, isTrue);
     });
 
+    test('une lecture refaite s’entend sans rouvrir l’app', () async {
+      final surLeSite = [media(1)];
+      var heure = DateTime(2026, 12, 25, 3);
+      final voix = Enregistrements(
+        WpApi(client: fakeWordPress(const [[]], media: surLeSite)),
+        maintenant: () => heure,
+      );
+      final a = article(1);
+      final avant = (await voix.pour([a]))[1]!.url;
+      surLeSite.insert(0, {
+        ...media(1),
+        'source_url': 'https://lebienheureux.be/audio/1-bis.m4a',
+      });
+      expect((await voix.pour([a]))[1]!.url, avant);
+      heure = heure.add(const Duration(minutes: 11));
+      expect((await voix.pour([a]))[1]!.url, endsWith('1-bis.m4a'));
+    });
+
     test('une pause mêle les deux voix sans rien laisser de côté', () async {
       final c = creer(media: [media(1)]);
       await c.ecouter([article(1), article(2)]);

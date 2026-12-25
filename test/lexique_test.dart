@@ -128,6 +128,11 @@ void main() {
       voix.dire('La sonde Voyager 1, 30 km² à voyager'),
       'La sonde Voyageur 1, 30 kilomètres carrés à voyager',
     );
+    expect(
+      voix.dire('Les géants du nuage, iCloud, et un nuage de pluie'),
+      'Les géants du cloud, Aïe Cloud, et un nuage de pluie',
+    );
+    expect(voix.dire('macOS 27 et iOS'), 'mac O S 27 et i O S');
     // Dit à l'anglaise, et non comme un verbe.
     expect(voix.dire('Le toner, des toners'), 'Le tonère, des tonères');
   });
