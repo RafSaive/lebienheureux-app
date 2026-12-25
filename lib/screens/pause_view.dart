@@ -74,16 +74,13 @@ class PauseView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            const ChoixDuree(),
-            const SizedBox(height: 4),
-            _ToutMonTemps(onTap: () => onTout('haut')),
-            const _Changements(),
-            const SizedBox(height: 6),
+            ChoixDuree(onTout: () => onTout('haut')),
             ArticlesDeLaPause(pause: pause),
             if (pause.articles.isNotEmpty) ...[
               const SizedBox(height: 10),
               BoutonEcouterPause(pause: pause),
             ],
+            const _Changements(),
             const SizedBox(height: 24),
             _Fin(onTout: () => onTout('fin')),
           ],
@@ -93,31 +90,22 @@ class PauseView extends StatelessWidget {
   }
 }
 
-/// La quatrième réponse à « Vous avez combien de temps ? » : tout mon temps.
-class _ToutMonTemps extends StatelessWidget {
-  const _ToutMonTemps({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => TextButton.icon(
-    onPressed: onTap,
-    icon: const Icon(Icons.auto_stories_outlined, size: 22),
-    label: const Text('J’ai tout mon temps : tout le journal'),
-  );
-}
-
-/// 2, 5 ou 10 minutes.
+/// 2, 5 ou 10 minutes ; et, pour qui a tout son temps, tout le journal.
 class ChoixDuree extends StatelessWidget {
-  const ChoixDuree({super.key});
+  const ChoixDuree({super.key, this.onTout});
+
+  /// « Tout lire » : absent, on ne choisit qu'une durée.
+  final VoidCallback? onTout;
 
   @override
   Widget build(BuildContext context) {
     final c = context.watch<PauseController>();
-    return Row(
+    // En grands caractères, quatre boutons ne tiennent plus côte à côte.
+    final grands = MediaQuery.textScalerOf(context).scale(10) > 12;
+    final durees = Row(
       children: [
         for (final (i, minutes) in Pause.choix.indexed) ...[
-          if (i > 0) const SizedBox(width: 10),
+          if (i > 0) const SizedBox(width: 8),
           Expanded(
             child: MergeSemantics(
               child: Semantics(
@@ -139,9 +127,34 @@ class ChoixDuree extends StatelessWidget {
             ),
           ),
         ],
+        if (onTout != null && !grands) ...[
+          const SizedBox(width: 8),
+          Expanded(child: _toutLire(context)),
+        ],
       ],
     );
+    if (onTout == null || !grands) return durees;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [durees, const SizedBox(height: 8), _toutLire(context)],
+    );
   }
+
+  Widget _toutLire(BuildContext context) => OutlinedButton(
+    style: OutlinedButton.styleFrom(
+      padding: EdgeInsets.zero,
+      foregroundColor: context.encres.rouge,
+      side: BorderSide(color: context.encres.rouge),
+    ),
+    onPressed: () {
+      HapticFeedback.selectionClick();
+      onTout!();
+    },
+    child: const FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text('Tout lire', maxLines: 1),
+    ),
+  );
 
   static void _choisir(BuildContext context, int minutes) {
     HapticFeedback.selectionClick();
@@ -299,7 +312,7 @@ class _LignePause extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Filet(margin: 14),
+          if (premier) const SizedBox(height: 14) else const Filet(margin: 14),
           if (premier) ...[
             if (a.imageUrl ?? a.thumbUrl case final url?) ...[
               Opacity(

@@ -325,7 +325,7 @@ void main() {
       await t.tap(find.text('5 min'));
       await t.tap(find.text('10 min'));
       await t.pumpAndSettle();
-      await t.tap(find.textContaining('J’ai tout mon temps'));
+      await t.tap(find.text('Tout lire'));
       await t.pumpAndSettle();
       expect(noms(recus), ['pause-choisie', 'tout-le-journal', '/app/une']);
       expect(unite(recus.first)['data'], {'minutes': 10});

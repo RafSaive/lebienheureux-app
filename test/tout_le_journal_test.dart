@@ -77,9 +77,9 @@ void main() {
     });
   }
 
-  testWidgets('« J’ai tout mon temps » ouvre tout le journal', (t) async {
+  testWidgets('« Tout lire » ouvre tout le journal', (t) async {
     await ouvrir(t);
-    await t.tap(find.textContaining('J’ai tout mon temps'));
+    await t.tap(find.text('Tout lire'));
     await t.pumpAndSettle();
     expect(find.text('Article 0').hitTestable(), findsOne);
     await jusqua(t, find.text('HIER, MERCREDI 23 DÉCEMBRE'));
