@@ -59,7 +59,7 @@
   {"mot": "mode Isolement", "sens": "Un réglage des iPhone, iPad et Mac pour les personnes très exposées. Il coupe des fonctions pour réduire les prises offertes aux attaquants."},
   {"mot": "mémoire vive", "formes": ["RAM"], "sens": "L’espace de travail de l’appareil, vidé à l’extinction. Quand il est trop petit, tout ralentit et les applis se rechargent."},
   {"mot": "métadonnées", "sens": "Les informations autour d’un contenu : qui, quand, où, combien de temps. Une photo peut ainsi raconter l’endroit où elle a été prise.", "exemple": "Le Labo de l’app sait les retirer d’une photo."},
-  {"mot": "NAS", "sens": "Un petit serveur de fichiers branché à la box, pour ses photos et ses sauvegardes. C’est un nuage personnel, avec la responsabilité qui va avec."},
+  {"mot": "NAS", "sens": "Un petit serveur de fichiers branché à la box, pour ses photos et ses sauvegardes. C’est un cloud personnel, avec la responsabilité qui va avec."},
   {"mot": "NAT", "sens": "Le mécanisme de votre box qui permet à tous vos appareils de sortir sur internet avec une seule adresse. Il cache aussi ces appareils à l’extérieur."},
   {"mot": "NFC", "sens": "La puce du paiement sans contact. Elle fonctionne à quelques centimètres, d’où le geste de poser le téléphone sur le terminal."},
   {"mot": "noyau", "sens": "Le cœur d’un système, qui parle au matériel et distribue les ressources. Celui de Linux fait aussi tourner Android."},
