@@ -85,6 +85,14 @@ void main() {
     }
   });
 
+  test('une pause sépare la version du nom qui suit', () {
+    const voix = TexteADire();
+    expect(voix.dire('GPT-6.3 Astra lit'), 'GPT-6 point 3, Astra lit');
+    expect(voix.dire('iOS 27.3.1 Bêta'), 'iOS 27 point 3 point 1, Bêta');
+    expect(voix.dire('Windows 11 Pro'), 'Windows 11 Pro');
+    expect(voix.dire('2.5 Go et 2.5 Gb/s'), '2 point 5 Go et 2 point 5 Gb/s');
+  });
+
   test('la prononciation prend l’expression longue avant la courte', () {
     final mots = (jsonDecode(
       File('assets/donnees/prononciation.json').readAsStringSync(),

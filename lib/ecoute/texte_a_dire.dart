@@ -119,6 +119,8 @@ class TexteADire {
             ?m.group(4),
           ].map((g) => g.split('').join(' ')).join(', '),
         )
+        // « GPT-6.3 Astra » : une pause entre la version et le nom.
+        .replaceAllMapped(_versionPuisNom, (m) => '${m.group(1)}, ')
         .replaceAllMapped(
           // 27.3.1 : des points qui se disent.
           RegExp(r'\b(\d+)\.(\d+)(?:\.(\d+))?(?:\.(\d+))?\b'),
@@ -177,6 +179,11 @@ class TexteADire {
     if (courant.isNotEmpty) morceaux.add(courant);
     return morceaux;
   }
+
+  static final _versionPuisNom = RegExp(
+    r'(\d\.\d+) (?!(?:[KMGT]o|[MG]b(?:ps)?)\b)(?=\p{Lu}\p{Ll})',
+    unicode: true,
+  );
 
   static final _emoji = RegExp(
     r'[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{2B00}-\u{2BFF}]',
