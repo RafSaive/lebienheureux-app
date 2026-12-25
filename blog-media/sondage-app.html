@@ -1,0 +1,112 @@
+<style>
+#sondage{margin:1.8em 0 2em;padding:22px 20px 24px;border:1px solid var(--filet,#D1D5DC);border-top:3px solid var(--rouge,#A70003);background:var(--papier-creux,#F0EDE5);scroll-margin-top:80px;break-inside:avoid}
+#sondage fieldset{border:0;margin:0 0 1.5em;padding:0;min-width:0}
+#sondage legend{padding:0;margin:0 0 .45em;font-weight:600;line-height:1.35}
+#sondage .aide{display:block;font-weight:400;font-size:.84em;color:var(--encre-pale,#5B6270)}
+#sondage .choix{display:flex;gap:11px;align-items:flex-start;padding:9px 0;min-height:44px;box-sizing:border-box;line-height:1.38;cursor:pointer;border-bottom:1px dotted var(--filet,#D1D5DC)}
+#sondage .choix input{flex:none;width:21px;height:21px;margin:2px 0 0;accent-color:var(--rouge,#A70003)}
+#sondage textarea{display:block;width:100%;box-sizing:border-box;min-height:104px;padding:10px 12px;font:inherit;color:inherit;background:var(--papier,#FAF8F3);border:1px solid var(--encre-pale,#6A7282);border-radius:0;resize:vertical}
+#sondage button{font:inherit;font-weight:600;min-height:48px;padding:10px 26px;border:0;border-radius:0;color:#fff;background:var(--rouge,#A70003);cursor:pointer}
+#sondage button:disabled{opacity:.55;cursor:default}
+#sondage :is(input,textarea,button):focus-visible{outline:3px solid var(--encre,#000);outline-offset:2px}
+#sondage .etat{margin:.9em 0 0;font-weight:600}
+#sondage .merci{margin:0;font-size:1.08em;line-height:1.45}
+</style>
+<figure id="sondage"><p>Le sondage se remplit sur la page du journal : <a href="https://lebienheureux.be/2026/12/app-le-bien-heureux-sondage-janvier-2027/#sondage">répondre en une minute</a>.</p></figure>
+<script>
+(function () {
+  var boite = document.getElementById('sondage');
+  if (!boite || !window.fetch) { return; }
+  var FIN = Date.parse('2027-01-02T00:00:00+01:00');
+  var QUESTIONS = [
+    { cle: 'utile', type: 'checkbox', titre: 'Dans l\'app, qu\'est-ce qui vous servirait vraiment ?', aide: 'Plusieurs réponses possibles.', choix: [
+      ['pause', 'La pause de 2, 5 ou 10 minutes, avec une vraie fin'],
+      ['ecouter', 'Écouter le journal, écran éteint'],
+      ['hors-ligne', 'Lire sans réseau'],
+      ['secours', 'Secours : que faire après une arnaque'],
+      ['a-faire', 'Les dates à ne pas rater, selon mes appareils'],
+      ['labo', 'Le Labo : nettoyer un lien, effacer le lieu d\'une photo'],
+      ['article-change', 'Savoir qu\'un article déjà lu a changé'],
+      ['mots', 'Les mots compliqués expliqués sans quitter l\'article'],
+      ['confort', 'Le grand confort : gros caractères, gros boutons'],
+      ['widget', 'La une sur l\'écran d\'accueil, en widget']
+    ] },
+    { cle: 'telephone', type: 'radio', titre: 'Quel téléphone avez-vous ?', choix: [
+      ['iphone', 'Un iPhone'], ['android', 'Un Android'], ['les-deux', 'Les deux'], ['aucun', 'Ni l\'un ni l\'autre']
+    ] },
+    { cle: 'pliant', type: 'radio', titre: 'Et un téléphone pliant ?', choix: [
+      ['oui', 'J\'en ai un'], ['envie', 'J\'y pense'], ['trop-cher', 'Non, trop cher'], ['jamais', 'Non, un écran qui se plie me rend nerveux']
+    ] },
+    { cle: 'deplie', type: 'radio', titre: 'Sur un écran déplié, vous préféreriez lire le journal comment ?', choix: [
+      ['deux-colonnes', 'En deux colonnes, comme sur papier'], ['liste-article', 'La liste à gauche, l\'article à droite'], ['plus-grand', 'Une seule colonne, en plus grand'], ['sans-avis', 'Sans avis']
+    ] }
+  ];
+  function el(nom, attributs, texte) {
+    var e = document.createElement(nom), a;
+    for (a in (attributs || {})) { e.setAttribute(a, attributs[a]); }
+    if (texte) { e.textContent = texte; }
+    return e;
+  }
+  function vider() { while (boite.firstChild) { boite.removeChild(boite.firstChild); } }
+  if (Date.now() >= FIN) { vider(); boite.appendChild(el('p', { 'class': 'merci' }, 'Le sondage est clos. Merci à toutes celles et ceux qui ont répondu.')); return; }
+
+  var form = el('form', { 'aria-label': 'Sondage sur l\'app du Bien Heureux', novalidate: '' });
+  QUESTIONS.forEach(function (q) {
+    var f = el('fieldset'), l = el('legend', {}, q.titre);
+    if (q.aide) { l.appendChild(el('span', { 'class': 'aide' }, q.aide)); }
+    f.appendChild(l);
+    q.choix.forEach(function (c) {
+      var ligne = el('label', { 'class': 'choix' });
+      ligne.appendChild(el('input', { type: q.type, name: q.cle, value: c[0] }));
+      ligne.appendChild(el('span', {}, c[1]));
+      f.appendChild(ligne);
+    });
+    form.appendChild(f);
+  });
+  var libre = el('fieldset'), titre = el('legend');
+  var etiquette = el('label', { 'for': 'sondage-suggestion' }, 'Suggestion :');
+  titre.appendChild(etiquette);
+  titre.appendChild(el('span', { 'class': 'aide' }, 'Ce qui manque, ce qui vous agacerait. 450 signes, rien de personnel.'));
+  libre.appendChild(titre);
+  var texte = el('textarea', { id: 'sondage-suggestion', name: 'suggestion', maxlength: '450', rows: '4' });
+  libre.appendChild(texte);
+  form.appendChild(libre);
+  var bouton = el('button', { type: 'submit' }, 'Envoyer');
+  var etat = el('p', { 'class': 'etat', role: 'status' });
+  form.appendChild(bouton);
+  form.appendChild(etat);
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (bouton.disabled) { return; }
+    var reponses = {}, n = 0;
+    [].forEach.call(form.querySelectorAll('input:checked'), function (i) {
+      if (i.type === 'checkbox') { reponses[i.name + '-' + i.value] = 'oui'; } else { reponses[i.name] = i.value; }
+      n++;
+    });
+    var s = texte.value.trim().slice(0, 450);
+    if (s) { reponses.suggestion = s; n++; }
+    if (!n) { etat.textContent = 'Cochez au moins une réponse, ou écrivez une suggestion.'; return; }
+    bouton.disabled = true;
+    etat.textContent = 'Envoi…';
+    fetch('https://lbh.saive.org/api/lecture', {
+      method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'event', payload: {
+        website: 'b54eceec-3799-4efc-8d7a-a475d5f3f0ca', hostname: location.hostname, url: location.pathname,
+        title: 'Sondage app', language: navigator.language, screen: screen.width + 'x' + screen.height,
+        name: 'sondage-app', data: reponses } })
+    }).then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); }).then(function (j) {
+      if (!j || !j.cache) { throw new Error('refus'); }
+      vider();
+      var m = el('p', { 'class': 'merci', role: 'status', tabindex: '-1' }, 'Merci, c\'est noté. Le capybara dépouille début janvier, et nous publierons les résultats ici.');
+      boite.appendChild(m);
+      m.focus();
+    }).catch(function () {
+      bouton.disabled = false;
+      etat.textContent = 'L\'envoi n\'a pas abouti, sans doute à cause d\'un bloqueur ou du réseau. Réessayez, ou écrivez-nous à capibara@lebienheureux.be.';
+    });
+  });
+  vider();
+  boite.appendChild(form);
+})();
+</script>
