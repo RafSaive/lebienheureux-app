@@ -119,14 +119,16 @@ La CI GitHub Actions (`.github/workflows/build.yml`) vérifie le format, analyse
 | Identifiant | `be.lebienheureux.lebienheureux` | `be.lebienheureux.lebienheureux` (+ `.UneWidget`, `.PartagerLabo`) |
 | Signature | clé d'upload dans `android/key.properties` | certificat + profils (Xcode, signature automatique) |
 
-`android/key.properties` (jamais versionné) :
+`android/key.properties` et la clé `android/app/signature.p12` (jamais versionnés) :
 
 ```properties
-storeFile=/chemin/vers/upload-keystore.jks
+storeFile=signature.p12
 storePassword=…
-keyAlias=upload
+keyAlias=lebienheureux
 keyPassword=…
 ```
+
+Sur GitHub, les deux fichiers arrivent par le secret `ANDROID_SIGNATURE` : une archive `tar.gz` en base64, avec `key.properties` et `app/signature.p12`. Sans lui, la CI signe avec une clé de passage et l'APK ne peut pas être mis à jour. La clé doit rester la même à vie : garder une copie hors du Mac.
 
 L'identifiant ne peut plus changer après la première publication : à valider avant.
 

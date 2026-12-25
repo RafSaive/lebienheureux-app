@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../avis/avertisseur.dart';
@@ -55,14 +56,23 @@ class Portier {
 
   /// L'entrée qui a lancé l'app, s'il y en a une.
   Future<void> _lancement() async {
-    final uri =
-        await _avertisseur.lienDeLancement() ??
-        await PetitsWidgets.lienDeLancement();
+    final uri = await _notification() ?? await PetitsWidgets.lienDeLancement();
     if (uri != null) return _surEntree(EntreeLien(uri));
     try {
       _tendre(await canal.invokeMethod<Object?>('lancement'));
     } on MissingPluginException {
       // iPhone et tests.
+    }
+  }
+
+  /// Des notifications en panne ne ferment pas la porte aux widgets ni au menu
+  /// Partager.
+  Future<Uri?> _notification() async {
+    try {
+      return await _avertisseur.lienDeLancement();
+    } on Object catch (e) {
+      debugPrint('Notification de lancement illisible : $e');
+      return null;
     }
   }
 

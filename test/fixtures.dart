@@ -311,15 +311,19 @@ Future<void> chargerPolices() async {
 
 /// Note ce que l'app demande au système de notifier.
 class AvertisseurFactice extends AvertisseurMuet {
-  AvertisseurFactice({this.accorde = true});
+  AvertisseurFactice({this.accorde = true, this.enPanne = false});
 
   final bool accorde;
+
+  /// Le système refuse de préparer les notifications.
+  bool enPanne;
   var demandes = 0;
   final programmes = <Set<Avis>>[];
 
   @override
   Future<bool> demander() async {
     demandes++;
+    if (enPanne) throw StateError('invalid_icon');
     return accorde;
   }
 

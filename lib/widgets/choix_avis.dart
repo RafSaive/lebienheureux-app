@@ -17,16 +17,14 @@ class ChoixAvis extends StatefulWidget {
 }
 
 class _ChoixAvisState extends State<ChoixAvis> {
-  bool _refuse = false;
+  /// Pourquoi l'interrupteur touché est resté éteint.
+  String? _obstacle;
 
   Future<void> _basculer(Avis a, bool v) async {
     final reglages = context.read<Reglages>();
-    if (v && !await context.read<Avertisseur>().demander()) {
-      if (mounted) setState(() => _refuse = true);
-      return;
-    }
-    await reglages.setAvis(a, v);
-    if (mounted) setState(() => _refuse = false);
+    final obstacle = v ? await context.read<Avertisseur>().obstacle() : null;
+    if (obstacle == null) await reglages.setAvis(a, v);
+    if (mounted) setState(() => _obstacle = obstacle);
   }
 
   @override
@@ -58,10 +56,10 @@ class _ChoixAvisState extends State<ChoixAvis> {
               ),
             const Divider(),
           ],
-        if (_refuse)
+        if (_obstacle case final texte?)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Encart(child: Text(avisRefuses, style: typo.resume)),
+            child: Encart(child: Text(texte, style: typo.resume)),
           ),
         const SizedBox(height: 14),
         Text(

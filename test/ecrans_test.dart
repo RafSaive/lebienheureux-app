@@ -154,6 +154,29 @@ void main() {
       expect(Avis.values.where(Reglages(prefs).avis), isEmpty);
     });
 
+    testWidgets('une panne se dit aussi, et le second essai marche', (t) async {
+      final avertisseur = AvertisseurFactice(enPanne: true);
+      final prefs = await lancer(
+        t,
+        client: site,
+        telephone: faux(maintenant: noel, avertisseur: avertisseur),
+        reglages: const {},
+      );
+      await toucher(t, 'Taille classique du journal');
+      await toucher(t, 'Suite');
+      await toucher(t, 'Suite');
+      await t.tap(find.byType(Switch).first);
+      await t.pumpAndSettle();
+      expect(find.text(avisEnPanne), findsOneWidget);
+      expect(Avis.values.where(Reglages(prefs).avis), isEmpty);
+
+      avertisseur.enPanne = false;
+      await t.tap(find.byType(Switch).first);
+      await t.pumpAndSettle();
+      expect(find.text(avisEnPanne), findsNothing);
+      expect(Avis.values.where(Reglages(prefs).avis), hasLength(1));
+    });
+
     testWidgets('le grand confort demande d’abord le proche', (t) async {
       final prefs = await lancer(
         t,

@@ -32,6 +32,11 @@ const avisRefuses =
     'Votre téléphone bloque les notifications de cette app. Vous pouvez les '
     'autoriser dans ses réglages.';
 
+/// Quand l'app elle-même n'a pas pu se préparer à notifier.
+const avisEnPanne =
+    'L’app n’a pas réussi à préparer les notifications. Réessayez dans un '
+    'instant.';
+
 /// Les quatre choix, expliqués avant de demander quoi que ce soit : le titre,
 /// ce qui arrive, un exemple.
 const explicationsAvis = {

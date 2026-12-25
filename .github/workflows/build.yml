@@ -43,7 +43,25 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      # Toujours la même signature : sans elle, une mise à jour ne s'installe pas
+      # par-dessus la version précédente. Le secret contient key.properties et
+      # app/signature.p12 (voir le README).
+      - env:
+          ANDROID_SIGNATURE: ${{ secrets.ANDROID_SIGNATURE }}
+        run: |
+          if [ -n "$ANDROID_SIGNATURE" ]; then
+            printf '%s' "$ANDROID_SIGNATURE" | base64 -d | tar xz -C android
+          else
+            echo "::warning::Pas de clé de signature : cet APK ne pourra pas être mis à jour."
+          fi
       - run: flutter build apk --release
+      # L'empreinte est publique : elle est lisible dans chaque APK.
+      - run: |
+          "$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)" verify \
+            --print-certs build/app/outputs/flutter-apk/app-release.apk | tee signature.txt
+          if [ -f android/key.properties ]; then
+            grep -q f537aec5f4b80fc09e7ed53b074bddfed973b69ad057b6901315d4f56c2509a2 signature.txt
+          fi
       # Les images appelées par leur nom depuis Dart doivent survivre au tri.
       - run: |
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)

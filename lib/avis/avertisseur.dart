@@ -37,6 +37,19 @@ abstract class Avertisseur {
   Future<Uri?> lienDeLancement();
 }
 
+extension Autorisation on Avertisseur {
+  /// Demande le droit de notifier. Rend null s'il est accordé, sinon ce qu'il
+  /// faut dire au lecteur : un interrupteur ne reste jamais muet.
+  Future<String?> obstacle() async {
+    try {
+      return await demander() ? null : avisRefuses;
+    } on Object catch (e) {
+      debugPrint('Notifications impossibles à préparer : $e');
+      return avisEnPanne;
+    }
+  }
+}
+
 /// Sans effet : tests et plateformes sans notifications.
 class AvertisseurMuet implements Avertisseur {
   const AvertisseurMuet();
@@ -81,7 +94,13 @@ class AvertisseurTelephone implements Avertisseur {
     iOS: DarwinNotificationDetails(presentSound: false),
   );
 
-  Future<void> _preparer() => _pret ??= () async {
+  /// Une seule fois, sauf après un échec : le prochain appel réessaie.
+  Future<void> _preparer() => _pret ??= _initialiser().onError<Object>((e, s) {
+    _pret = null;
+    Error.throwWithStackTrace(e, s);
+  });
+
+  Future<void> _initialiser() async {
     tzdata.initializeTimeZones();
     try {
       final zone = await FlutterTimezone.getLocalTimezone();
@@ -104,11 +123,11 @@ class AvertisseurTelephone implements Avertisseur {
         if (lien != null) _touches.add(lien);
       },
     );
-  }();
+  }
 
   @override
   Stream<Uri> get liens {
-    _preparer();
+    _preparer().ignore();
     return _touches.stream;
   }
 

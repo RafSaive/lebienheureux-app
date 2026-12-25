@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../avis/avertisseur.dart';
-import '../avis/plan.dart';
 import '../models/appareils.dart';
 import '../models/echeance.dart';
 import '../services/liens.dart';
@@ -225,8 +224,9 @@ class _BoutonRappel extends StatelessWidget {
     final reglages = context.read<Reglages>();
     final messager = ScaffoldMessenger.of(context);
     if (!actif && !reglages.avis(Avis.echeances)) {
-      if (!await context.read<Avertisseur>().demander()) {
-        messager.showSnackBar(const SnackBar(content: Text(avisRefuses)));
+      final obstacle = await context.read<Avertisseur>().obstacle();
+      if (obstacle != null) {
+        messager.showSnackBar(SnackBar(content: Text(obstacle)));
         return;
       }
       await reglages.setAvis(Avis.echeances, true);
