@@ -1,43 +1,28 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'config.dart';
-import 'screens/home_shell.dart';
-import 'services/local_store.dart';
+import 'app.dart';
 import 'services/wp_api.dart';
-import 'state/favorites_controller.dart';
-import 'state/feed_controller.dart';
-import 'state/journal_controller.dart';
-import 'state/reading_prefs.dart';
-import 'state/speech_controller.dart';
-import 'theme.dart';
+import 'telephone.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('fr_FR');
-  _registerFontLicenses();
+  _registerLicenses();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.dark,
-    ),
-  );
-  final prefs = await SharedPreferences.getInstance();
-  runApp(LebienheureuxApp(api: WpApi(), prefs: prefs));
+  final (prefs, telephone, _) = await (
+    SharedPreferences.getInstance(),
+    Telephone.ouvrir(),
+    initializeDateFormatting('fr_FR'),
+  ).wait;
+  runApp(LebienheureuxApp(api: WpApi(), prefs: prefs, telephone: telephone));
 }
 
-/// Les polices embarquées sont sous licence SIL OFL : on les liste dans
-/// l'écran des licences.
-void _registerFontLicenses() {
+/// Les polices embarquées sont sous licence SIL OFL, la voix du journal sous
+/// CC BY 4.0 : l'écran des licences les cite.
+void _registerLicenses() {
   const fonts = {
     'archivonarrow': 'Archivo Narrow',
     'baskervville': 'Baskervville',
@@ -50,41 +35,19 @@ void _registerFontLicenses() {
       final text = await rootBundle.loadString('assets/fonts/OFL-$file.txt');
       yield LicenseEntryWithLineBreaks([name], text);
     }
-  });
-}
-
-class LebienheureuxApp extends StatelessWidget {
-  const LebienheureuxApp({super.key, required this.api, required this.prefs});
-
-  final WpApi api;
-  final SharedPreferences prefs;
-
-  @override
-  Widget build(BuildContext context) {
-    final store = LocalStore(prefs);
-    return MultiProvider(
-      providers: [
-        Provider.value(value: api),
-        Provider.value(value: store),
-        ChangeNotifierProvider(
-          create: (_) => FeedController(api, store, cacheKey: 'home')..start(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => JournalController(api, store)..init(),
-        ),
-        ChangeNotifierProvider(create: (_) => FavoritesController(store)),
-        ChangeNotifierProvider(create: (_) => SpeechController()),
-        ChangeNotifierProvider(create: (_) => ReadingPrefs(prefs)),
-      ],
-      child: MaterialApp(
-        title: AppConfig.appName,
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
-        locale: const Locale('fr'),
-        supportedLocales: const [Locale('fr')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: const HomeShell(),
-      ),
+    yield const LicenseEntryWithLineBreaks(
+      ['Qwen3-TTS'],
+      'Julie, la voix du journal, est une voix de synthèse produite avec '
+      'Qwen3-TTS.\n\n'
+      '© Alibaba Cloud. Licence Apache 2.0 : '
+      'https://www.apache.org/licenses/LICENSE-2.0',
     );
-  }
+    yield const LicenseEntryWithLineBreaks(
+      ['Kyutai Pocket TTS'],
+      'Estelle, la première voix du journal, est une voix de synthèse produite '
+      'avec Kyutai Pocket TTS.\n\n'
+      '© Kyutai. Licence Creative Commons Attribution 4.0 International '
+      '(CC BY 4.0) : https://creativecommons.org/licenses/by/4.0/deed.fr',
+    );
+  });
 }

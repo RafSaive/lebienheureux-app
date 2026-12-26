@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import '../models/article.dart';
 import '../screens/article_reader.dart';
 import '../theme.dart';
+import '../util/garde_place.dart';
 import 'journal_bits.dart';
+import 'touche.dart';
 
 /// Ouvre un article ; on peut ensuite glisser vers les articles voisins de [list].
 void openArticle(BuildContext context, List<Article> list, Article article) {
+  ArticleTouche(article.id, context).dispatch(context);
   final index = list.indexWhere((a) => a.id == article.id);
   Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -18,18 +21,24 @@ void openArticle(BuildContext context, List<Article> list, Article article) {
   );
 }
 
-class _Tap extends StatelessWidget {
-  const _Tap({required this.list, required this.article, required this.child});
+/// Ce qu'on touche pour ouvrir un article, dans une liste.
+class TuileArticle extends StatelessWidget {
+  const TuileArticle({
+    super.key,
+    required this.list,
+    required this.article,
+    required this.child,
+  });
 
   final List<Article> list;
   final Article article;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => Touche(
     onTap: () => openArticle(context, list, article),
-    splashColor: Palette.papierCreux,
-    highlightColor: Palette.papierCreux.withValues(alpha: 0.5),
+    splashColor: context.encres.papierCreux,
+    highlightColor: context.encres.papierCreux.withValues(alpha: 0.5),
     child: child,
   );
 }
@@ -43,7 +52,7 @@ class UneTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Tap(
+    return TuileArticle(
       list: list,
       article: article,
       child: Column(
@@ -53,20 +62,18 @@ class UneTile extends StatelessWidget {
           if (article.imageCredit.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                article.imageCredit,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Typo.credit,
-              ),
+              child: Text(article.imageCredit, style: context.typo.credit),
             ),
           const SizedBox(height: 12),
-          Text(article.title, style: Typo.titreUne),
+          Text(article.title, style: context.typo.titreUne),
           const SizedBox(height: 8),
           Signe(article: article),
           if (article.excerpt.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(article.excerpt, style: Typo.resume.copyWith(fontSize: 16.5)),
+            Text(
+              article.excerpt,
+              style: context.typo.resume.copyWith(fontSize: 16.5),
+            ),
           ],
         ],
       ),
@@ -89,13 +96,13 @@ class TitreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Tap(
+    return TuileArticle(
       list: list,
       article: article,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(article.title, style: Typo.titreCarte),
+          Text(article.title, style: context.typo.titreCarte),
           const SizedBox(height: 6),
           Signe(article: article),
           if (resume && article.excerpt.isNotEmpty) ...[
@@ -104,7 +111,7 @@ class TitreTile extends StatelessWidget {
               article.excerpt,
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
-              style: Typo.resume,
+              style: context.typo.resume,
             ),
           ],
         ],
@@ -123,21 +130,97 @@ class PhotoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Tap(
+    return TuileArticle(
       list: list,
       article: article,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ArticleImage(url: article.thumbUrl, semanticLabel: article.imageAlt),
+          ArticleImage(
+            url: article.imageUrl ?? article.thumbUrl,
+            semanticLabel: article.imageAlt,
+          ),
           const SizedBox(height: 10),
-          Text(article.title, style: Typo.titreCarte),
+          Text(article.title, style: context.typo.titreCarte),
           const SizedBox(height: 6),
           Signe(article: article),
         ],
       ),
     );
   }
+}
+
+/// Une petite photo à droite du titre. En grands caractères, elle passe
+/// au-dessus, en pleine largeur : le titre a besoin de la place.
+class AvecVignette extends StatelessWidget {
+  const AvecVignette({
+    super.key,
+    required this.article,
+    required this.child,
+    this.pale = false,
+  });
+
+  final Article article;
+  final Widget child;
+
+  /// Un article déjà lu : sa photo pâlit avec son titre.
+  final bool pale;
+
+  static const palie = 0.45;
+
+  static const _largeur = 108.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final petite = MediaQuery.textScalerOf(context).scale(10) <= 12;
+    final url = petite
+        ? article.thumbUrl ?? article.imageUrl
+        : article.imageUrl ?? article.thumbUrl;
+    if (url == null) return child;
+    final photo = Opacity(
+      opacity: pale ? palie : 1,
+      child: ArticleImage(url: url, semanticLabel: article.imageAlt),
+    );
+    if (!petite) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [photo, const SizedBox(height: 10), child],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: child),
+        const SizedBox(width: 14),
+        SizedBox(width: _largeur, child: photo),
+      ],
+    );
+  }
+}
+
+/// Titre, signe et petite photo : la suite d'une journée.
+class VignetteTile extends StatelessWidget {
+  const VignetteTile({super.key, required this.article, required this.list});
+
+  final Article article;
+  final List<Article> list;
+
+  @override
+  Widget build(BuildContext context) => TuileArticle(
+    list: list,
+    article: article,
+    child: AvecVignette(
+      article: article,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(article.title, style: context.typo.titreCarte),
+          const SizedBox(height: 6),
+          Signe(article: article),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Carte des pages de rubrique : photo pleine largeur, titre en blanc sur
@@ -150,7 +233,7 @@ class OverlayTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Tap(
+    return TuileArticle(
       list: list,
       article: article,
       child: Stack(
@@ -179,7 +262,7 @@ class OverlayTile extends StatelessWidget {
                   article.title,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: Typo.titreCarte.copyWith(
+                  style: context.typo.titreCarte.copyWith(
                     color: Colors.white,
                     fontSize: 21,
                   ),

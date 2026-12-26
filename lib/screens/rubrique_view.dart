@@ -5,8 +5,9 @@ import '../services/local_store.dart';
 import '../services/wp_api.dart';
 import '../state/feed_controller.dart';
 import '../theme.dart';
+import '../widgets/ecran.dart';
 import '../widgets/feed_list.dart';
-import '../widgets/journal_bits.dart';
+import '../widgets/mise_en_page.dart';
 import '../widgets/tiles.dart';
 
 /// Page de rubrique : grand titre, puis les articles en photos pleine
@@ -28,24 +29,28 @@ class RubriqueView extends StatelessWidget {
       rows: (context) {
         final items = feed.articles;
         return [
-          (_) => Padding(
-            padding: const EdgeInsets.only(top: 18, bottom: 6),
-            child: Text(
-              title.toUpperCase(),
-              style: const TextStyle(
-                fontFamily: Fonts.manchette,
-                fontSize: 34,
-                height: 1.05,
-                color: Palette.encre,
+          Ligne(
+            (_) => Padding(
+              padding: const EdgeInsets.only(top: 18, bottom: 6),
+              child: Text(
+                title.toUpperCase(),
+                style: TextStyle(
+                  fontFamily: Fonts.manchette,
+                  fontSize: 34,
+                  height: 1.05,
+                  color: context.encres.encre,
+                ),
               ),
             ),
           ),
-          (_) => const Divider(color: Palette.filetMoyen),
-          (_) => const SizedBox(height: 16),
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) (_) => const Filet(margin: 16),
-            (_) => OverlayTile(article: items[i], list: items),
-          ],
+          Ligne((_) => Divider(color: context.encres.filetMoyen)),
+          Ligne((_) => const SizedBox(height: 16)),
+          ...lignesDArticles(
+            context,
+            items,
+            (a) => OverlayTile(article: a, list: items),
+            filet: 16,
+          ),
         ];
       },
     );
@@ -73,11 +78,8 @@ class RubriqueScreen extends StatelessWidget {
         cacheKey: 'cat:$categoryId',
       )..start(),
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(title.toUpperCase(), style: Typo.etiquette),
-          shape: const Border(bottom: BorderSide(color: Palette.filet)),
-        ),
-        body: RubriqueView(title: title),
+        appBar: BarreDeTitre(titre: title),
+        body: Cadre(child: RubriqueView(title: title)),
       ),
     );
   }

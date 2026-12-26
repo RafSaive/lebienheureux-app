@@ -1,0 +1,425 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:lebienheureux/avis/plan.dart';
+import 'package:lebienheureux/state/reglages.dart';
+import 'package:lebienheureux/widgets/barre_ecoute.dart';
+
+import 'fixtures.dart';
+
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('fr_FR');
+    await chargerPolices();
+  });
+  setUp(mockHomeWidget);
+
+  final noel = DateTime(2026, 12, 24, 12, 32);
+
+  /// Une édition avec de vrais titres, longs, et un dossier.
+  final site = fakeWordPress(
+    [
+      [
+        wpPost(
+          id: 1,
+          title:
+              '📱 Une faille d’iOS déjà exploitée touche les iPhone, et la mise '
+              'à jour 27.3.1 est à installer ce soir',
+          content:
+              '<p>Apple corrige une faille. Un VPN n’y change rien.</p>'
+              '<h3>Que faire ?</h3><ul><li>Ouvrir les réglages.</li></ul>'
+              '<p><em>Sources : <a href="https://exemple.be">Apple</a></em></p>',
+          imageUrl: 'https://exemple.be/1',
+          date: DateTime.utc(2026, 12, 24, 6),
+        ),
+        for (var i = 2; i <= 6; i++)
+          wpPost(
+            id: i,
+            title:
+                '🇧🇪 Un titre de longueur ordinaire, numéro $i, pour la une',
+            content: minutesDeTexte(2),
+            imageUrl: 'https://exemple.be/$i',
+            date: DateTime.utc(2026, 12, 24, 5 - i ~/ 3),
+          ),
+      ],
+    ],
+    byCategory: {
+      19: [
+        wpPost(id: 60, title: 'Starlink arrive', categoryId: 20),
+        wpPost(id: 61, title: 'Les satellites européens', categoryId: 20),
+      ],
+      20: [
+        wpPost(id: 60, title: 'Starlink arrive', categoryId: 20),
+        wpPost(id: 61, title: 'Les satellites européens', categoryId: 20),
+      ],
+    },
+  );
+
+  Future<void> toucher(WidgetTester t, String texte) async {
+    await t.ensureVisible(find.text(texte).last);
+    await t.pumpAndSettle();
+    await t.tap(find.text(texte).last);
+    await t.pumpAndSettle();
+  }
+
+  group('au premier lancement', () {
+    testWidgets('cinq étapes, puis le journal, sans rien demander', (t) async {
+      final avertisseur = AvertisseurFactice();
+      final prefs = await lancer(
+        t,
+        client: site,
+        telephone: faux(maintenant: noel, avertisseur: avertisseur),
+        reglages: const {},
+      );
+      expect(
+        find.textContaining('Comment voulez-vous le lire'),
+        findsOneWidget,
+      );
+      await toucher(t, 'Taille classique du journal');
+      expect(find.text('1 sur 4'), findsOneWidget);
+      await toucher(t, 'Suite');
+      await toucher(t, 'iPhone');
+      await toucher(t, 'Suite');
+      expect(find.text('Des notifications rares'), findsOneWidget);
+      for (final s in t.widgetList<Switch>(find.byType(Switch))) {
+        expect(s.value, isFalse);
+      }
+      await toucher(t, 'Suite');
+      await toucher(t, 'Ouvrir le journal');
+
+      expect(find.text('La pause'), findsWidgets);
+      expect(prefs.getBool('accueil_fait'), isTrue);
+      expect(prefs.getStringList('appareils'), ['iphone']);
+      expect(avertisseur.demandes, 0);
+    });
+
+    testWidgets('l’édition de nuit attend qu’on la choisisse', (t) async {
+      t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+      bool nuit() =>
+          Theme.of(t.element(find.byType(Scaffold).last)).brightness ==
+          Brightness.dark;
+
+      // Le soir, sur un téléphone en mode sombre : le papier reste clair.
+      final prefs = await lancer(
+        t,
+        client: site,
+        telephone: faux(maintenant: DateTime(2026, 12, 24, 23)),
+        reglages: const {},
+      );
+      expect(nuit(), isFalse);
+      await toucher(t, 'Taille classique du journal');
+      expect(find.textContaining('Un papier plus sombre'), findsOneWidget);
+      await toucher(t, 'Toujours');
+      expect(nuit(), isTrue);
+      await toucher(t, 'Jamais');
+      expect(nuit(), isFalse);
+      await toucher(t, 'Comme le téléphone');
+      expect(nuit(), isTrue);
+      expect(prefs.getString('edition_nuit'), 'telephone');
+    });
+
+    testWidgets('l’autorisation vient au premier interrupteur', (t) async {
+      final avertisseur = AvertisseurFactice();
+      final prefs = await lancer(
+        t,
+        client: site,
+        telephone: faux(maintenant: noel, avertisseur: avertisseur),
+        reglages: const {},
+      );
+      await toucher(t, 'Taille classique du journal');
+      await toucher(t, 'Suite');
+      await toucher(t, 'Suite');
+      await t.tap(find.byType(Switch).first);
+      await t.pumpAndSettle();
+      expect(avertisseur.demandes, 1);
+      expect(Avis.values.where(Reglages(prefs).avis), hasLength(1));
+      expect(find.text(avisRefuses), findsNothing);
+    });
+
+    testWidgets('un refus s’explique et ne laisse rien d’allumé', (t) async {
+      final prefs = await lancer(
+        t,
+        client: site,
+        telephone: faux(
+          maintenant: noel,
+          avertisseur: AvertisseurFactice(accorde: false),
+        ),
+        reglages: const {},
+      );
+      await toucher(t, 'Taille classique du journal');
+      await toucher(t, 'Suite');
+      await toucher(t, 'Suite');
+      await t.tap(find.byType(Switch).first);
+      await t.pumpAndSettle();
+      expect(find.text(avisRefuses), findsOneWidget);
+      expect(Avis.values.where(Reglages(prefs).avis), isEmpty);
+    });
+
+    testWidgets('une panne se dit aussi, et le second essai marche', (t) async {
+      final avertisseur = AvertisseurFactice(enPanne: true);
+      final prefs = await lancer(
+        t,
+        client: site,
+        telephone: faux(maintenant: noel, avertisseur: avertisseur),
+        reglages: const {},
+      );
+      await toucher(t, 'Taille classique du journal');
+      await toucher(t, 'Suite');
+      await toucher(t, 'Suite');
+      await t.tap(find.byType(Switch).first);
+      await t.pumpAndSettle();
+      expect(find.text(avisEnPanne), findsOneWidget);
+      expect(Avis.values.where(Reglages(prefs).avis), isEmpty);
+
+      avertisseur.enPanne = false;
+      await t.tap(find.byType(Switch).first);
+      await t.pumpAndSettle();
+      expect(find.text(avisEnPanne), findsNothing);
+      expect(Avis.values.where(Reglages(prefs).avis), hasLength(1));
+    });
+
+    testWidgets('le grand confort demande d’abord le proche', (t) async {
+      final prefs = await lancer(
+        t,
+        client: site,
+        telephone: faux(maintenant: noel),
+        reglages: const {},
+      );
+      await toucher(t, 'Grand confort visuel');
+      expect(find.text('1 sur 5'), findsOneWidget);
+      expect(prefs.getBool('grand_confort'), isTrue);
+      expect(find.byType(TextField), findsNWidgets(2));
+    });
+  });
+
+  // Un texte qui déborde fait échouer le test tout seul.
+  group('au lecteur d’écran', () {
+    testWidgets('chaque ligne à toucher est un bouton', (t) async {
+      final lecteur = t.ensureSemantics();
+      await lancer(
+        t,
+        client: site,
+        telephone: faux(maintenant: noel),
+      );
+      await toucher(t, 'Dossiers');
+
+      final suivre = find.bySemanticsLabel(RegExp('^Suivre '));
+      expect(suivre, findsWidgets);
+      expect(
+        t.getSemantics(suivre.first),
+        isSemantics(isButton: true, hasToggledState: true, hasTapAction: true),
+      );
+      final dossier = find.bySemanticsLabel(RegExp('épisode'));
+      expect(
+        t.getSemantics(dossier.first),
+        isSemantics(isButton: true, hasToggledState: false, hasTapAction: true),
+      );
+      lecteur.dispose();
+    });
+  });
+
+  group('Julie d’abord', () {
+    for (final confort in [false, true]) {
+      testWidgets('sans elle, la voix du téléphone se propose'
+          '${confort ? ', en grand confort' : ''}', (t) async {
+        t.platformDispatcher.textScaleFactorTestValue = 1.6;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        await lancer(
+          t,
+          client: site,
+          taille: const Size(320, 568),
+          telephone: faux(maintenant: noel),
+          reglages: {
+            'accueil_fait': true,
+            'grand_confort': confort,
+            'ecoute_secours': false,
+          },
+        );
+        final bouton = find.textContaining('Écouter cette pause');
+        await t.scrollUntilVisible(
+          bouton,
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await t.pumpAndSettle();
+        await t.tap(bouton);
+        await t.pumpAndSettle();
+        expect(find.textContaining('Julie n’a pas encore lu'), findsOne);
+
+        await t.tap(find.text('Écouter la voix du téléphone'));
+        await t.pumpAndSettle();
+        expect(find.textContaining('Julie n’a pas encore lu'), findsNothing);
+        expect(find.byTooltip('Pause'), findsOne);
+      });
+
+      testWidgets('au départ, « Écouter » lit toujours'
+          '${confort ? ', en grand confort' : ''}', (t) async {
+        await lancer(
+          t,
+          client: site,
+          taille: const Size(320, 568),
+          telephone: faux(maintenant: noel),
+          reglages: {'accueil_fait': true, 'grand_confort': confort},
+        );
+        if (confort) await toucher(t, 'Lire');
+        final titre = find.textContaining('Une faille d’iOS').first;
+        await t.ensureVisible(titre);
+        await t.pumpAndSettle();
+        await t.tap(titre);
+        await t.pumpAndSettle();
+        final bouton = find.text('ÉCOUTER L’ARTICLE');
+        await t.ensureVisible(bouton);
+        await t.pumpAndSettle();
+        await t.tap(bouton);
+        await t.pumpAndSettle();
+        expect(find.byTooltip('Pause'), findsWidgets);
+        expect(find.text('Voix du téléphone, en attendant Julie'), findsOne);
+      });
+
+      testWidgets('dans un article, le message reste une barre en bas'
+          '${confort ? ', en grand confort' : ''}', (t) async {
+        await lancer(
+          t,
+          client: site,
+          taille: const Size(320, 568),
+          telephone: faux(maintenant: noel),
+          reglages: {
+            'accueil_fait': true,
+            'grand_confort': confort,
+            'ecoute_secours': false,
+          },
+        );
+        if (confort) await toucher(t, 'Lire');
+        final titre = find.textContaining('Une faille d’iOS').first;
+        await t.ensureVisible(titre);
+        await t.pumpAndSettle();
+        await t.tap(titre);
+        await t.pumpAndSettle();
+        final bouton = find.text('ÉCOUTER L’ARTICLE');
+        await t.ensureVisible(bouton);
+        await t.pumpAndSettle();
+        await t.tap(bouton);
+        await t.pumpAndSettle();
+        expect(find.textContaining('Julie n’a pas encore lu'), findsOne);
+        expect(t.getSize(find.byType(BarreEcoute)).height, lessThan(160));
+      });
+    }
+  });
+
+  group('rien ne déborde', () {
+    for (final (nom, taille, echelle) in const [
+      ('petit téléphone', Size(320, 568), 1.0),
+      ('petit téléphone, grands caractères', Size(320, 568), 1.6),
+      ('iPhone, très grands caractères', Size(402, 874), 2.0),
+      ('tablette couchée', Size(1180, 820), 1.0),
+    ]) {
+      for (final confort in [false, true]) {
+        testWidgets('accueil, $nom${confort ? ', grand confort' : ''}', (
+          t,
+        ) async {
+          t.platformDispatcher.textScaleFactorTestValue = echelle;
+          addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+          await lancer(
+            t,
+            client: site,
+            taille: taille,
+            telephone: faux(maintenant: noel),
+            reglages: const {},
+          );
+          await toucher(
+            t,
+            confort ? 'Grand confort visuel' : 'Taille classique du journal',
+          );
+          while (find.text('Suite').evaluate().isNotEmpty) {
+            await toucher(t, 'Suite');
+          }
+          await toucher(t, 'Ouvrir le journal');
+        });
+        for (final soir in [false, true]) {
+          testWidgets(
+            '$nom${confort ? ', grand confort' : ''}${soir ? ', le soir' : ''}',
+            (t) async {
+              t.platformDispatcher.textScaleFactorTestValue = echelle;
+              addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+              await lancer(
+                t,
+                client: site,
+                taille: taille,
+                telephone: faux(
+                  maintenant: soir ? DateTime(2026, 12, 24, 21, 10) : noel,
+                  lexique: lexiqueDuJournal(),
+                ),
+                reglages: {
+                  'accueil_fait': true,
+                  'grand_confort': confort,
+                  if (soir) 'edition_nuit': 'auto',
+                  'appareils': ['iphone', 'windows'],
+                  'dossiers_suivis': ['20'],
+                  'proche_nom': 'Bénédicte',
+                  'proche_numero': '0470 12 34 56',
+                },
+              );
+              // Toute la une, et la journée d'avant.
+              await toucher(t, confort ? 'Lire' : 'À LA UNE');
+              if (confort) {
+                await t.scrollUntilVisible(
+                  find.text('Ouvrir le journal ›'),
+                  300,
+                  scrollable: find.byType(Scrollable).last,
+                );
+                await toucher(t, 'Ouvrir le journal ›');
+              }
+              for (var i = 0; i < 8; i++) {
+                await t.drag(
+                  find.byType(Scrollable).last,
+                  const Offset(0, -450),
+                  warnIfMissed: false,
+                );
+                await t.pumpAndSettle();
+              }
+              if (confort) {
+                await t.tap(find.byTooltip('Retour').last);
+                await t.pumpAndSettle();
+              }
+              final onglets = confort
+                  ? ['Lire', 'Secours', 'Écouter']
+                  : ['Dossiers', 'À faire', 'Secours', 'La pause'];
+              for (final o in onglets) {
+                await t.tap(find.text(o).last);
+                await t.pumpAndSettle();
+                for (var i = 0; i < 4; i++) {
+                  await t.drag(
+                    find.byType(Scrollable).last,
+                    const Offset(0, -450),
+                    warnIfMissed: false,
+                  );
+                  await t.pumpAndSettle();
+                }
+              }
+              await t.tap(find.byTooltip('Menu'));
+              await t.pumpAndSettle();
+              await toucher(t, 'RÉGLAGES');
+              await t.scrollUntilVisible(
+                find.text('Ce que le journal compte'),
+                200,
+                scrollable: find.byType(Scrollable).last,
+              );
+              await toucher(t, 'Ce que le journal compte');
+              await t.tap(find.byTooltip('Retour').last);
+              await t.pumpAndSettle();
+              for (var i = 0; i < 6; i++) {
+                await t.drag(
+                  find.byType(Scrollable).last,
+                  const Offset(0, -450),
+                  warnIfMissed: false,
+                );
+                await t.pumpAndSettle();
+              }
+            },
+          );
+        }
+      }
+    }
+  });
+}

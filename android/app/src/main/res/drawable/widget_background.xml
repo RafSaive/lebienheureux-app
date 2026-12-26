@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Fond papier du journal, coins arrondis comme les widgets système. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#FAF8F3" />
+    <solid android:color="@color/journal_papier" />
     <corners android:radius="16dp" />
 </shape>

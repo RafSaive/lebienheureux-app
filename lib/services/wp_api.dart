@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../ecoute/enregistrements.dart';
 import '../models/article.dart';
 import '../models/category.dart';
 import '../models/wp_page.dart';
@@ -39,12 +40,16 @@ class WpApi {
     int perPage = AppConfig.perPage,
     int? categoryId,
     String? search,
+    DateTime? jour,
+    List<int>? ids,
   }) async {
     final uri = _endpoint('posts', {
       // La route « author » est désactivée sur le site : on ne l'embarque pas.
       '_embed': 'wp:featuredmedia,wp:term',
       'page': '$page',
       'per_page': '$perPage',
+      ..._dates(jour, jour),
+      if (ids != null) ...{'include': ids.join(','), 'orderby': 'include'},
       if (categoryId != null) ...{
         'categories[terms]': '$categoryId',
         'categories[include_children]': '1',
@@ -65,6 +70,101 @@ class WpApi {
         int.tryParse(res.headers['x-wp-totalpages'] ?? '') ??
         (items.length < perPage ? page : page + 1);
     return ArticlePage(items, totalPages);
+  }
+
+  /// L'index des archives : titres, dates et étiquettes, sans le texte ni les
+  /// images. Cent articles pèsent ainsi moins qu'une photo.
+  Future<ArticlePage> fetchIndex({
+    int page = 1,
+    int perPage = 100,
+    int? tagId,
+    int? categoryId,
+    String? search,
+    DateTime? du,
+    DateTime? au,
+    Map<int, String> rubriques = const {},
+  }) async {
+    final res = await _get(
+      _endpoint('posts', {
+        '_fields':
+            'id,title,excerpt,date_gmt,modified_gmt,link,categories,tags,meta',
+        'page': '$page',
+        'per_page': '$perPage',
+        ..._dates(du, au),
+        'tags': ?tagId?.toString(),
+        'categories': ?categoryId?.toString(),
+        if (search != null && search.isNotEmpty) 'search': search,
+      }),
+    );
+    if (res.statusCode == 400 &&
+        res.body.contains('rest_post_invalid_page_number')) {
+      return ArticlePage(const [], page - 1);
+    }
+    _check(res);
+    final items = _decodeList(
+      res.body,
+      (json) => Article.fromWp(json, rubriques: rubriques),
+    );
+    return ArticlePage(
+      items,
+      int.tryParse(res.headers['x-wp-totalpages'] ?? '') ?? page,
+    );
+  }
+
+  /// Date de dernière modification d'une série d'articles : de quoi savoir
+  /// lesquels relire, sans rien télécharger d'autre.
+  Future<Map<int, DateTime>> fetchModified(List<int> ids) async {
+    if (ids.isEmpty) return const {};
+    final res = await _get(
+      _endpoint('posts', {
+        '_fields': 'id,modified_gmt',
+        'include': ids.join(','),
+        'per_page': '100',
+      }),
+    );
+    _check(res);
+    final entries = _decodeList(res.body, (json) {
+      final date = DateTime.tryParse('${json['modified_gmt']}Z');
+      return MapEntry(json['id'] as int, date);
+    });
+    return {for (final e in entries) e.key: ?e.value};
+  }
+
+  /// Les lectures déposées par la rédaction pour ces articles, la plus récente
+  /// d'abord.
+  Future<List<Enregistrement>> fetchEnregistrements(List<int> articles) async {
+    final res = await _get(
+      _endpoint('media', {
+        'parent': articles.join(','),
+        'media_type': 'audio',
+        'per_page': '100',
+        '_fields': 'id,post,source_url,description,media_details',
+      }),
+    );
+    _check(res);
+    return [for (final e in _decodeList(res.body, Enregistrement.fromWp)) ?e];
+  }
+
+  /// Un lien du journal (`https://lebienheureux.be/2026/12/slug/`) ouvre
+  /// l'article dans l'app.
+  Future<Article?> fetchBySlug(String slug) async {
+    final res = await _get(
+      _endpoint('posts', {'slug': slug, '_embed': 'wp:featuredmedia,wp:term'}),
+    );
+    _check(res);
+    return _decodeList(res.body, Article.fromWp).firstOrNull;
+  }
+
+  /// Bornes d'une recherche par jours, à l'heure du journal.
+  static Map<String, String> _dates(DateTime? du, DateTime? au) {
+    String jour(DateTime d) =>
+        '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+    return {
+      if (du != null)
+        'after': '${jour(DateTime(du.year, du.month, du.day - 1))}T23:59:59',
+      if (au != null)
+        'before': '${jour(DateTime(au.year, au.month, au.day + 1))}T00:00:00',
+    };
   }
 
   /// Un article précis (ouvert depuis le widget d'écran d'accueil).
@@ -90,7 +190,7 @@ class WpApi {
         'hide_empty': 'false',
         'orderby': 'count',
         'order': 'desc',
-        '_fields': 'id,name,slug,count,parent',
+        '_fields': 'id,name,slug,count,parent,description,meta',
       }),
     );
     _check(res);

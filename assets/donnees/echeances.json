@@ -1,0 +1,47 @@
+[
+  {
+    "id": "copilot-conversations-2026-12",
+    "quand": "2026-12-31",
+    "titre": "Copilot : se connecter pour garder ses anciennes conversations",
+    "geste": "Ouvrez la nouvelle appli Copilot, connectez-vous avec votre compte personnel, puis vérifiez que vos conversations apparaissent dans l’historique.",
+    "article": 4718,
+    "lien": "https://lebienheureux.be/2026/12/copilot-31-decembre-conserver-conversations/",
+    "appareils": ["windows", "microsoft365"]
+  },
+  {
+    "id": "gmail-releve-2027-01",
+    "quand": "2027-01",
+    "titre": "Gmail : activer le transfert depuis Skynet, Telenet ou VOO",
+    "geste": "Dans le webmail de l’ancienne adresse, activez le transfert vers Gmail, puis envoyez-vous un e-mail de test.",
+    "article": 4693,
+    "lien": "https://lebienheureux.be/2026/12/gmail-releve-pop-fin-janvier-2027-transfert/",
+    "appareils": ["gmail", "proximus", "telenet", "orange"]
+  },
+  {
+    "id": "windows-server-2016-2027-01",
+    "quand": "2027-01-12",
+    "titre": "Au bureau : décider quoi faire d’un serveur sous Windows Server 2016",
+    "geste": "Après le 12 janvier, plus aucune faille n’est corrigée sans payer. Demandez à la personne qui gère le serveur ce qui est prévu.",
+    "article": 4153,
+    "lien": "https://lebienheureux.be/2026/12/windows-server-2016-fin-support-que-faire/",
+    "appareils": ["windows"]
+  },
+  {
+    "id": "copilot-mots-de-passe-2027-01",
+    "quand": "2027-01-milieu",
+    "titre": "Copilot : dire non à la copie des mots de passe d’Edge",
+    "geste": "Copilot pour Windows invitera à copier vos mots de passe et votre historique. C’est facultatif, et vous pouvez refuser.",
+    "article": 4744,
+    "lien": "https://lebienheureux.be/2026/12/copilot-windows-mots-de-passe-edge-importer/",
+    "appareils": ["windows"]
+  },
+  {
+    "id": "smtp-auth-2027-01",
+    "quand": "2027-01-fin",
+    "titre": "Au bureau : vérifier le scanner qui envoie par e-mail",
+    "geste": "Microsoft 365 coupe l’envoi d’e-mails par simple mot de passe. Faites le test décrit dans l’article avant la coupure.",
+    "article": 4426,
+    "lien": "https://lebienheureux.be/2026/12/exchange-online-smtp-auth-basique-fin-janvier/",
+    "appareils": ["microsoft365"]
+  }
+]
