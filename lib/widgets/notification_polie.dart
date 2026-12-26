@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/petits_widgets.dart';
 import '../theme.dart';
 import 'ecran.dart';
+import 'mise_en_page.dart';
 
 /// « La notification polie » : ce qu'est un widget, lesquels existent, et
 /// comment en poser un.
@@ -28,18 +29,19 @@ class _NotificationPolieState extends State<NotificationPolie> {
   Widget build(BuildContext context) {
     final typo = context.typo;
     final ios = Theme.of(context).platform == TargetPlatform.iOS;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const TitrePage(
+    return EnDeux(
+      debut: const [
+        TitrePage(
           'La notification polie',
           note:
               'Elle ne sonne pas, ne vibre pas et n’interrompt personne. C’est '
               'un widget : le journal attend sur votre écran d’accueil, et '
               'vous le voyez quand vous regardez.',
         ),
-        const _Apercu(),
-        const SizedBox(height: 18),
+        _Apercu(),
+        SizedBox(height: 18),
+      ],
+      suite: [
         for (final w in PetitWidget.values)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),

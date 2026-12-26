@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../models/wp_page.dart';
 import '../services/wp_api.dart';
 import '../theme.dart';
+import '../widgets/ecran.dart';
 import '../widgets/article_html.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/mise_en_page.dart';
@@ -36,10 +37,7 @@ class _PageScreenState extends State<PageScreen> {
   Widget build(BuildContext context) {
     final side = math.max(20.0, margeLaterale(context));
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title.toUpperCase(), style: context.typo.etiquette),
-        shape: Border(bottom: BorderSide(color: context.encres.filet)),
-      ),
+      appBar: BarreDeTitre(titre: widget.title),
       body: Cadre(
         child: FutureBuilder<WpPage>(
           future: _page,
@@ -47,11 +45,15 @@ class _PageScreenState extends State<PageScreen> {
             if (snap.hasError) {
               return ListView(
                 children: [
-                  CapybaraMessage(
-                    title: 'Pas de réseau dans la pièce ?',
-                    text: '${snap.error}',
-                    action: 'Réessayer',
-                    onAction: () => setState(() => _page = _load()),
+                  EnDeux(
+                    debut: [
+                      CapybaraMessage(
+                        title: 'Pas de réseau dans la pièce ?',
+                        text: '${snap.error}',
+                        action: 'Réessayer',
+                        onAction: () => setState(() => _page = _load()),
+                      ),
+                    ],
                   ),
                 ],
               );
@@ -60,6 +62,29 @@ class _PageScreenState extends State<PageScreen> {
               return const Center(child: CircularProgressIndicator());
             }
             final page = snap.data!;
+            final titre = Text(page.title, style: context.typo.titreArticle);
+            // Le journal ouvert : le titre à gauche, le texte à droite.
+            if (deuxPages(context) case final pages?) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(16, 24, pages.blanc, 0),
+                    child: SizedBox(width: pages.gauche, child: titre),
+                  ),
+                  Expanded(
+                    child: CustomScrollView(
+                      slivers: [
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(0, 24, 16, 48),
+                          sliver: ArticleHtml(page.contentHtml, sliver: true),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            }
             return CustomScrollView(
               slivers: [
                 SliverPadding(
@@ -67,10 +92,7 @@ class _PageScreenState extends State<PageScreen> {
                   sliver: SliverToBoxAdapter(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(page.title, style: context.typo.titreArticle),
-                        const Filet(margin: 16),
-                      ],
+                      children: [titre, const Filet(margin: 16)],
                     ),
                   ),
                 ),

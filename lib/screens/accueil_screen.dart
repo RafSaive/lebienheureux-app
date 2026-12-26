@@ -63,8 +63,6 @@ class _AccueilScreenState extends State<AccueilScreen> {
       const NotificationPolie(),
     ];
     final etape = _etape.clamp(0, etapes.length - 1);
-    final derniere = etape == etapes.length - 1;
-    final marge = margeLaterale(context) + 4;
 
     return PopScope(
       canPop: etape == 0,
@@ -72,50 +70,64 @@ class _AccueilScreenState extends State<AccueilScreen> {
         if (!parti) _aller(etape - 1);
       },
       child: Scaffold(
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  controller: _defilement,
-                  key: ValueKey(etape),
-                  padding: EdgeInsets.fromLTRB(marge, 24, marge, 24),
-                  children: [etapes[etape]],
-                ),
-              ),
-              if (etape > 0)
-                Container(
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: context.encres.filet),
-                    ),
-                  ),
-                  padding: EdgeInsets.fromLTRB(marge, 12, marge, 12),
-                  // En très grands caractères, les boutons s'empilent.
-                  child: OverflowBar(
-                    alignment: MainAxisAlignment.spaceBetween,
-                    overflowAlignment: OverflowBarAlignment.center,
-                    overflowSpacing: 4,
-                    children: [
-                      TextButton(
-                        onPressed: () => _aller(etape - 1),
-                        child: const Text('Retour'),
-                      ),
-                      Text(
-                        '$etape sur ${etapes.length - 1}',
-                        style: context.typo.credit,
-                      ),
-                      FilledButton(
-                        onPressed: derniere ? _finir : () => _aller(etape + 1),
-                        child: Text(derniere ? 'Ouvrir le journal' : 'Suite'),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
+        body: Cadre(
+          child: SafeArea(
+            left: false,
+            right: false,
+            child: Builder(
+              builder: (context) =>
+                  _feuille(context, etapes[etape], etape, etapes.length - 1),
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _feuille(BuildContext context, Widget contenu, int etape, int fin) {
+    final pages = deuxPages(context);
+    final marge = pages == null ? margeLaterale(context) + 4 : 16.0;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            controller: _defilement,
+            key: ValueKey(etape),
+            padding: EdgeInsets.fromLTRB(marge, 24, marge, 24),
+            children: [contenu],
+          ),
+        ),
+        if (etape > 0)
+          Container(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: context.encres.filet)),
+            ),
+            // Le journal ouvert : les boutons sous la page de droite.
+            padding: EdgeInsets.fromLTRB(
+              pages == null ? marge : marge + pages.gauche + pages.blanc,
+              12,
+              marge,
+              12,
+            ),
+            // En très grands caractères, les boutons s'empilent.
+            child: OverflowBar(
+              alignment: MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.center,
+              overflowSpacing: 4,
+              children: [
+                TextButton(
+                  onPressed: () => _aller(etape - 1),
+                  child: const Text('Retour'),
+                ),
+                Text('$etape sur $fin', style: context.typo.credit),
+                FilledButton(
+                  onPressed: etape == fin ? _finir : () => _aller(etape + 1),
+                  child: Text(etape == fin ? 'Ouvrir le journal' : 'Suite'),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -131,9 +143,8 @@ class _Presentation extends StatelessWidget {
   Widget build(BuildContext context) {
     final reglages = context.watch<Reglages>();
     final typo = context.typo;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return EnDeux(
+      debut: [
         const SizedBox(height: 12),
         const Center(child: Manchette(size: 38)),
         const SizedBox(height: 14),
@@ -153,6 +164,8 @@ class _Presentation extends StatelessWidget {
         const SizedBox(height: 8),
         const ChoixCompteur(),
         const SizedBox(height: 18),
+      ],
+      suite: [
         Text('Comment voulez-vous le lire ?', style: typo.titreUne),
         const SizedBox(height: 14),
         _Choix(
@@ -237,9 +250,8 @@ class _Nuit extends StatelessWidget {
   const _Nuit();
 
   @override
-  Widget build(BuildContext context) => const Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
+  Widget build(BuildContext context) => const EnDeux(
+    debut: [
       TitrePage(
         'Un papier plus sombre le soir ?',
         note:
@@ -247,8 +259,8 @@ class _Nuit extends StatelessWidget {
             'si vous ne touchez à rien. « Toujours » vous la montre tout de '
             'suite.',
       ),
-      ChoixNuit(),
     ],
+    suite: [ChoixNuit()],
   );
 }
 
@@ -256,17 +268,16 @@ class _Appareils extends StatelessWidget {
   const _Appareils();
 
   @override
-  Widget build(BuildContext context) => const Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
+  Widget build(BuildContext context) => const EnDeux(
+    debut: [
       TitrePage(
         'Qu’avez-vous à la maison ?',
         note:
             'Le journal mettra de côté les failles, les mises à jour et les '
             'changements de prix qui vous touchent.',
       ),
-      MesAppareils(ouvert: true),
     ],
+    suite: [MesAppareils(ouvert: true)],
   );
 }
 
@@ -274,9 +285,8 @@ class _Avis extends StatelessWidget {
   const _Avis();
 
   @override
-  Widget build(BuildContext context) => const Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
+  Widget build(BuildContext context) => const EnDeux(
+    debut: [
       TitrePage(
         'Des notifications rares',
         note:
@@ -284,7 +294,7 @@ class _Avis extends StatelessWidget {
             'Si vous en voulez, choisissez lesquelles : votre téléphone vous '
             'demandera alors son autorisation.',
       ),
-      ChoixAvis(),
     ],
+    suite: [ChoixAvis()],
   );
 }

@@ -144,6 +144,11 @@ DeuxPages? deuxPages(BuildContext context) {
   return (gauche: gauche, blanc: pli.blanc, droite: droite);
 }
 
+/// La même question pour la barre du haut, qui prend tout l'écran : un titre
+/// centré tomberait sur le pli.
+bool deuxPagesDeLarge(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= 2 * (_pageMin + _marge) + _gouttiere;
+
 /// Marge des colonnes de l'app : 16 points sur un téléphone, une colonne de
 /// lecture centrée sur une tablette.
 double margeLaterale(BuildContext context) {
@@ -179,6 +184,26 @@ class EnRegard extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Des blocs l'un sous l'autre ; [suite] passe sur la page de droite quand le
+/// journal est ouvert.
+class EnDeux extends StatelessWidget {
+  const EnDeux({super.key, required this.debut, this.suite = const []});
+
+  final List<Widget> debut;
+  final List<Widget> suite;
+
+  @override
+  Widget build(BuildContext context) => deuxPages(context) == null
+      ? _page([...debut, ...suite])
+      : EnRegard(gauche: _page(debut), droite: _page(suite));
+
+  static Widget _page(List<Widget> enfants) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: enfants,
+  );
 }
 
 /// Une page qui défile. Quand le journal est ouvert, [suite] passe sur la page
@@ -240,13 +265,10 @@ class _DoublePageState extends State<DoublePage> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(marge, widget.haut, marge, widget.bas),
       children: ouvert
-          ? [EnRegard(gauche: _page(widget.debut), droite: _page(widget.suite))]
+          ? [EnDeux(debut: widget.debut, suite: widget.suite)]
           : [...widget.debut, ...widget.suite],
     );
   }
-
-  static Widget _page(List<Widget> enfants) =>
-      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: enfants);
 }
 
 /// Les commandes rangées sur le côté : [haut] sous l'heure et la caméra, [bas]

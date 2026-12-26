@@ -11,7 +11,7 @@ Gratuite, et elle le restera, comme le journal. Sans compte, sans pub. Les artic
 - **Tout le journal**, pour qui a tout son temps : la une, puis chaque journée passée, jusqu'au premier numéro, sans jamais tourner la page
 - L'édition du matin, de l'après-midi et du soir ; papier de jour, et une édition de nuit pour qui la choisit (éteinte au départ)
 - Le journal à emporter (lecture hors ligne) et les anciens numéros
-- **Sur un pliant**, iPhone Duo ou Galaxy Z Fold, le journal s'ouvre sur deux pages : la photo et le titre à gauche, le texte à droite, rien d'écrit sous le pli. Plier ou déplier garde la ligne qu'on lisait
+- **Sur un pliant**, iPhone Duo ou Galaxy Z Fold, le journal s'ouvre sur deux pages : la photo et le titre à gauche, le texte à droite, aucun paragraphe sous le pli. Plier ou déplier garde la ligne qu'on lisait
 
 **Lire et comprendre**
 - L'article s'ouvre tout de suite, on glisse vers le suivant, la taille du texte se règle

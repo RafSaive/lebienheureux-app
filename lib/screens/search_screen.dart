@@ -8,6 +8,7 @@ import '../services/local_store.dart';
 import '../services/wp_api.dart';
 import '../state/feed_controller.dart';
 import '../theme.dart';
+import '../widgets/ecran.dart';
 import '../widgets/feed_list.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/mise_en_page.dart';
@@ -62,10 +63,9 @@ class _SearchScreenState extends State<SearchScreen> {
     return ChangeNotifierProvider.value(
       value: _feed,
       child: Scaffold(
-        appBar: AppBar(
-          titleSpacing: 0,
-          shape: Border(bottom: BorderSide(color: context.encres.filet)),
-          title: TextField(
+        appBar: BarreDeTitre(
+          espace: 0,
+          contenu: TextField(
             controller: _champ,
             autofocus: widget.depart == null,
             textInputAction: TextInputAction.search,
@@ -91,11 +91,15 @@ class _SearchScreenState extends State<SearchScreen> {
               if (feed.query.isEmpty) {
                 return ListView(
                   children: const [
-                    CapybaraMessage(
-                      title: 'Que cherche-t-on ?',
-                      text:
-                          'Un sujet, une marque, un mot du titre… '
-                          'Le capybara fouille les archives.',
+                    EnDeux(
+                      debut: [
+                        CapybaraMessage(
+                          title: 'Que cherche-t-on ?',
+                          text:
+                              'Un sujet, une marque, un mot du titre… '
+                              'Le capybara fouille les archives.',
+                        ),
+                      ],
                     ),
                   ],
                 );

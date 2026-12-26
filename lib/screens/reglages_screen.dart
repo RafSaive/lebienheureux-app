@@ -23,14 +23,15 @@ class ReglagesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = context.watch<Reglages>();
-    void page(String titre, Widget contenu) => Navigator.of(context).push(
+    void page(String titre, List<Widget> enfants) => Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Ecran(titre: titre, enfants: [contenu]),
+        builder: (_) => Ecran(titre: titre, enfants: enfants),
       ),
     );
 
     return Ecran(
       titre: 'Réglages',
+      aGauche: 6,
       enfants: [
         LigneInterrupteur(
           titre: 'Grand confort visuel',
@@ -58,25 +59,27 @@ class ReglagesScreen extends StatelessWidget {
           texte: r.auMoinsUnAvis
               ? 'Une par jour au maximum, hors urgence'
               : 'Toutes éteintes',
-          onTap: () => page(
-            'Notifications',
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [TitrePage('Des notifications rares'), ChoixAvis()],
-            ),
-          ),
+          onTap: () => page('Notifications', const [
+            TitrePage('Des notifications rares'),
+            ChoixAvis(),
+          ]),
         ),
         LigneLien(
           titre: 'La notification polie',
           texte: 'Les widgets de l’écran d’accueil',
-          onTap: () => page('Widgets', const NotificationPolie()),
+          onTap: () => page('Widgets', const [NotificationPolie()]),
         ),
         LigneLien(
           titre: 'Mes appareils',
           texte: r.appareils.isEmpty
               ? 'Aucun pour l’instant'
+              : r.appareils.length == 1
+              ? '1 coché'
               : '${r.appareils.length} cochés',
-          onTap: () => page('Mes appareils', const MesAppareils(ouvert: true)),
+          onTap: () => page('Mes appareils', const [
+            TitrePage('Qu’avez-vous à la maison ?'),
+            MesAppareils(ouvert: true),
+          ]),
         ),
         LigneLien(
           titre: 'Le proche à appeler',
@@ -95,7 +98,7 @@ class ReglagesScreen extends StatelessWidget {
           texte: r.compter
               ? 'Des totaux, jamais qui lit'
               : 'Coupé sur ce téléphone',
-          onTap: () => page('Le compteur', const DetailCompteur()),
+          onTap: () => page('Le compteur', const [DetailCompteur()]),
         ),
         LigneLien(
           titre: 'Oublier mes lectures',

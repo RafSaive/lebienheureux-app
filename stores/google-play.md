@@ -36,7 +36,7 @@ AGIR
 • Le Labo : enlever les mouchards d’un lien, ou le lieu caché dans une photo avant de l’envoyer
 
 OPTIMISÉ AUSSI POUR LE GALAXY Z FOLD
-Ouvert, le journal s’étale sur deux pages : la photo et le titre à gauche, le texte à droite, rien d’écrit sous le pli. Pliez, dépliez, vous retrouvez votre ligne.
+Ouvert, le journal s’étale sur deux pages : la photo et le titre à gauche, le texte à droite, et aucun paragraphe sous le pli. Pliez, dépliez, vous retrouvez votre ligne.
 
 GRAND CONFORT
 De grands caractères, de gros boutons, l’écoute en premier et le numéro d’un proche à portée de pouce.

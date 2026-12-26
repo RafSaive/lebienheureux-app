@@ -135,9 +135,8 @@ class _ArticleReaderState extends State<ArticleReader> {
     return Scaffold(
       appBar: cote != null
           ? null
-          : AppBar(
-              title: const Manchette(size: 21, logo: false),
-              shape: Border(bottom: BorderSide(color: context.encres.filet)),
+          : BarreDeTitre(
+              contenu: const Manchette(size: 21, logo: false),
               actions: commandes,
             ),
       body: Cadre(

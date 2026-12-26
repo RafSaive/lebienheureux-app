@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../state/favorites_controller.dart';
-import '../theme.dart';
+import '../widgets/ecran.dart';
 import '../widgets/feed_list.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/mise_en_page.dart';
@@ -17,19 +17,21 @@ class FavoritesScreen extends StatelessWidget {
     final items = context.watch<FavoritesController>().items;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('MES FAVORIS', style: context.typo.etiquette),
-        shape: Border(bottom: BorderSide(color: context.encres.filet)),
-      ),
+      appBar: const BarreDeTitre(titre: 'Mes favoris'),
       body: Cadre(
         child: items.isEmpty
             ? ListView(
                 children: const [
-                  CapybaraMessage(
-                    title: 'Rien de côté pour l’instant',
-                    text:
-                        'Touchez le signet d’un article pour le garder pour la '
-                        'prochaine pause. Il restera lisible même sans réseau.',
+                  EnDeux(
+                    debut: [
+                      CapybaraMessage(
+                        title: 'Rien de côté pour l’instant',
+                        text:
+                            'Touchez le signet d’un article pour le garder '
+                            'pour la prochaine pause. Il restera lisible même '
+                            'sans réseau.',
+                      ),
+                    ],
                   ),
                 ],
               )

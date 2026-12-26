@@ -5,6 +5,7 @@ import '../services/local_store.dart';
 import '../services/wp_api.dart';
 import '../state/feed_controller.dart';
 import '../theme.dart';
+import '../widgets/ecran.dart';
 import '../widgets/feed_list.dart';
 import '../widgets/mise_en_page.dart';
 import '../widgets/tiles.dart';
@@ -77,10 +78,7 @@ class RubriqueScreen extends StatelessWidget {
         cacheKey: 'cat:$categoryId',
       )..start(),
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(title.toUpperCase(), style: context.typo.etiquette),
-          shape: Border(bottom: BorderSide(color: context.encres.filet)),
-        ),
+        appBar: BarreDeTitre(titre: title),
         body: Cadre(child: RubriqueView(title: title)),
       ),
     );
