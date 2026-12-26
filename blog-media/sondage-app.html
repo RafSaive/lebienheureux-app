@@ -21,7 +21,6 @@
 #sondage .barre{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 #sondage button{font:inherit;font-weight:600;min-height:48px;padding:10px 24px;border:1px solid var(--rouge,#A70003);border-radius:0;color:#fff;background:var(--rouge,#A70003);cursor:pointer}
 #sondage button.leger{color:inherit;background:transparent;border-color:var(--encre-pale,#6A7282);font-weight:400}
-#sondage button.lien{padding:10px 4px;color:inherit;background:transparent;border-color:transparent;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 #sondage button:disabled{opacity:.55;cursor:default}
 #sondage :is(textarea,button):focus-visible{outline:3px solid var(--encre,#000);outline-offset:2px}
 #sondage .etat{margin:.9em 0 0;font-weight:600}
@@ -30,11 +29,19 @@
 #sondage .extra{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 #sondage [hidden]{display:none}
 </style>
-<figure id="sondage"><p>Le sondage se remplit sur la page du journal : <a href="https://lebienheureux.be/2026/12/app-le-bien-heureux-sondage-janvier-2027/#sondage">donner mon avis</a>.</p></figure>
+<figure id="sondage" style="text-align:center"><p>Le sondage s'ouvre sur la page du journal.</p><a href="https://lebienheureux.be/?p=5195#sondage" style="display:inline-block;padding:14px 28px;background-color:#A70003;font-weight:600;text-decoration:none"><span style="color:#ffffff">Donner mon avis</span></a></figure>
 <script>
 (function () {
   var boite = document.getElementById('sondage');
   if (!boite || !window.fetch) { return; }
+  boite.removeAttribute('style');
+  // Les boutons « Donner mon avis » passent par ?p=5195 pour sortir de l'app ; ici, ils descendent au sondage.
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href$="?p=5195#sondage"]');
+    if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey) { return; }
+    ev.preventDefault();
+    boite.scrollIntoView({ block: 'start' });
+  });
   var FIN = Date.parse('2027-01-04T00:00:00+01:00');
   var MEMO = 'lbn-sondage-app';
   // Types : u = un seul choix, m = plusieurs choix, g = une ligne par sujet, t = texte libre.
@@ -54,7 +61,7 @@
       { cle: 'tient', type: 'm', titre: 'Dans un article, vous tenez à', choix: [['en-bref', 'L\'« En bref »'], ['sources', 'Les sources'], ['curieux', 'Les encadrés pour curieux'], ['tableaux', 'Les tableaux'], ['photos', 'Les photos'], ['mises-a-jour', 'Les mises à jour datées']] }
     ] },
     { nom: 'sondage-sujets', titre: 'Les sujets', mot: 'Vous tenez la conférence de rédaction. Le café est imaginaire.', questions: [
-      { cle: 'sujet', type: 'g', titre: 'On en fait plus, autant, ou moins ?', choix: [['plus', 'Plus'], ['autant', 'Autant'], ['moins', 'Moins']], rangs: [['apple', 'Apple'], ['android', 'Android, Samsung, Google'], ['telecoms', 'Télécoms belges'], ['arnaques', 'Arnaques et fuites de données'], ['failles', 'Failles de sécurité'], ['ia', 'Intelligence artificielle'], ['droits', 'Vos droits et les démarches'], ['maison', 'Maison connectée'], ['voitures', 'Voitures'], ['jeux', 'Jeux vidéo'], ['sciences', 'Espace et sciences'], ['insolite', 'L\'insolite']] },
+      { cle: 'sujet', type: 'g', titre: 'Doit-on en parler plus, autant, ou moins ?', choix: [['plus', 'Plus'], ['autant', 'Autant'], ['moins', 'Moins']], rangs: [['apple', 'Apple'], ['android', 'Android, Samsung, Google'], ['telecoms', 'Télécoms belges'], ['arnaques', 'Arnaques et fuites de données'], ['failles', 'Failles de sécurité'], ['ia', 'Intelligence artificielle'], ['droits', 'Vos droits et les démarches'], ['maison', 'Maison connectée'], ['voitures', 'Voitures'], ['jeux', 'Jeux vidéo'], ['sciences', 'Espace et sciences'], ['insolite', 'L\'insolite']] },
       { cle: 'rendez-vous', type: 'g', titre: 'Nos rendez-vous', choix: [['tiens', 'J\'y tiens'], ['survole', 'Je survole'], ['inconnu', 'Ça existe ?']], rangs: [['une', 'La une du matin'], ['bric-a-brac', 'Le bric-à-brac de 21 h'], ['dossiers', 'Les dossiers à épisodes'], ['bien-explique', '« Bien expliqué »'], ['courrier', 'Le courrier du capybara'], ['lettre', '« Le Réveil », la lettre du matin']] }
     ] },
     { nom: 'sondage-cocasse', titre: 'La cocasse', mot: 'C\'est l\'histoire vraie et vérifiée que personne n\'avait demandée, glissée entre deux sujets sérieux. Exemple : ', lien: ['une calculatrice qui boude', 'https://lebienheureux.be/2026/12/ia-boudeuse-calculatrice-casio-ustm-1/'], questions: [
@@ -154,9 +161,8 @@
   var barre = el('div', { 'class': 'barre' });
   var avant = el('button', { type: 'button', 'class': 'leger' }, 'Retour');
   var suite = el('button', { type: 'button' }, 'Suite');
-  var assez = el('button', { type: 'button', 'class': 'lien' }, 'Envoyer et en rester là');
   var etat = el('p', { 'class': 'etat', role: 'status' });
-  [avant, suite, assez].forEach(function (b) { barre.appendChild(b); });
+  [avant, suite].forEach(function (b) { barre.appendChild(b); });
   form.appendChild(barre); form.appendChild(etat);
 
   function montrer(n, bouger) {
@@ -165,7 +171,6 @@
     compte.textContent = 'Thème ' + (n + 1) + ' sur ' + THEMES.length;
     jauge.value = n + 1;
     avant.hidden = n === 0;
-    assez.hidden = n === THEMES.length - 1;
     suite.textContent = n === THEMES.length - 1 ? 'Envoyer' : 'Suite';
     etat.textContent = '';
     if (bouger) { boite.scrollIntoView({ block: 'start' }); THEMES[n].tete.focus({ preventScroll: true }); }
@@ -200,18 +205,17 @@
     THEMES.forEach(function (t) { var r = lire(t); if (r) { bulletins.push([t, r]); } });
     if (!bulletins.length) { etat.textContent = 'Cochez au moins une réponse. Le vote blanc a son charme, mais il remplit mal un tableau.'; return; }
     if (dejaVote() || site.value) { merci(); return; }
-    [avant, suite, assez].forEach(function (b) { b.disabled = true; });
+    [avant, suite].forEach(function (b) { b.disabled = true; });
     etat.textContent = 'Envoi…';
     var file = new Promise(function (ok) { setTimeout(ok, Math.max(0, 4000 - (Date.now() - debut))); });
     bulletins.forEach(function (b) { file = file.then(function () { return partis[b[0].nom] ? null : poster(b[0], b[1]); }); });
     file.then(merci).catch(function () {
-      [avant, suite, assez].forEach(function (b) { b.disabled = false; });
+      [avant, suite].forEach(function (b) { b.disabled = false; });
       etat.textContent = 'L\'envoi n\'a pas abouti, sans doute à cause d\'un bloqueur ou du réseau. Réessayez, ou écrivez-nous à capibara@lebienheureux.be.';
     });
   }
   avant.addEventListener('click', function () { montrer(etape - 1, true); });
   suite.addEventListener('click', function () { if (etape === THEMES.length - 1) { envoyer(); } else { montrer(etape + 1, true); } });
-  assez.addEventListener('click', envoyer);
   form.addEventListener('submit', function (ev) { ev.preventDefault(); });
   montrer(0, false);
   while (boite.firstChild) { boite.removeChild(boite.firstChild); }
