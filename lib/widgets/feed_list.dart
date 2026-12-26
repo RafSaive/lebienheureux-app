@@ -10,6 +10,7 @@ import '../util/garde_place.dart';
 import 'journal_bits.dart';
 import 'mise_en_page.dart';
 import 'skeleton.dart';
+import 'tiles.dart';
 
 /// Une ligne de la liste, et les articles qu'elle montre : c'est à eux qu'on se
 /// raccroche quand la mise en page change.
@@ -118,7 +119,28 @@ class _FeedListState extends State<FeedList> {
       final rang = _lignes.indexWhere((l) => l.articles.any((a) => a.id == id));
       return rang < 0 ? null : rang;
     },
+    hauteurDe: _hauteurDe,
   );
+
+  double? _hauteurDe(Object id) {
+    RenderObject? tuile;
+    void chercher(Element e) {
+      if (tuile != null) return;
+      if (e.widget case TuileArticle(:final article) when article.id == id) {
+        tuile = e.renderObject;
+      } else {
+        e.visitChildren(chercher);
+      }
+    }
+
+    if (!mounted) return null;
+    context.visitChildElements(chercher);
+    return switch (tuile) {
+      final RenderBox b when b.attached && b.hasSize =>
+        b.localToGlobal(Offset.zero, ancestor: context.findRenderObject()).dy,
+      _ => null,
+    };
+  }
 
   @override
   void initState() {
