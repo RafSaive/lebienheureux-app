@@ -18,6 +18,7 @@ import '../state/reglages.dart';
 import '../theme.dart';
 import '../util/attentions.dart';
 import '../util/dates.dart';
+import '../widgets/bandeau_edition.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/mise_en_page.dart';
@@ -75,6 +76,7 @@ class PauseView extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             ChoixDuree(onTout: () => onTout('haut')),
+            const BandeauEdition(),
             ArticlesDeLaPause(
               pause: pause,
               articles: ouvert ? pause.articles.take(1) : pause.articles,

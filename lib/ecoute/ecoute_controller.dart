@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/article.dart';
 import '../state/reglages.dart';
+import 'edition_lue.dart';
 import 'enregistrements.dart';
 import 'lecteur.dart';
 import 'moteur_vocal.dart';
@@ -19,6 +20,7 @@ abstract class VitrineEcoute {
     required bool prepare,
     required int rang,
     required int total,
+    DateTime? edition,
   });
 }
 
@@ -93,6 +95,10 @@ class EcouteController extends ChangeNotifier {
   int _generation = 0;
   List<_Morceau> _morceaux = const [];
   Map<int, Enregistrement> _voix = const {};
+
+  /// L'édition dont Estelle dit l'ouverture, les transitions et la fin.
+  EditionLue? _edition;
+  String? _derniereFinie;
   int _fabriques = 0;
   int _enCours = 0;
 
@@ -128,6 +134,12 @@ class EcouteController extends ChangeNotifier {
   DateTime? get arretPrevu => _arretPrevu;
   bool get arretFinArticle => _finArticle;
 
+  /// L'édition en cours (`EditionLue.cle`), s'il s'agit bien d'elle.
+  String? get edition => active ? _edition?.cle : null;
+
+  /// La dernière édition écoutée jusqu'à son dernier mot.
+  String? get derniereFinie => _derniereFinie;
+
   bool lit(int articleId) => active && article?.id == articleId;
 
   /// La voix du journal lit l'article en cours ; sinon, c'est le téléphone.
@@ -139,6 +151,15 @@ class EcouteController extends ChangeNotifier {
     return enLecture ? pause() : reprendre();
   }
 
+  /// Lit l'édition préparée par la rédaction : ses transitions entre les
+  /// lectures des articles. Il faut Estelle d'un bout à l'autre, [articles] ne
+  /// contient donc que des articles enregistrés.
+  Future<void> ecouterEdition(
+    EditionLue edition,
+    List<Article> articles, {
+    int depuis = 0,
+  }) => _lancer(articles, depuis: depuis, edition: edition);
+
   /// Lit [articles] à partir de [depuis]. Avec [choisi], c'est cet article-là
   /// qu'on veut entendre, pas le suivant s'il manque.
   Future<void> ecouter(
@@ -146,9 +167,21 @@ class EcouteController extends ChangeNotifier {
     int depuis = 0,
     bool choisi = false,
     bool telephone = false,
+  }) => _lancer(articles, depuis: depuis, choisi: choisi, telephone: telephone);
+
+  Future<void> _lancer(
+    List<Article> articles, {
+    int depuis = 0,
+    bool choisi = false,
+    bool telephone = false,
+    EditionLue? edition,
   }) async {
     if (articles.isEmpty) return;
+    // Une écoute en remplace une autre : ce qu'on entendait s'arrête ici.
+    if (active) _finir(terminee: false);
     final generation = ++_generation;
+    _edition = edition;
+    _derniereFinie = null;
     _file = List.of(articles);
     _rang = depuis;
     _erreur = null;
@@ -196,7 +229,11 @@ class EcouteController extends ChangeNotifier {
     if (generation != _generation) return;
     await _lecteur.preparer();
     await _lecteur.vitesse(_reglages.vitesse);
-    await _depuisArticle(depuis, generation, avecAccueil: _file.length > 1);
+    await _depuisArticle(
+      depuis,
+      generation,
+      avecAccueil: _file.length > 1 && (edition == null || depuis == 0),
+    );
   }
 
   /// La voix du téléphone prend la place d'Estelle ; [toujours] pour ne plus
@@ -225,19 +262,28 @@ class EcouteController extends ChangeNotifier {
     final maintenant = _maintenant();
     // Entre deux enregistrements, les phrases de liaison ont la même voix.
     final liaisons = _toutEnregistre;
+    final edition = liaisons ? _edition : null;
     _morceaux = [
       if (avecAccueil)
         liaisons
-            ? _Morceau.joue(depuis, TexteADire.liaisonAccueil(maintenant))
+            ? _Morceau.joue(
+                depuis,
+                edition?.accueil ?? TexteADire.liaisonAccueil(maintenant),
+              )
             : _Morceau(depuis, TexteADire.accueil(_file.length, maintenant)),
-      for (var i = depuis; i < _file.length; i++)
+      for (var i = depuis; i < _file.length; i++) ...[
+        if (edition?.transition(_file[i].id) case final t?) _Morceau.joue(i, t),
         if (_voix[_file[i].id] case final e?)
           _Morceau.joue(i, e.url)
         else
           for (final t in _texte.morceaux(_file[i])) _Morceau(i, t),
+      ],
       if (_file.length > 1)
         liaisons
-            ? _Morceau.joue(_file.length - 1, TexteADire.liaisonFin)
+            ? _Morceau.joue(
+                _file.length - 1,
+                edition?.fin ?? TexteADire.liaisonFin,
+              )
             : _Morceau(_file.length - 1, TexteADire.fin),
     ];
     _fabriques = 0;
@@ -321,6 +367,7 @@ class EcouteController extends ChangeNotifier {
     if (!active) return;
     if (_fabriques >= _morceaux.length) {
       _finir(terminee: true);
+      _derniereFinie = _edition?.cle;
       arreter();
     } else {
       // La voix va plus vite que le téléphone : on reprend dès que possible.
@@ -470,6 +517,7 @@ class EcouteController extends ChangeNotifier {
     prepare: prepare,
     rang: _rang,
     total: _file.length,
+    edition: _edition?.jour,
   );
 
   /// Les fichiers audio ne servent qu'une fois.

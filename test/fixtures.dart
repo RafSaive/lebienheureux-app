@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lebienheureux/app.dart';
 import 'package:lebienheureux/avis/avertisseur.dart';
+import 'package:lebienheureux/ecoute/ecran_verrouille.dart';
 import 'package:lebienheureux/ecoute/lecteur.dart';
 import 'package:lebienheureux/ecoute/moteur_vocal.dart';
 import 'package:lebienheureux/models/article.dart';
@@ -215,6 +216,7 @@ Telephone faux({
   MoteurFactice? moteur,
   Lexique? lexique,
   http.Client? compteur,
+  EcranVerrouille? ecranVerrouille,
 }) => Telephone(
   dossierSon: () async => Directory.systemTemp,
   avertisseur: avertisseur,
@@ -222,6 +224,7 @@ Telephone faux({
   moteur: (_) => moteur ?? MoteurFactice(),
   lexique: lexique,
   compteur: compteur,
+  ecranVerrouille: ecranVerrouille,
   maintenant: horloge ?? () => maintenant ?? DateTime(2026, 10, 20, 12, 30),
 );
 

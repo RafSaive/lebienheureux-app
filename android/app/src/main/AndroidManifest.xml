@@ -77,6 +77,13 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Android Auto : l'édition à écouter, à l'écran de la voiture. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/voiture" />
+        <meta-data
+            android:name="androidx.car.app.TintableAttributionIcon"
+            android:resource="@drawable/ic_notification" />
         <!-- Widget d'écran d'accueil « La une ». -->
         <receiver
             android:name=".UneWidgetProvider"

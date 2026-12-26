@@ -18,6 +18,7 @@ import 'services/local_store.dart';
 import 'services/wp_api.dart';
 import 'state/a_faire_controller.dart';
 import 'state/dossiers_controller.dart';
+import 'state/edition_controller.dart';
 import 'state/favorites_controller.dart';
 import 'state/feed_controller.dart';
 import 'state/horloge.dart';
@@ -103,7 +104,10 @@ class LebienheureuxApp extends StatelessWidget {
           ),
         ),
         ChangeNotifierProvider(create: (c) => Emporteur(c.read(), c.read())),
+        Provider(create: (_) => Enregistrements(api)),
+        // Dans la voiture, l'écoute se commande sans que l'app soit ouverte.
         ChangeNotifierProvider(
+          lazy: false,
           create: (c) {
             final ecoute = EcouteController(
               moteur: t.moteur(c.read()),
@@ -111,7 +115,7 @@ class LebienheureuxApp extends StatelessWidget {
               reglages: c.read(),
               dossier: t.dossierSon,
               vitrine: t.ecranVerrouille,
-              enregistrements: Enregistrements(api),
+              enregistrements: c.read(),
               texte: TexteADire(prononciation: t.prononciation),
               maintenant: t.maintenant,
               surEcoute: (article, voixDuJournal) => c.read<Compteur>().ecoute(
@@ -128,6 +132,24 @@ class LebienheureuxApp extends StatelessWidget {
             );
             t.ecranVerrouille?.controleur = ecoute;
             return ecoute;
+          },
+        ),
+        ChangeNotifierProvider(
+          lazy: false,
+          create: (c) {
+            final edition = EditionController(
+              api: api,
+              feed: c.read(),
+              ecoute: c.read(),
+              enregistrements: c.read(),
+              store: c.read(),
+              horloge: c.read(),
+            );
+            final feed = c.read<FeedController>();
+            t.ecranVerrouille
+              ?..edition = edition
+              ..recents = () => feed.articles;
+            return edition;
           },
         ),
       ],

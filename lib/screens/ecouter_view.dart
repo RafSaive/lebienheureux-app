@@ -9,6 +9,7 @@ import '../state/pause_controller.dart';
 import '../state/reglages.dart';
 import '../theme.dart';
 import '../util/dates.dart';
+import '../widgets/bandeau_edition.dart';
 import '../widgets/barre_ecoute.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
@@ -43,6 +44,7 @@ class EcouterView extends StatelessWidget {
             _Rien(enCharge: context.watch<FeedController>().loading)
           else ...[
             Text('Écouter le journal', style: context.typo.titrePage),
+            const BandeauEdition(),
             const SizedBox(height: 14),
             const ChoixDuree(),
             const SizedBox(height: 14),
@@ -85,7 +87,8 @@ class _EnCours extends StatelessWidget {
       children: [
         if (plusieurs)
           Text(
-            'ARTICLE ${ecoute.rang + 1} SUR ${ecoute.file.length}',
+            '${ecoute.edition == null ? 'ARTICLE' : 'SUJET'} '
+            '${ecoute.rang + 1} SUR ${ecoute.file.length}',
             style: context.typo.signe,
           ),
         const SizedBox(height: 6),

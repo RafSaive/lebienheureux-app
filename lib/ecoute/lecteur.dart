@@ -1,13 +1,16 @@
 import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 
+import 'edition_lue.dart';
+
 /// Le lecteur audio, réduit à ce dont l'écoute a besoin (et remplaçable dans
 /// les tests).
 abstract class Lecteur {
   Future<void> preparer();
 
   /// Remplace la file par ce premier morceau : un fichier du téléphone, une
-  /// adresse https ou un son de l'app (`assets/…`).
+  /// adresse https, un extrait (`https://…#t=début,fin`) ou un son de l'app
+  /// (`assets/…`).
   Future<void> charger(String chemin);
 
   /// Ajoute un morceau à la suite, sans blanc entre les deux.
@@ -53,7 +56,18 @@ class LecteurJustAudio implements Lecteur {
   Future<void> ajouter(String chemin) =>
       _player.addAudioSource(_source(chemin));
 
-  static AudioSource _source(String chemin) => switch (chemin) {
+  static AudioSource _source(String chemin) {
+    if (EditionLue.lireExtrait(chemin) case final e?) {
+      return ClippingAudioSource(
+        child: AudioSource.uri(Uri.parse(e.url)),
+        start: e.debut,
+        end: e.fin,
+      );
+    }
+    return _entier(chemin);
+  }
+
+  static AudioSource _entier(String chemin) => switch (chemin) {
     _ when chemin.startsWith('https://') => AudioSource.uri(Uri.parse(chemin)),
     _ when chemin.startsWith('assets/') => AudioSource.asset(chemin),
     _ => AudioSource.file(chemin),

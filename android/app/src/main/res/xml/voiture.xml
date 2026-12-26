@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto : l'app lit du son, elle n'affiche rien d'autre. -->
+<automotiveApp>
+    <uses name="media" />
+</automotiveApp>

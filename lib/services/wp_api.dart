@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
+import '../ecoute/edition_lue.dart';
 import '../ecoute/enregistrements.dart';
 import '../models/article.dart';
 import '../models/category.dart';
@@ -143,6 +144,23 @@ class WpApi {
     );
     _check(res);
     return [for (final e in _decodeList(res.body, Enregistrement.fromWp)) ?e];
+  }
+
+  /// La dernière édition lue déposée par la rédaction.
+  Future<EditionLue?> fetchEditionLue() async {
+    final res = await _get(
+      _endpoint('media', {
+        'media_type': 'audio',
+        'search': 'Édition lue',
+        'orderby': 'date',
+        'order': 'desc',
+        'per_page': '5',
+        '_fields': 'id,source_url,description',
+      }),
+    );
+    _check(res);
+    return [for (final e in _decodeList(res.body, EditionLue.fromWp)) ?e]
+        .firstOrNull;
   }
 
   /// Un lien du journal (`https://lebienheureux.be/2026/12/slug/`) ouvre
