@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../models/article.dart';
+import '../screens/article_reader.dart';
 import '../screens/dossier_screen.dart';
 import '../screens/page_screen.dart';
 import '../state/dossiers_controller.dart';
@@ -23,6 +24,14 @@ Future<bool> ouvrirLien(BuildContext context, String url) async {
     return true;
   }
   final cible = CibleInterne.lire(uri);
+  // Un article qui renvoie à lui-même montre ce que l'app ne sait pas faire,
+  // comme un sondage : c'est la page du site qu'il faut ouvrir.
+  final ouvert = context.findAncestorWidgetOfExactType<ArticleView>()?.article;
+  if (cible?.article != null &&
+      cible?.article ==
+          CibleInterne.lire(Uri.parse(ouvert?.link ?? ''))?.article) {
+    return ouvrirDehors(uri);
+  }
   if (cible != null && await _ouvrirDansLApp(context, cible)) return true;
   return ouvrirDehors(uri);
 }
@@ -35,7 +44,9 @@ Future<bool> ouvrirDehors(Uri uri) {
   );
 }
 
-/// Ce que désigne une adresse de lebienheureux.be.
+/// Ce que désigne une adresse de lebienheureux.be. Les adresses en `?p=123` ne
+/// sont pas reconnues, exprès : la rédaction s'en sert pour envoyer le lecteur
+/// sur la page du site.
 class CibleInterne {
   const CibleInterne._({this.article, this.dossier, this.page});
 
