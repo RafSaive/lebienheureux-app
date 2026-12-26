@@ -127,9 +127,11 @@ class BarreEcoute extends StatelessWidget {
 
   static String _etat(EcouteController c) {
     if (c.prepare) return 'La voix se prépare…';
-    final place = c.file.length > 1
-        ? 'Article ${c.rang + 1} sur ${c.file.length}'
-        : 'À l’écoute';
+    final place = switch (c.file.length) {
+      1 => 'À l’écoute',
+      final n when c.edition != null => 'Sujet ${c.rang + 1} sur $n',
+      final n => 'Article ${c.rang + 1} sur $n',
+    };
     if (c.enLecture && c.absents > 0) {
       return '$place, ${c.absents} sans Estelle pour l’instant';
     }
@@ -229,7 +231,8 @@ class _FeuilleEcoute extends StatelessWidget {
           children: [
             Text(
               ecoute.file.length > 1
-                  ? 'ARTICLE ${ecoute.rang + 1} SUR ${ecoute.file.length}'
+                  ? '${ecoute.edition == null ? 'ARTICLE' : 'SUJET'} '
+                        '${ecoute.rang + 1} SUR ${ecoute.file.length}'
                   : 'À L’ÉCOUTE',
               style: typo.signe,
             ),

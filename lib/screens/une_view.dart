@@ -9,6 +9,7 @@ import '../state/horloge.dart';
 import '../state/journal_controller.dart';
 import '../theme.dart';
 import '../util/dates.dart';
+import '../widgets/bandeau_edition.dart';
 import '../widgets/feed_list.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/mise_en_page.dart';
@@ -44,7 +45,7 @@ class UneView extends StatelessWidget {
         final ouvert = deuxPages(context) != null;
         final items = feed.articles;
         final titres = items.take(_une).skip(1).toList();
-        final rows = <Ligne>[];
+        final rows = <Ligne>[Ligne((_) => const BandeauEdition())];
 
         Widget une() => Padding(
           padding: const EdgeInsets.only(top: 12),

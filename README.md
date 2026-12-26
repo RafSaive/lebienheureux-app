@@ -72,6 +72,20 @@ L'app lit un article avec la voix d'Estelle si un fichier audio lui est rattach�
 
 Si l'article a reçu un EDIT depuis, l'app laisse l'enregistrement de côté. Sans enregistrement à jour, la voix du téléphone prend le relais : « Écouter » lit toujours. Dans les réglages, le lecteur peut demander à être consulté d'abord.
 
+### L'édition lue
+
+Chaque jour, la rédaction peut déposer un second fichier audio : l'ouverture, une transition par sujet et la fin. Sa description donne l'ordre des articles et le début de chaque extrait :
+
+> Édition lue : 2026-12-26. accueil 0.50-42.84, 4982 43.84-54.62, 4985 55.62-61.17, fin 183.59-207.37.
+
+L'app intercale ces extraits entre les lectures d'articles déjà en ligne : rien n'est enregistré deux fois, et un article relu après un EDIT s'entend aussi dans l'édition. Le bandeau « Écouter l'édition » apparaît tout seul quand ce fichier existe ; celle de la veille reste proposée tant que la nouvelle n'est pas là. `tool/emission/` contient le conducteur, la musique (calculée, sans aucun son emprunté) et le montage.
+
+**Android Auto** : l'app y apparaît comme une app audio, avec l'édition en première ligne. Pour l'essayer dans une vraie voiture avant sa sortie sur Google Play, il faut autoriser les sources inconnues dans les options pour développeurs d'Android Auto.
+
+**Siri et Raccourcis** (`ios/Commun/EcouterEdition.swift`, iOS 17) : « Dis Siri, écoute Le Bien Heureux », ou l'action « Écouter l'édition » dans une automatisation « Quand CarPlay se connecte ». L'app n'a pas besoin d'être ouverte : iOS réveille son moteur, tenu par `AppDelegate`, et la fenêtre ouverte ensuite retrouve l'écoute en cours. Le widget « L'édition à écouter » a le même bouton, et CarPlay affiche les petits widgets depuis iOS 26.
+
+**CarPlay** : ce qui joue dans l'app s'affiche déjà sur l'écran « À l'écoute », avec les boutons du volant. L'écran de l'app elle-même est écrit (`ios/Runner/Voiture.swift`), mais iOS ne l'ouvre qu'avec le droit `com.apple.developer.carplay-audio`, qu'Apple accorde à un compte développeur payant. Il est dans `Runner/Voiture.entitlements`, pour le simulateur seulement. Le jour où Apple l'accorde, le recopier dans `Runner.entitlements` suffit.
+
 ## Le compteur
 
 L'app ajoute ses propres unités à l'Umami du site (`lib/services/compteur.dart`) : même site, hôte `app.lebienheureux.be`, étiquette `app-iphone` ou `app-android`. Sans filtre, Umami donne le total site + app ; avec l'étiquette, l'app seule.

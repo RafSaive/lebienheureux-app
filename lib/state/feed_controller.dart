@@ -31,7 +31,7 @@ class FeedController extends ChangeNotifier {
   bool _loadingMore = false;
   bool _suiteEnPanne = false;
   bool _offline = false;
-  bool _started = false;
+  Future<void>? _depart;
   String? _error;
 
   // Incrémenté à chaque nouvelle requête de tête : une réponse arrivée après
@@ -50,10 +50,10 @@ class FeedController extends ChangeNotifier {
   bool get hasMore => _page < _totalPages;
   bool get _cacheable => cacheKey != null && _query.isEmpty;
 
-  /// Affiche le cache puis rafraîchit. Sans effet si déjà lancé.
-  Future<void> start() {
-    if (_started) return Future.value();
-    _started = true;
+  /// Affiche le cache puis rafraîchit. Déjà lancé, rend le même départ.
+  Future<void> start() => _depart ??= _demarrer();
+
+  Future<void> _demarrer() {
     if (_cacheable) _articles = _store.loadList(cacheKey!);
     return refresh();
   }

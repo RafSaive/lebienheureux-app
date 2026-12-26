@@ -6,7 +6,9 @@ import 'package:home_widget/home_widget.dart';
 
 import '../models/echeance.dart';
 import '../state/dossiers_controller.dart';
+import '../state/edition_controller.dart';
 import '../state/horloge.dart';
+import '../util/dates.dart';
 import 'pause.dart';
 import 'une_widget.dart';
 
@@ -57,6 +59,7 @@ class PetitsWidgets {
 
   final _derniers = <PetitWidget, String>{};
   bool _groupePose = false;
+  String? _edition;
 
   static bool get _possible =>
       !kIsWeb &&
@@ -76,14 +79,46 @@ class PetitsWidgets {
     await _deposer(PetitWidget.dossier, contenuDossier(dossier));
   }
 
+  /// Le bouton « Écouter l'édition », sur iPhone et dans CarPlay.
+  Future<void> publierEdition(EditionController edition) async {
+    if (!_possible || defaultTargetPlatform != TargetPlatform.iOS) return;
+    final contenu = jsonEncode(contenuEdition(edition));
+    if (_edition == contenu) return;
+    try {
+      await _poserGroupe();
+      await HomeWidget.saveWidgetData<String>('edition', contenu);
+      await HomeWidget.updateWidget(iOSName: 'EditionWidget');
+      _edition = contenu;
+    } on PlatformException catch (e) {
+      debugPrint('Widget édition : $e');
+    } on MissingPluginException {
+      // Tests.
+    }
+  }
+
+  static Map<String, Object?> contenuEdition(EditionController c) =>
+      switch (c.edition) {
+        null => {'titre': ''},
+        final e => {
+          'titre': 'L’édition du ${jourMois(e.jour)}',
+          'detail': '${c.articles.length} sujets, ${c.minutes} min',
+          'jusqua':
+              e.jour.add(EditionController.peremption).millisecondsSinceEpoch /
+              1000,
+        },
+      };
+
+  Future<void> _poserGroupe() async {
+    if (_groupePose) return;
+    await HomeWidget.setAppGroupId(groupe);
+    _groupePose = true;
+  }
+
   Future<void> _deposer(PetitWidget w, Map<String, Object?> contenu) async {
     final texte = jsonEncode(contenu);
     if (_derniers[w] == texte) return;
     try {
-      if (!_groupePose) {
-        await HomeWidget.setAppGroupId(groupe);
-        _groupePose = true;
-      }
+      await _poserGroupe();
       await HomeWidget.saveWidgetData<String>(w.name, texte);
       await HomeWidget.updateWidget(
         iOSName: w.ios,

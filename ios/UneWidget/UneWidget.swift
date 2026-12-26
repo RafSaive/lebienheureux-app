@@ -341,5 +341,6 @@ struct UneWidgetBundle: WidgetBundle {
         PauseWidget()
         EcheanceWidget()
         DossierWidget()
+        EditionWidget()
     }
 }
