@@ -269,15 +269,20 @@ void main() {
       expect(c.enCours, isTrue);
     });
 
-    testWidgets('le widget annonce l’édition, puis se tait', (tester) async {
+    testWidgets('le widget annonce l’édition du jour', (tester) async {
       final c = await ouvrir(tester);
       expect(PetitsWidgets.contenuEdition(c), {
         'titre': 'L’édition du 20 octobre',
         'detail': '3 sujets, 9 min',
         'jusqua': DateTime(2026, 10, 21, 12).millisecondsSinceEpoch / 1000,
       });
-      final rien = await ouvrir(tester, edition: _edition(jour: '2026-10-18'));
-      expect(PetitsWidgets.contenuEdition(rien), {'titre': ''});
+    });
+
+    testWidgets('sans édition fraîche, le widget ne promet rien', (
+      tester,
+    ) async {
+      final c = await ouvrir(tester, edition: _edition(jour: '2026-10-18'));
+      expect(PetitsWidgets.contenuEdition(c), {'titre': ''});
     });
   });
 }

@@ -325,7 +325,7 @@ void main() {
         await reglages.setVoixSecours(true);
         await c.ecouter([article(1)]);
         lecteur.tomberEnPanne();
-        await pumpEventQueue();
+        await pumpEventQueue(times: 200);
         expect(c.enLecture, isTrue);
         expect(c.voixDuJournal, isFalse);
         expect(moteur.dits, isNotEmpty);
