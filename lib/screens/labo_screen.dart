@@ -55,6 +55,9 @@ class _LienScreenState extends State<LienScreen> {
   late final _champ = TextEditingController(text: widget.texte);
   late LienNettoye? _lien = nettoyerLien(_champ.text);
 
+  /// Le champ change de page quand on déplie : il garde son curseur.
+  final _saisie = GlobalKey();
+
   @override
   void dispose() {
     _champ.dispose();
@@ -81,6 +84,7 @@ class _LienScreenState extends State<LienScreen> {
             'à vous suivre. Tout se passe sur ce téléphone.',
       ),
       TextField(
+        key: _saisie,
         controller: _champ,
         minLines: 1,
         maxLines: 4,
@@ -308,6 +312,9 @@ class QrScreen extends StatefulWidget {
 
 class _QrScreenState extends State<QrScreen> {
   final _camera = MobileScannerController(formats: [BarcodeFormat.qrCode]);
+
+  /// Déplier ne doit pas éteindre la caméra.
+  final _viseur = GlobalKey();
   String? _texte;
   String? _message;
 
@@ -364,6 +371,7 @@ class _QrScreenState extends State<QrScreen> {
             child: AspectRatio(
               aspectRatio: 1,
               child: MobileScanner(
+                key: _viseur,
                 controller: _camera,
                 onDetect: _lu,
                 placeholderBuilder: (context) =>

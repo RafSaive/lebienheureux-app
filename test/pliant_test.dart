@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -5,6 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:lebienheureux/models/secours.dart';
+import 'package:lebienheureux/screens/accueil_screen.dart';
+import 'package:lebienheureux/screens/changements_screen.dart';
+import 'package:lebienheureux/screens/favorites_screen.dart';
+import 'package:lebienheureux/screens/labo_screen.dart';
+import 'package:lebienheureux/screens/numeros_screen.dart';
+import 'package:lebienheureux/screens/reglages_screen.dart';
+import 'package:lebienheureux/screens/search_screen.dart';
+import 'package:lebienheureux/screens/secours_view.dart';
 import 'package:lebienheureux/widgets/article_html.dart';
 import 'package:lebienheureux/widgets/barre_onglets.dart';
 import 'package:lebienheureux/widgets/image_fondue.dart';
@@ -216,6 +226,74 @@ void main() {
         for (var i = 0; i < 6; i++) {
           expect(ecritSur(t, pli, haut: haut), isEmpty);
           await t.drag(find.byType(ListView).last, const Offset(0, -500));
+          await t.pumpAndSettle();
+        }
+      });
+    }
+
+    for (final f in [Forme.duoOuvert, Forme.foldOuvert, Forme.foldCarre]) {
+      testWidgets('${f.nom} : les autres écrans évitent le pli aussi', (
+        t,
+      ) async {
+        await ouvrir(t, f);
+        final navigateur = t.state<NavigatorState>(
+          find.byType(Navigator).first,
+        );
+        final ecrans = <String, Widget>{
+          'réglages': const ReglagesScreen(),
+          'mises à jour': const ChangementsScreen(),
+          'liens': const LienScreen(texte: 'https://exemple.be/?utm_source=a'),
+          'photo': const PhotoScreen(),
+          'collection': const CollectionScreen(),
+          'recherche': const SearchScreen(),
+          'favoris': const FavoritesScreen(),
+          'fin du rouleau': const SearchScreen(depart: 'article'),
+          'bienvenue': AccueilScreen(onFini: navigateur.pop),
+          for (final fiche in fichesSecours)
+            fiche.question: FicheScreen(fiche: fiche),
+        };
+        for (final MapEntry(key: nom, value: ecran) in ecrans.entries) {
+          unawaited(
+            navigateur.push(MaterialPageRoute<void>(builder: (_) => ecran)),
+          );
+          await t.pumpAndSettle();
+          if (nom == 'fin du rouleau') {
+            final fin = find.textContaining('vous avez tout lu');
+            for (var i = 0; i < 40 && fin.evaluate().isEmpty; i++) {
+              await t.drag(find.byType(ListView).last, const Offset(0, -600));
+              await t.pumpAndSettle();
+            }
+            await t.drag(find.byType(ListView).last, const Offset(0, -600));
+            await t.pumpAndSettle();
+            expect(fin.hitTestable(), findsOne);
+          }
+          expect(ecritSur(t, f.taille.width / 2), isEmpty, reason: nom);
+          if (ecran is AccueilScreen) {
+            await toucher(t, 'Taille classique du journal');
+            for (var i = 1; i < 5; i++) {
+              expect(ecritSur(t, f.taille.width / 2), isEmpty, reason: '$i');
+              if (i < 4) await toucher(t, 'Suite');
+            }
+          }
+          navigateur.popUntil((r) => r.isFirst);
+          await t.pumpAndSettle();
+        }
+        // Les pages ouvertes depuis les réglages.
+        for (final ligne in [
+          'Notifications',
+          'La notification polie',
+          'Mes appareils',
+          'Ce que le journal compte',
+        ]) {
+          unawaited(
+            navigateur.push(
+              MaterialPageRoute<void>(builder: (_) => const ReglagesScreen()),
+            ),
+          );
+          await t.pumpAndSettle();
+          await toucher(t, ligne);
+          expect(ecritSur(t, f.taille.width / 2), isEmpty, reason: ligne);
+          navigateur.popUntil((r) => r.isFirst);
           await t.pumpAndSettle();
         }
       });

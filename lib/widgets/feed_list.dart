@@ -220,16 +220,24 @@ class _FeedListState extends State<FeedList> {
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            if (c.error != null)
-              CapybaraMessage(
-                title: 'Pas de réseau dans la pièce ?',
-                text:
-                    '${c.error}\nLe journal arrive dès que la connexion revient.',
-                action: 'Réessayer',
-                onAction: c.refresh,
-              )
-            else
-              CapybaraMessage(title: widget.emptyTitle, text: widget.emptyText),
+            EnDeux(
+              debut: [
+                if (c.error != null)
+                  CapybaraMessage(
+                    title: 'Pas de réseau dans la pièce ?',
+                    text:
+                        '${c.error}\nLe journal arrive dès que la connexion '
+                        'revient.',
+                    action: 'Réessayer',
+                    onAction: c.refresh,
+                  )
+                else
+                  CapybaraMessage(
+                    title: widget.emptyTitle,
+                    text: widget.emptyText,
+                  ),
+              ],
+            ),
           ],
         ),
       );
@@ -257,7 +265,7 @@ class _FeedListState extends State<FeedList> {
                   itemCount: rows.length + 1,
                   itemBuilder: (context, i) => i < rows.length
                       ? rows[i].construire(context)
-                      : _footer(c),
+                      : EnDeux(debut: [_footer(c)]),
                 ),
               ),
             ),

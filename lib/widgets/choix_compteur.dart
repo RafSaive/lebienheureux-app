@@ -5,6 +5,7 @@ import '../state/reglages.dart';
 import '../theme.dart';
 import 'ecran.dart';
 import 'journal_bits.dart';
+import 'mise_en_page.dart';
 
 /// L'interrupteur du compteur, le même à l'accueil et dans les réglages.
 class ChoixCompteur extends StatelessWidget {
@@ -75,9 +76,8 @@ class DetailCompteur extends StatelessWidget {
       ],
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return EnDeux(
+      debut: [
         const TitrePage(
           'Combien, jamais qui',
           note:
@@ -87,6 +87,8 @@ class DetailCompteur extends StatelessWidget {
         const ChoixCompteur(),
         const Etiquette(label: 'Ce qui est compté'),
         liste(_compte, Icons.add, context.encres.encre),
+      ],
+      suite: [
         const Etiquette(label: 'Ce qui ne l’est jamais'),
         liste(_jamais, Icons.close, context.encres.rouge),
         const Etiquette(label: 'Où vont ces totaux'),

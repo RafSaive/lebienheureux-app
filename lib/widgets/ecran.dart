@@ -12,6 +12,7 @@ class Ecran extends StatelessWidget {
     super.key,
     required this.titre,
     this.enfants,
+    this.aGauche = 1,
     this.corps,
     this.actions = const [],
   }) : assert((enfants == null) != (corps == null));
@@ -21,30 +22,76 @@ class Ecran extends StatelessWidget {
   /// Lignes d'une page simple.
   final List<Widget>? enfants;
 
+  /// Combien restent sur la page de gauche quand le journal est ouvert. Une
+  /// ligne seule prend toute la largeur et s'arrange elle-même du pli.
+  final int aGauche;
+
   /// Ou un contenu qui gère son propre défilement.
   final Widget? corps;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
-    final marge = margeLaterale(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(titre.toUpperCase(), style: context.typo.etiquette),
-        shape: Border(bottom: BorderSide(color: context.encres.filet)),
-        actions: actions,
-      ),
-      body: Cadre(
-        child:
-            corps ??
-            ListView(
-              padding: EdgeInsets.fromLTRB(marge, 20, marge, 40),
-              children: enfants!,
-            ),
-      ),
+      appBar: BarreDeTitre(titre: titre, actions: actions),
+      body: Cadre(child: corps ?? Builder(builder: _simple)),
       bottomNavigationBar: const BarreEcoute(seule: true),
     );
   }
+
+  Widget _simple(BuildContext context) {
+    final lignes = enfants!;
+    if (lignes.length > 1) {
+      return DoublePage(
+        nom: titre,
+        haut: 20,
+        bas: 40,
+        debut: lignes.take(aGauche).toList(),
+        suite: lignes.skip(aGauche).toList(),
+      );
+    }
+    final marge = margeDePage(context);
+    return ListView(
+      padding: EdgeInsets.fromLTRB(marge, 20, marge, 40),
+      children: lignes,
+    );
+  }
+}
+
+/// La barre d'un écran. Son filet s'arrête avant l'heure de l'iPhone Duo, et le
+/// titre se range à gauche quand le milieu de l'écran est un pli.
+class BarreDeTitre extends StatelessWidget implements PreferredSizeWidget {
+  const BarreDeTitre({
+    super.key,
+    this.titre = '',
+    this.contenu,
+    this.espace,
+    this.actions = const [],
+  });
+
+  final String titre;
+
+  /// À la place du titre : la manchette, le champ de recherche.
+  final Widget? contenu;
+
+  /// Le blanc avant ce contenu.
+  final double? espace;
+  final List<Widget> actions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 1);
+
+  @override
+  Widget build(BuildContext context) => AppBar(
+    title: contenu ?? Text(titre.toUpperCase(), style: context.typo.etiquette),
+    titleSpacing: espace,
+    centerTitle: !deuxPagesDeLarge(context),
+    actions: actions,
+    bottom: PreferredSize(
+      preferredSize: const Size.fromHeight(1),
+      child: Divider(height: 1, color: context.encres.filet),
+    ),
+  );
 }
 
 /// Le grand titre d'un onglet, avec une phrase d'explication dessous.

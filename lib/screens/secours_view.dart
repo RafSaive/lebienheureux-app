@@ -209,6 +209,7 @@ class FicheScreen extends StatelessWidget {
     final typo = context.typo;
     return Ecran(
       titre: 'Secours',
+      aGauche: 4,
       enfants: [
         Text(fiche.question, style: typo.titrePage),
         const SizedBox(height: 10),
@@ -403,16 +404,16 @@ class _FormulaireProcheState extends State<FormulaireProche> {
       labelStyle: context.typo.note,
       border: const OutlineInputBorder(),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const TitrePage(
+    return EnDeux(
+      debut: const [
+        TitrePage(
           'Le proche à appeler',
           note:
               'Quelqu’un à qui parler avant de payer, ou quand on panique. Le '
               'numéro reste sur ce téléphone.',
         ),
+      ],
+      suite: [
         TextField(
           controller: _nom,
           textCapitalization: TextCapitalization.words,
