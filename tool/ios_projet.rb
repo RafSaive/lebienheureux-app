@@ -28,14 +28,19 @@ widget = cible.call('UneWidget')
 essais = cible.call('RunnerTests')
 
 # L'app
-%w[VoixTelephone.swift Courrier.swift PrivacyInfo.xcprivacy].each { |f| ajouter.call(runner, reference.call('Runner', f)) }
+%w[VoixTelephone.swift Courrier.swift Voiture.swift PrivacyInfo.xcprivacy].each { |f| ajouter.call(runner, reference.call('Runner', f)) }
 reference.call('Runner', 'Runner.entitlements')
+reference.call('Runner', 'Voiture.entitlements')
 
 # Les widgets
-%w[Manchette.swift PetitsWidgets.swift PrivacyInfo.xcprivacy].each { |f| ajouter.call(widget, reference.call('UneWidget', f)) }
+%w[Manchette.swift PetitsWidgets.swift EditionWidget.swift PrivacyInfo.xcprivacy].each { |f| ajouter.call(widget, reference.call('UneWidget', f)) }
 reference.call('UneWidget', 'UneWidget.entitlements')
 palette = reference.call('Commun', 'Journal.swift')
 ajouter.call(widget, palette)
+
+# L'édition à écouter : Siri, raccourcis et bouton du widget
+intention = reference.call('Commun', 'EcouterEdition.swift')
+[runner, widget].each { |t| ajouter.call(t, intention) }
 
 # Le menu Partager
 partage = cible.call('PartagerLabo')
@@ -83,6 +88,16 @@ cas = groupe.call('RunnerTests').files.find { |f| f.path == '../../test/nettoyeu
 { runner => 'Runner/Runner.entitlements', widget => 'UneWidget/UneWidget.entitlements' }.each do |t, droits|
   t.build_configurations.each { |c| c.build_settings['CODE_SIGN_ENTITLEMENTS'] = droits }
 end
+
+# CarPlay s'essaie dans le simulateur sans l'accord d'Apple ; un vrai téléphone
+# le refuserait tant que le compte n'y a pas droit.
+runner.build_configurations.each do |c|
+  c.build_settings['CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]'] = 'Runner/Voiture.entitlements'
+end
+
+# Siri compare ce qu'on lui dit aux phrases de la langue du projet.
+project.root_object.development_region = 'fr'
+project.root_object.known_regions = %w[fr en Base]
 
 project.save
 puts project.targets.map { |t| "#{t.name} : #{t.source_build_phase.files.map(&:display_name).join(', ')}" }

@@ -9,6 +9,7 @@ import 'config.dart';
 import 'ecoute/ecoute_controller.dart';
 import 'ecoute/enregistrements.dart';
 import 'ecoute/texte_a_dire.dart';
+import 'ecoute/voiture.dart';
 import 'screens/accueil_screen.dart';
 import 'screens/home_shell.dart';
 import 'services/compteur.dart';
@@ -146,9 +147,17 @@ class LebienheureuxApp extends StatelessWidget {
               horloge: c.read(),
             );
             final feed = c.read<FeedController>();
-            t.ecranVerrouille
-              ?..edition = edition
-              ..recents = () => feed.articles;
+            if (t.ecranVerrouille case final ecran?) {
+              ecran
+                ..edition = edition
+                ..recents = () async {
+                  // L'app fermée, la voiture arrive avant les articles.
+                  final depart = feed.start();
+                  if (feed.articles.isEmpty) await depart;
+                  return feed.articles;
+                };
+              Voiture.brancher(ecran);
+            }
             return edition;
           },
         ),

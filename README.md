@@ -82,7 +82,9 @@ L'app intercale ces extraits entre les lectures d'articles déjà en ligne : rie
 
 **Android Auto** : l'app y apparaît comme une app audio, avec l'édition en première ligne. Pour l'essayer dans une vraie voiture avant sa sortie sur Google Play, il faut autoriser les sources inconnues dans les options pour développeurs d'Android Auto.
 
-**CarPlay** : ce qui joue dans l'app s'affiche déjà sur l'écran « À l'écoute », avec les boutons du volant. L'icône de l'app sur l'écran d'accueil de la voiture demande une autorisation d'Apple, liée à un compte développeur.
+**Siri et Raccourcis** (`ios/Commun/EcouterEdition.swift`, iOS 17) : « Dis Siri, écoute Le Bien Heureux », ou l'action « Écouter l'édition » dans une automatisation « Quand CarPlay se connecte ». L'app n'a pas besoin d'être ouverte : iOS réveille son moteur, tenu par `AppDelegate`, et la fenêtre ouverte ensuite retrouve l'écoute en cours. Le widget « L'édition à écouter » a le même bouton, et CarPlay affiche les petits widgets depuis iOS 26.
+
+**CarPlay** : ce qui joue dans l'app s'affiche déjà sur l'écran « À l'écoute », avec les boutons du volant. L'écran de l'app elle-même est écrit (`ios/Runner/Voiture.swift`), mais iOS ne l'ouvre qu'avec le droit `com.apple.developer.carplay-audio`, qu'Apple accorde à un compte développeur payant. Il est dans `Runner/Voiture.entitlements`, pour le simulateur seulement. Le jour où Apple l'accorde, le recopier dans `Runner.entitlements` suffit.
 
 ## Le compteur
 

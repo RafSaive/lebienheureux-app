@@ -41,8 +41,18 @@
 						<string>flutter</string>
 						<key>UISceneDelegateClassName</key>
 						<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
-						<key>UISceneStoryboardFile</key>
-						<string>Main</string>
+					</dict>
+				</array>
+				<!-- L'écran de l'app dans la voiture (Voiture.swift). -->
+				<key>CPTemplateApplicationSceneSessionRoleApplication</key>
+				<array>
+					<dict>
+						<key>UISceneClassName</key>
+						<string>CPTemplateApplicationScene</string>
+						<key>UISceneConfigurationName</key>
+						<string>voiture</string>
+						<key>UISceneDelegateClassName</key>
+						<string>$(PRODUCT_MODULE_NAME).VoitureSceneDelegate</string>
 					</dict>
 				</array>
 			</dict>
@@ -51,8 +61,6 @@
 		<true/>
 		<key>UILaunchStoryboardName</key>
 		<string>LaunchScreen</string>
-		<key>UIMainStoryboardFile</key>
-		<string>Main</string>
 		<key>UISupportedInterfaceOrientations</key>
 		<array>
 			<string>UIInterfaceOrientationPortrait</string>
@@ -77,6 +85,18 @@
 				<array>
 					<string>lebienheureux</string>
 				</array>
+			</dict>
+		</array>
+		<!-- Comment on l'appelle à voix haute. -->
+		<key>INAlternativeAppNames</key>
+		<array>
+			<dict>
+				<key>INAlternativeAppName</key>
+				<string>Bien Heureux</string>
+			</dict>
+			<dict>
+				<key>INAlternativeAppName</key>
+				<string>l’édition du Bien Heureux</string>
 			</dict>
 		</array>
 		<!-- Les écrans du système (photos, e-mail, partage) parlent français. -->

@@ -13,6 +13,7 @@ import '../services/une_widget.dart';
 import '../services/wp_api.dart';
 import '../state/a_faire_controller.dart';
 import '../state/dossiers_controller.dart';
+import '../state/edition_controller.dart';
 import '../state/feed_controller.dart';
 import '../state/horloge.dart';
 import '../state/journal_controller.dart';
@@ -46,6 +47,7 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
   late final AFaireController _aFaire = context.read();
   late final DossiersController _dossiers = context.read();
   late final PauseController _pause = context.read();
+  late final EditionController _edition = context.read();
   late final Emporteur _emporteur = context.read();
   late final Avertisseur _avertisseur = context.read();
   late final Compteur _compteur = context.read();
@@ -65,6 +67,7 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
     _aFaire.addListener(_plusTard);
     _dossiers.addListener(_plusTard);
     _reglages.addListener(_plusTard);
+    _edition.addListener(_plusTard);
     // La fin de l'accueil, ou le compteur rallumé.
     _reglages.addListener(_compteur.ouvrir);
     _pause.addListener(_surPause);
@@ -82,6 +85,7 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
     _aFaire.removeListener(_plusTard);
     _dossiers.removeListener(_plusTard);
     _reglages.removeListener(_plusTard);
+    _edition.removeListener(_plusTard);
     _reglages.removeListener(_compteur.ouvrir);
     _pause.removeListener(_surPause);
     super.dispose();
@@ -136,6 +140,7 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
         echeance: _aFaire.prochaine,
         dossier: _dossiers.premierSuivi,
       );
+      _petitsWidgets.publierEdition(_edition);
       _programmer();
     });
   }

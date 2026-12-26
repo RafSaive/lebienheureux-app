@@ -35,6 +35,9 @@ class EditionController extends ChangeNotifier {
 
   static const _cle = 'edition-lue';
 
+  /// Passé le lendemain midi, une édition n'est plus un journal.
+  static const peremption = Duration(hours: 36);
+
   /// Le site n'est pas interrogé plus souvent que cela.
   static const _fraicheur = Duration(minutes: 10);
 
@@ -121,9 +124,8 @@ class EditionController extends ChangeNotifier {
     }
   }
 
-  /// Passé le lendemain, une édition n'est plus un journal.
   static bool _agee(EditionLue e, DateTime maintenant) =>
-      maintenant.toLocal().difference(e.jour) > const Duration(hours: 36);
+      maintenant.toLocal().difference(e.jour) > peremption;
 
   /// Lance l'édition, ou la reprend là où elle s'était arrêtée. Rend faux s'il
   /// n'y a rien à écouter.

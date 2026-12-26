@@ -17,10 +17,10 @@ class EcranVerrouille extends BaseAudioHandler implements VitrineEcoute {
   EditionController? edition;
 
   /// Les derniers articles du journal, pour qui veut choisir.
-  List<Article> Function()? recents;
+  Future<List<Article>> Function()? recents;
 
   static const _edition = 'edition';
-  static const _articles = 'articles';
+  static const articles = 'articles';
   static const _article = 'article/';
 
   /// Assez pour choisir, pas assez pour quitter la route des yeux.
@@ -105,8 +105,8 @@ class EcranVerrouille extends BaseAudioHandler implements VitrineEcoute {
     );
   }
 
-  List<Article> get _choix =>
-      (recents?.call() ?? const []).take(_auChoix).toList();
+  Future<List<Article>> _choix() async =>
+      (await recents?.call() ?? const []).take(_auChoix).toList();
 
   @override
   Future<List<MediaItem>> getChildren(
@@ -116,9 +116,9 @@ class EcranVerrouille extends BaseAudioHandler implements VitrineEcoute {
     switch (parentMediaId) {
       case AudioService.recentRootId:
         return [?mediaItem.value];
-      case _articles:
+      case articles:
         return [
-          for (final a in _choix)
+          for (final a in await _choix())
             _fiche(a, '$_article${a.id}', album: 'Le journal'),
         ];
       default:
@@ -132,7 +132,7 @@ class EcranVerrouille extends BaseAudioHandler implements VitrineEcoute {
               album: '${e.minutes} minutes, lues par Estelle',
             ).copyWith(title: 'L’édition du ${jourMois(lue.jour)}'),
           const MediaItem(
-            id: _articles,
+            id: articles,
             title: 'Les derniers articles',
             playable: false,
           ),
@@ -147,12 +147,12 @@ class EcranVerrouille extends BaseAudioHandler implements VitrineEcoute {
   ]) async {
     if (!mediaId.startsWith(_article)) return _lireEdition();
     final id = int.tryParse(mediaId.substring(_article.length));
-    final articles = _choix;
-    final i = articles.indexWhere((a) => a.id == id);
+    final choix = await _choix();
+    final i = choix.indexWhere((a) => a.id == id);
     if (i < 0) return _lireEdition();
     // En voiture, personne n'est là pour répondre à une question : la voix du
     // téléphone prend le relais si Estelle n'a pas encore lu l'article.
-    await controleur?.ecouter(articles, depuis: i, telephone: true);
+    await controleur?.ecouter(choix, depuis: i, telephone: true);
   }
 
   /// « OK Google, lance l'édition du Bien Heureux » : quelle que soit la
@@ -164,7 +164,7 @@ class EcranVerrouille extends BaseAudioHandler implements VitrineEcoute {
   /// Sans édition prête, les derniers articles s'enchaînent.
   Future<void> _lireEdition() async {
     if (await edition?.ecouter() ?? false) return;
-    await controleur?.ecouter(_choix, telephone: true);
+    await controleur?.ecouter(await _choix(), telephone: true);
   }
 
   /// Le bouton lecture de la voiture ou du casque, alors que rien ne joue.

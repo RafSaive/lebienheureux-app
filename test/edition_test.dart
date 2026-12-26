@@ -1,10 +1,13 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/ecoute/ecoute_controller.dart';
 import 'package:lebienheureux/ecoute/ecran_verrouille.dart';
 import 'package:lebienheureux/ecoute/edition_lue.dart';
+import 'package:lebienheureux/ecoute/voiture.dart';
+import 'package:lebienheureux/services/petits_widgets.dart';
 import 'package:lebienheureux/state/edition_controller.dart';
 import 'package:provider/provider.dart';
 
@@ -228,5 +231,53 @@ void main() {
         expect(c.enCours, isTrue);
       },
     );
+
+    testWidgets('l’iPhone demande la même chose, sans ouvrir l’app', (
+      tester,
+    ) async {
+      final c = await ouvrir(tester);
+      Future<Object?> demander(String methode, [String? id]) async {
+        Object? reponse;
+        final demande = tester.binding.defaultBinaryMessenger
+            .handlePlatformMessage(
+              Voiture.canal.name,
+              const StandardMethodCodec().encodeMethodCall(
+                MethodCall(methode, id),
+              ),
+              (r) => reponse = const StandardMethodCodec().decodeEnvelope(r!),
+            );
+        await tester.pumpAndSettle();
+        await demande;
+        return reponse;
+      }
+
+      final lignes = (await demander('lignes'))! as List;
+      expect(lignes.first, {
+        'id': 'edition',
+        'titre': 'L’édition du 20 octobre',
+        'texte': '9 minutes, lues par Estelle',
+      });
+      expect(lignes, hasLength(5));
+
+      expect(await demander('lire', 'article/2'), isTrue);
+      expect(voiture.mediaItem.value!.title, 'Sujet 2');
+      expect(await demander('ecouter'), isTrue);
+      // Ce qui joue déjà continue ; rien ne repart de zéro.
+      expect(voiture.mediaItem.value!.title, 'Sujet 2');
+      await voiture.controleur!.arreter();
+      expect(await demander('ecouter'), isTrue);
+      expect(c.enCours, isTrue);
+    });
+
+    testWidgets('le widget annonce l’édition, puis se tait', (tester) async {
+      final c = await ouvrir(tester);
+      expect(PetitsWidgets.contenuEdition(c), {
+        'titre': 'L’édition du 20 octobre',
+        'detail': '3 sujets, 9 min',
+        'jusqua': DateTime(2026, 10, 21, 12).millisecondsSinceEpoch / 1000,
+      });
+      final rien = await ouvrir(tester, edition: _edition(jour: '2026-10-18'));
+      expect(PetitsWidgets.contenuEdition(rien), {'titre': ''});
+    });
   });
 }

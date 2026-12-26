@@ -9,6 +9,7 @@ import '../services/local_store.dart';
 import '../services/portier.dart';
 import '../services/wp_api.dart';
 import '../state/dossiers_controller.dart';
+import '../state/edition_controller.dart';
 import '../state/feed_controller.dart';
 import '../state/journal_controller.dart';
 import '../state/pause_controller.dart';
@@ -171,9 +172,10 @@ class _HomeShellState extends State<HomeShell> {
         _aller(_secours);
       case _ecouter:
         final pause = context.read<PauseController>().pause;
-        if (pause != null) {
-          context.read<EcouteController>().ecouter(pause.articles);
-        }
+        final ecoute = context.read<EcouteController>();
+        context.read<EditionController>().ecouter().then((lancee) {
+          if (!lancee && pause != null) ecoute.ecouter(pause.articles);
+        });
       case 'labo':
         ouvrirLabo(context, OutilLabo.lien);
     }

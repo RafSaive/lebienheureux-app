@@ -4,9 +4,24 @@ import UserNotifications
 import workmanager_apple
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+@objc class AppDelegate: FlutterAppDelegate {
   /// Déclaré aussi dans Info.plist et `lib/avis/avertisseur.dart`.
   private static let tacheVerifier = "be.lebienheureux.lebienheureux.verifier"
+
+  static var journal: AppDelegate? { UIApplication.shared.delegate as? AppDelegate }
+
+  /// Le moteur du journal, un seul pour toute l'app. Il démarre avec la fenêtre
+  /// (`SceneDelegate`) ou sans elle, quand la voiture demande l'édition ; la
+  /// fenêtre ouverte ensuite retrouve l'écoute en cours.
+  private(set) lazy var moteur: FlutterEngine = {
+    let moteur = FlutterEngine(name: "journal")
+    moteur.run()
+    GeneratedPluginRegistrant.register(with: moteur)
+    VoixTelephone.enregistrer(moteur.binaryMessenger)
+    Courrier.enregistrer(moteur.binaryMessenger)
+    Voiture.enregistrer(moteur.binaryMessenger)
+    return moteur
+  }()
 
   override func application(
     _ application: UIApplication,
@@ -23,13 +38,8 @@ import workmanager_apple
     WorkmanagerPlugin.registerPeriodicTask(
       withIdentifier: Self.tacheVerifier, earliestBeginInSeconds: NSNumber(value: 3 * 60 * 60))
 
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
-  }
+    if #available(iOS 17.0, *) { EcouterEdition.lancer = Voiture.ecouter }
 
-  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
-    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    let messager = engineBridge.applicationRegistrar.messenger()
-    VoixTelephone.enregistrer(messager)
-    Courrier.enregistrer(messager)
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 }

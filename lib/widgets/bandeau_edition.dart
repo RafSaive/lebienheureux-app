@@ -112,10 +112,15 @@ void montrerVoiture(BuildContext context) => showModalBottomSheet<void>(
               if (android)
                 'Dans Android Auto, ouvrez Le Bien Heureux : l’édition est la '
                     'première ligne.'
-              else
-                'Lancez l’édition avant de démarrer. En CarPlay comme en '
-                    'Bluetooth, elle passe dans les haut-parleurs, avec le '
-                    'titre du sujet à l’écran.',
+              else ...[
+                'Dites « Dis Siri, écoute Le Bien Heureux », ou lancez '
+                    'l’édition ici avant de démarrer.',
+                'Pour qu’elle parte toute seule : dans l’app Raccourcis, '
+                    'onglet Automatisation, choisissez « CarPlay » ou '
+                    '« Bluetooth », puis « Écouter l’édition ».',
+                'Le widget « L’édition à écouter » s’affiche aussi dans '
+                    'CarPlay.',
+              ],
               'Au volant, « piste suivante » saute au sujet suivant.',
               'Les sujets les plus importants passent d’abord. Coupez le '
                   'moteur quand vous voulez : au retour, l’édition reprend au '
