@@ -8,6 +8,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/widgets/article_html.dart';
 import 'package:lebienheureux/widgets/barre_onglets.dart';
 import 'package:lebienheureux/widgets/image_fondue.dart';
+import 'package:lebienheureux/widgets/journal_bits.dart';
+import 'package:lebienheureux/widgets/journal_plie.dart';
 
 import 'fixtures.dart';
 
@@ -354,6 +356,56 @@ void main() {
       );
       expect(find.textContaining('Article 0,').hitTestable(), findsWidgets);
     });
+  });
+
+  group('déplier pendant qu’on lit un article, puis revenir', () {
+    for (final (ferme, ouvert) in const [
+      (Forme.duoFerme, Forme.duoOuvert),
+      (Forme.foldFerme, Forme.foldOuvert),
+    ]) {
+      testWidgets('la pause s’étale sur ses deux pages, ${ferme.nom}', (
+        t,
+      ) async {
+        await ouvrir(t, ferme);
+        await t.tap(find.byType(ArticleImage).hitTestable().first);
+        await t.pumpAndSettle();
+        for (final f in [ouvert, ferme, ouvert]) {
+          prendre(t, f);
+          await t.pumpAndSettle();
+        }
+        await t.tap(find.byType(BackButton));
+        await t.pumpAndSettle();
+        final edition = find.text('Édition du soir').hitTestable();
+        expect(t.getTopLeft(edition).dx, greaterThan(ouvert.taille.width / 2));
+        expect(t.getSize(edition).height, lessThan(40));
+        expect(
+          t.getSize(find.byType(JournalPlie)).width,
+          greaterThan(ouvert.taille.width / 3),
+        );
+      });
+
+      testWidgets('le journal est à la même place, ${ferme.nom}', (t) async {
+        await ouvrir(t, ferme);
+        await toucher(t, 'À LA UNE');
+        for (var i = 0; i < 14; i++) {
+          await t.drag(find.byType(ListView).last, const Offset(0, -500));
+          await t.pumpAndSettle();
+        }
+        final article = find.textContaining(RegExp(r'^Article \d+,'));
+        final titre = t.widget<Text>(article.hitTestable().first).data!;
+        await t.tap(find.text(titre).hitTestable().first);
+        await t.pumpAndSettle();
+        prendre(t, ouvert);
+        await t.pumpAndSettle();
+        await t.tap(find.byType(BackButton));
+        await t.pumpAndSettle();
+        // En haut de la page, à une photo près.
+        expect(
+          t.getRect(find.text(titre)).center.dy,
+          inInclusiveRange(0, ouvert.taille.height / 2),
+        );
+      });
+    }
   });
 
   group('le fondu des images', () {

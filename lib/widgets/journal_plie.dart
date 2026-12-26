@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../models/article.dart';
@@ -134,7 +136,7 @@ class _Mosaique extends StatelessWidget {
       builder: (context, c) {
         // Trois images au format 3:2 : la grande fait exactement la hauteur des
         // deux petites et de leur écart.
-        final petite = (c.maxWidth - 2.5 * _ecart) / 3;
+        final petite = math.max(0.0, (c.maxWidth - 2.5 * _ecart) / 3);
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

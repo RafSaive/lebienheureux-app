@@ -65,4 +65,68 @@ void main() {
     ];
     expect(fautes, isEmpty);
   });
+
+  group('les fiches des stores', () {
+    Map<String, String> fiche(String nom) => {
+      for (final champ in File(
+        'stores/$nom.md',
+      ).readAsStringSync().split('\n## ').skip(1))
+        champ.split('\n').first: champ.split('\n').skip(1).join('\n').trim(),
+    };
+    final apple = fiche('app-store');
+    final google = fiche('google-play');
+
+    test('chaque champ tient dans la place donnée par le store', () {
+      void tient(Map<String, String> fiche, Map<String, int> places) {
+        expect(fiche.keys, places.keys);
+        for (final MapEntry(key: champ, value: place) in places.entries) {
+          expect(fiche[champ]!.length, inInclusiveRange(1, place));
+        }
+      }
+
+      tient(apple, {
+        'Nom': 30,
+        'Sous-titre': 30,
+        'Texte promotionnel': 170,
+        'Mots-clés': 100,
+        'Description': 4000,
+      });
+      tient(google, {
+        'Nom': 30,
+        'Description courte': 80,
+        'Description complète': 4000,
+      });
+    });
+
+    test('chacune ne cite que son propre pliant', () {
+      expect(
+        apple.values.join(),
+        isNot(
+          matches(
+            RegExp('android|samsung|galaxy|google', caseSensitive: false),
+          ),
+        ),
+      );
+      expect(
+        google.values.join(),
+        isNot(matches(RegExp('iphone|apple|app store', caseSensitive: false))),
+      );
+    });
+
+    test('Google ne veut pas de « gratuit » avant la description', () {
+      for (final champ in ['Nom', 'Description courte']) {
+        expect(google[champ]!.toLowerCase(), isNot(contains('gratuit')));
+      }
+    });
+
+    test('mêmes règles d’écriture que dans l’app', () {
+      final fautes = RegExp(
+        r"—|'|\bcourriel|\babonn| [?!:;»]|« ",
+        caseSensitive: false,
+      );
+      for (final texte in [...apple.values, ...google.values]) {
+        expect(fautes.stringMatch(texte), isNull);
+      }
+    });
+  });
 }

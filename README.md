@@ -2,7 +2,7 @@
 
 **L'essentiel geek, le temps d'une pause.** Application **Android et iOS** du journal [lebienheureux.be](https://lebienheureux.be), en **Flutter** (une seule base de code).
 
-Gratuite, sans compte, sans pub. Les articles viennent directement du site WordPress via son API publique : rien à installer côté site.
+Gratuite, et elle le restera, comme le journal. Sans compte, sans pub. Les articles viennent directement du site WordPress via son API publique : rien à installer côté site.
 
 ## Ce qu'on y trouve
 
@@ -144,6 +144,10 @@ keyPassword=…
 Sur GitHub, les deux fichiers arrivent par le secret `ANDROID_SIGNATURE` : une archive `tar.gz` en base64, avec `key.properties` et `app/signature.p12`. Sans lui, la CI signe avec une clé de passage et l'APK ne peut pas être mis à jour. La clé doit rester la même à vie : garder une copie hors du Mac.
 
 L'identifiant ne peut plus changer après la première publication : à valider avant.
+
+### Les descriptions
+
+Les textes à coller sont dans [`stores/app-store.md`](stores/app-store.md) et [`stores/google-play.md`](stores/google-play.md). Chaque fiche cite le pliant de son propre système : la règle 2.3.10 d'Apple interdit de nommer un autre système mobile.
 
 ### Ce qu'il faut déclarer sur la confidentialité
 

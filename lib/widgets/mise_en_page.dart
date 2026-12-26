@@ -47,7 +47,11 @@ Cote? coteDesOnglets(BuildContext context) {
 
 /// Le corps d'un écran, à l'abri des bords : dessous, [MediaQuery] ne donne plus
 /// que la place vraiment libre. [colonne] se range du côté [cote].
-class Cadre extends StatelessWidget {
+///
+/// Un écran caché derrière un autre garde ses mesures : Flutter le reconstruit,
+/// mais ne lui donne sa nouvelle place qu'à son retour. Composer deux pages dans
+/// la largeur d'un téléphone fermé laisserait celle de droite sans un point.
+class Cadre extends StatefulWidget {
   const Cadre({super.key, required this.child, this.cote, this.colonne})
     : assert(cote == null || colonne != null);
 
@@ -56,8 +60,19 @@ class Cadre extends StatelessWidget {
   final Widget? colonne;
 
   @override
+  State<Cadre> createState() => _CadreState();
+}
+
+class _CadreState extends State<Cadre> {
+  MediaQueryData? _mesures;
+
+  @override
   Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
+    final Cadre(:cote, :colonne, :child) = widget;
+    final actuelles = MediaQuery.of(context);
+    final mq = TickerMode.valuesOf(context).enabled
+        ? _mesures = actuelles
+        : _mesures ??= actuelles;
     double bord(Cote c, double marge) =>
         cote == c ? math.max(marge, _colonne) : marge;
     final gauche = bord(Cote.gauche, mq.padding.left);
@@ -248,9 +263,18 @@ class ColonneCommandes extends StatelessWidget {
   final List<Widget> haut;
   final List<Widget> bas;
 
+  /// Sous l'heure et l'anneau du réseau, qui finissent à 151 points sur
+  /// l'iPhone Duo fermé.
+  static const double _sousLHeure = 160;
+
+  /// L'heure n'est pas au milieu de la colonne, elle s'écarte du bord de
+  /// l'écran : les commandes s'alignent sur elle.
+  static const double _ecartDuBord = 12;
+
   @override
   Widget build(BuildContext context) {
     final trait = BorderSide(color: context.encres.filet);
+    final bord = colonneDuSysteme(context) == null ? 0.0 : _ecartDuBord;
     return Material(
       color: context.encres.papier,
       shape: Border(
@@ -260,14 +284,20 @@ class ColonneCommandes extends StatelessWidget {
       child: SafeArea(
         left: false,
         right: false,
-        child: Column(
-          children: [
-            if (haut.isNotEmpty) const SizedBox(height: 150),
-            ...haut,
-            const Spacer(),
-            ...bas,
-            const SizedBox(height: 8),
-          ],
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: cote == Cote.gauche ? bord : 0,
+            right: cote == Cote.droite ? bord : 0,
+          ),
+          child: Column(
+            children: [
+              if (haut.isNotEmpty) const SizedBox(height: _sousLHeure),
+              ...haut,
+              const Spacer(),
+              ...bas,
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
