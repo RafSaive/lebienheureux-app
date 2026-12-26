@@ -178,6 +178,9 @@ class _FeedListState extends State<FeedList> {
   /// Une liste trop courte pour défiler demande sa suite d'elle-même.
   bool _onTaille(ScrollMetricsNotification n) {
     final c = widget.controller;
+    if (n.metrics.axis == Axis.vertical) {
+      _position = Scrollable.maybeOf(n.context)?.position;
+    }
     if (n.metrics.axis == Axis.vertical &&
         n.metrics.maxScrollExtent <= 0 &&
         !c.suiteEnPanne) {
@@ -236,35 +239,42 @@ class _FeedListState extends State<FeedList> {
     final marge = margeDePage(context);
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: Stack(
-        children: [
-          NotificationListener<ScrollMetricsNotification>(
-            onNotification: _onTaille,
-            child: NotificationListener<ScrollNotification>(
-              onNotification: _onScroll,
-              child: ListView.builder(
-                key: PageStorageKey(widget.storageKey),
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(marge, 4, marge, 32),
-                itemCount: rows.length + 1,
-                itemBuilder: (context, i) =>
-                    i < rows.length ? rows[i].construire(context) : _footer(c),
+      child: NotificationListener<ArticleTouche>(
+        onNotification: (n) {
+          _place.toucher(n.id, n.tuile);
+          return false;
+        },
+        child: Stack(
+          children: [
+            NotificationListener<ScrollMetricsNotification>(
+              onNotification: _onTaille,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: ListView.builder(
+                  key: PageStorageKey(widget.storageKey),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(marge, 4, marge, 32),
+                  itemCount: rows.length + 1,
+                  itemBuilder: (context, i) => i < rows.length
+                      ? rows[i].construire(context)
+                      : _footer(c),
+                ),
               ),
             ),
-          ),
-          Positioned(
-            right: 14,
-            bottom: 14,
-            child: ValueListenableBuilder(
-              valueListenable: _remonter,
-              builder: (context, loin, bouton) => AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: loin ? bouton : const SizedBox.shrink(),
+            Positioned(
+              right: 14,
+              bottom: 14,
+              child: ValueListenableBuilder(
+                valueListenable: _remonter,
+                builder: (context, loin, bouton) => AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: loin ? bouton : const SizedBox.shrink(),
+                ),
+                child: _EnHaut(onTap: _enHaut),
               ),
-              child: _EnHaut(onTap: _enHaut),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

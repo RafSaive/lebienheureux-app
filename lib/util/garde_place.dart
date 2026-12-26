@@ -1,5 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+
+/// Le lecteur ouvre un article depuis une liste.
+class ArticleTouche extends Notification {
+  const ArticleTouche(this.id, this.tuile);
+
+  final int id;
+
+  /// Ce qu'il a touché.
+  final BuildContext tuile;
+}
 
 /// Garde la place du lecteur quand l'écran se plie, se déplie ou se couche.
 ///
@@ -32,6 +44,9 @@ class GardePlace {
   Object? _cle;
   double _part = 0;
 
+  /// Le blanc laissé au-dessus de l'élément retenu.
+  double _ecart = 0;
+
   /// Où l'on s'est posé la dernière fois : tant que le lecteur n'a pas bougé,
   /// plier et déplier dix fois ramène à la même ligne.
   double? _pose;
@@ -53,9 +68,28 @@ class GardePlace {
     if (!lance) WidgetsBinding.instance.addPostFrameCallback((_) => _revenir());
   }
 
+  /// Retient ce que le lecteur vient de toucher : c'est là qu'il voudra revenir,
+  /// même s'il plie ou déplie en lisant.
+  void toucher(Object cle, BuildContext tuile) {
+    final p = position();
+    final liste = racine();
+    final boite = tuile.findRenderObject();
+    if (p == null || !p.hasPixels || liste == null) return;
+    if (boite is! RenderBox || !boite.attached) return;
+    _cle = cle;
+    _part = 0;
+    // Tout en haut, ou presque : ouvert, l'article peut être bien plus grand.
+    _ecart = boite
+        .localToGlobal(Offset.zero, ancestor: liste)
+        .dy
+        .clamp(0, p.viewportDimension / 4);
+    _pose = p.pixels;
+  }
+
   void _retenir(ScrollPosition p) {
     _cle = null;
     _pose = null;
+    _ecart = 0;
     if (p.pixels <= 4) return;
     final liste = _liste(racine());
     if (liste == null) return;
@@ -73,10 +107,13 @@ class GardePlace {
       final cle = cleDe == null ? rang : cleDe!(rang);
       // Un titre de rubrique, un filet : l'article qui suit.
       if (cle == null) continue;
+      final part = c.size.height == 0
+          ? 0.0
+          : math.max(0.0, (haut - debut) / c.size.height);
+      // Un article aux trois quarts sorti de l'écran : on lit déjà le suivant.
+      if (cleDe != null && part > 0.75 && c != liste.lastChild) continue;
       _cle = cle;
-      _part = c.size.height == 0
-          ? 0
-          : ((haut - debut) / c.size.height).clamp(0.0, 1.0);
+      _part = part;
       return;
     }
   }
@@ -130,7 +167,7 @@ class GardePlace {
       }
       y = l.childScrollOffset(c)! + _part * c.size.height;
     }
-    return (avant + y).clamp(p.minScrollExtent, p.maxScrollExtent);
+    return (avant + y - _ecart).clamp(p.minScrollExtent, p.maxScrollExtent);
   }
 
   static RenderSliverMultiBoxAdaptor? _liste(RenderObject? racine) {

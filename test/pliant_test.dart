@@ -384,27 +384,41 @@ void main() {
         );
       });
 
-      testWidgets('le journal est à la même place, ${ferme.nom}', (t) async {
-        await ouvrir(t, ferme);
-        await toucher(t, 'À LA UNE');
-        for (var i = 0; i < 14; i++) {
-          await t.drag(find.byType(ListView).last, const Offset(0, -500));
+      // Le début du journal, puis bien plus bas ; le premier titre visible,
+      // puis le dernier.
+      for (final (gestes, rang) in const [(0, 0), (0, 1), (14, 0), (14, 1)]) {
+        testWidgets('on retrouve l’article touché, ${ferme.nom}, '
+            '$gestes gestes, titre ${rang + 1}', (t) async {
+          await ouvrir(t, ferme);
+          await toucher(t, 'À LA UNE');
+          for (var i = 0; i < gestes; i++) {
+            await t.drag(find.byType(ListView).last, const Offset(0, -500));
+            await t.pumpAndSettle();
+          }
+          final visibles = find
+              .textContaining(RegExp(r'^Article \d+,'))
+              .hitTestable()
+              .evaluate()
+              .map((e) => (e.widget as Text).data!)
+              .toList();
+          final article = find.text(rang == 0 ? visibles.first : visibles.last);
+          await t.tap(article.hitTestable().first);
           await t.pumpAndSettle();
-        }
-        final article = find.textContaining(RegExp(r'^Article \d+,'));
-        final titre = t.widget<Text>(article.hitTestable().first).data!;
-        await t.tap(find.text(titre).hitTestable().first);
-        await t.pumpAndSettle();
-        prendre(t, ouvert);
-        await t.pumpAndSettle();
-        await t.tap(find.byType(BackButton));
-        await t.pumpAndSettle();
-        // En haut de la page, à une photo près.
-        expect(
-          t.getRect(find.text(titre)).center.dy,
-          inInclusiveRange(0, ouvert.taille.height / 2),
-        );
-      });
+          for (final (f, retour) in [(ouvert, ferme), (ferme, ouvert)]) {
+            prendre(t, f);
+            await t.pumpAndSettle();
+            await t.tap(find.byType(BackButton));
+            await t.pumpAndSettle();
+            expect(article.hitTestable(), findsWidgets, reason: f.nom);
+            // Sur l'autre forme aussi, sans rouvrir l'article.
+            prendre(t, retour);
+            await t.pumpAndSettle();
+            expect(article.hitTestable(), findsWidgets, reason: retour.nom);
+            await t.tap(article.hitTestable().first);
+            await t.pumpAndSettle();
+          }
+        });
+      }
     }
   });
 

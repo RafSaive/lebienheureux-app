@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../models/article.dart';
 import '../screens/article_reader.dart';
 import '../theme.dart';
+import '../util/garde_place.dart';
 import 'journal_bits.dart';
 import 'touche.dart';
 
 /// Ouvre un article ; on peut ensuite glisser vers les articles voisins de [list].
 void openArticle(BuildContext context, List<Article> list, Article article) {
+  ArticleTouche(article.id, context).dispatch(context);
   final index = list.indexWhere((a) => a.id == article.id);
   Navigator.of(context).push(
     MaterialPageRoute<void>(
