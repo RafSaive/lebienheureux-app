@@ -1,17 +1,19 @@
 import '../models/article.dart';
 import '../util/dates.dart';
 import '../util/html_text.dart';
+import 'code_a_dire.dart';
 import 'respiration.dart';
 
 /// Prépare un article pour la voix : on dit ce qu'un présentateur dirait.
 ///
 /// Les sources, les légendes et les renvois entre parenthèses sautent, un
-/// tableau est annoncé au lieu d'être récité, et les sigles qui coincent
-/// passent par un petit lexique de prononciation.
+/// tableau est annoncé au lieu d'être récité, une commande reste à lire, et
+/// les sigles qui coincent passent par un petit lexique de prononciation.
 class TexteADire {
   const TexteADire({this.prononciation = const {}});
 
   /// Ce qui est écrit → ce qu'il faut dire (`assets/donnees/prononciation.json`).
+  /// Le même fichier sert à Estelle, sur le Mac du journal.
   final Map<String, String> prononciation;
 
   /// Longueur visée d'un morceau : assez court pour démarrer vite, assez long
@@ -70,6 +72,7 @@ class TexteADire {
         )
         // Images, vidéos et messages intégrés, légendes comprises.
         .replaceAll(RegExp(r'<figure.*?</figure>', dotAll: true), '');
+    reste = CodeADire.remplacer(reste);
     // Les sources se lisent, elles ne s'écoutent pas.
     reste = reste.replaceAll(
       RegExp(
@@ -107,9 +110,16 @@ class TexteADire {
 
   /// Le même texte, tel qu'il se prononce.
   String dire(String texte) {
-    var t = texte
+    var t = CodeADire.adresses(texte)
         .replaceAll(RegExp('[\u00a0\u202f]'), ' ')
         .replaceAll(_emoji, '')
+        // suspect@safeonweb.be : l'arobase se détache.
+        .replaceAllMapped(
+          RegExp(r'\b([\w.+-]+)@(?=[\w-]+\.)'),
+          (m) =>
+              '${m[1]!.replaceAll('.', ' point ').replaceAll('+', ' plus ')}'
+              ', arobase, ',
+        )
         .replaceAllMapped(
           // 078 170 170 : un numéro se dicte par groupes.
           RegExp(r'\b0(\d{2,3})[ /.](\d{2,3})[ .](\d{2,3})(?:[ .](\d{2}))?\b'),
@@ -155,21 +165,77 @@ class TexteADire {
         .replaceAllMapped(RegExp(r'(\d)\s?%'), (m) => '${m.group(1)} pour cent')
         .replaceAll(RegExp(r'\bn°\s?'), 'numéro ')
         .replaceAll('≈', 'environ ');
-    prononciation.forEach((ecrit, dit) {
-      // « .be » se lit au bout d'un nom ; le reste, en mot entier.
-      final avant = ecrit.startsWith('.')
-          ? r'(?<=[\p{L}\p{N}])'
-          : r'(?<![\p{L}\p{N}])';
-      t = t.replaceAllMapped(
-        RegExp(
-          '$avant${RegExp.escape(ecrit)}(?![\\p{L}\\p{N}])',
-          unicode: true,
-        ),
-        (_) => dit,
-      );
+    for (final (motif, dit) in _regles[prononciation] ??= _ordonner()) {
+      t = t.replaceAll(motif, dit);
+    }
+    t = t.replaceAllMapped(_unite, (m) {
+      final nom = _unites[m[3]]!;
+      final entier = int.tryParse(m[2]!.split(',').first) ?? 2;
+      return m[1] == null && entier < 2
+          ? '${m[2]} ${nom.replaceFirst('s', '').replaceFirst('és', 'é')}'
+          : '${m[1] ?? ''}${m[2]} $nom';
     });
     return Respiration.respirer(t.replaceAll(RegExp(r'\s+'), ' ').trim());
   }
+
+  /// L'expression la plus longue d'abord, quel que soit l'ordre du fichier.
+  List<(RegExp, String)> _ordonner() {
+    final mots = {..._liaisons, ...prononciation};
+    return [
+      for (final ecrit
+          in mots.keys.toList()..sort((a, b) => b.length.compareTo(a.length)))
+        (
+          RegExp(
+            // « .be » se lit au bout d'un nom ; le reste, en mot entier.
+            '(?<${ecrit.startsWith('.') ? '=' : '!'}[\\p{L}\\p{N}_])'
+            '${RegExp.escape(ecrit)}(?![\\p{L}\\p{N}_])',
+            unicode: true,
+          ),
+          mots[ecrit]!,
+        ),
+    ];
+  }
+
+  static final _regles = Expando<List<(RegExp, String)>>();
+
+  /// Ce qui se dit autrement partout : le script du Mac a ses propres règles
+  /// pour ces mots-là, ils restent donc hors du lexique commun.
+  static const _liaisons = {
+    '.be': ' point bé eux',
+    '.eu': ' point eux u',
+    '.fr': ' point effe erre',
+    'EDIT': 'Correction',
+    'etc.': 'et cetera',
+  };
+
+  /// Après un nombre seulement : « Microsoft To Do » n'est pas un téraoctet.
+  static const _unites = {
+    'Go': 'gigaoctets',
+    'GB': 'gigaoctets',
+    'Mo': 'mégaoctets',
+    'To': 'téraoctets',
+    'Gb/s': 'gigabits par seconde',
+    'Gbit/s': 'gigabits par seconde',
+    'Mbit/s': 'mégabits par seconde',
+    'Mbps': 'mégabits par seconde',
+    'Mb/s': 'mégabits par seconde',
+    'kbps': 'kilobits par seconde',
+    'km/h': 'kilomètres heure',
+    'km²': 'kilomètres carrés',
+    'cm²': 'centimètres carrés',
+    'mm²': 'millimètres carrés',
+    'm²': 'mètres carrés',
+    'km': 'kilomètres',
+    'mm': 'millimètres',
+    'MHz': 'mégahertz',
+    'GHz': 'gigahertz',
+  };
+  static final _unite = RegExp(
+    r'(point )?(?<![\d,])(\d+(?:,\d+)?) ?'
+    '(${(_unites.keys.toList()..sort((a, b) => b.length.compareTo(a.length))).join('|')})'
+    r'(?![\p{L}\p{N}_/²])',
+    unicode: true,
+  );
 
   /// Coupe un long paragraphe aux fins de phrase.
   static List<String> _couper(String texte) {

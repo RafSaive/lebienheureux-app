@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lebienheureux/ecoute/code_a_dire.dart';
 import 'package:lebienheureux/ecoute/respiration.dart';
 import 'package:lebienheureux/ecoute/texte_a_dire.dart';
 import 'package:lebienheureux/models/appareils.dart';
@@ -91,7 +92,10 @@ void main() {
     expect(voix.dire('GPT-6.3 Astra lit'), 'GPT-6 point 3, Astra lit');
     expect(voix.dire('iOS 27.3.1 Bêta'), 'iOS 27 point 3 point 1, Bêta');
     expect(voix.dire('Windows 11 Pro'), 'Windows 11 Pro');
-    expect(voix.dire('2.5 Go et 2.5 Gb/s'), '2 point 5 Go et 2 point 5 Gb/s');
+    expect(
+      voix.dire('2.5 Go et 2.5 Gb/s'),
+      '2 point 5 gigaoctets et 2 point 5 gigabits par seconde',
+    );
   });
 
   test('un numéro de faille ou de fabrication se détache', () {
@@ -105,6 +109,35 @@ void main() {
       voix.dire('La version 12.4.3-4052 corrige'),
       'La version 12 point 4 point 3, 4052 corrige',
     );
+  });
+
+  test('commandes et adresses à rallonge, comme chez Estelle', () {
+    final cas = (jsonDecode(
+      File('test/code_a_dire.json').readAsStringSync(),
+    ) as List).cast<Map<String, dynamic>>();
+    for (final c in cas) {
+      final texte = c['texte'] as String?;
+      expect(
+        texte == null
+            ? CodeADire.remplacer(c['html'] as String)
+            : CodeADire.adresses(texte),
+        c['dit'],
+      );
+    }
+  });
+
+  test('une unité se dit après un nombre, et s’accorde', () {
+    const voix = TexteADire();
+    expect(
+      voix.dire('1 To, 2 To, 0,3 m², 1,5 Gb/s et 162 km'),
+      '1 téraoctet, 2 téraoctets, 0,3 mètre carré, 1,5 gigabit par seconde '
+      'et 162 kilomètres',
+    );
+    expect(
+      voix.dire('Microsoft To Do, 70mm'),
+      'Microsoft To Do, 70 millimètres',
+    );
+    expect(voix.dire('2.1 Go'), '2 point 1 gigaoctets');
   });
 
   test('les longues phrases respirent, comme chez Estelle', () {
@@ -132,7 +165,7 @@ void main() {
     expect(
       voix.dire('Sur cardstop.be, MyGov.be et lebienheureux.be/une.'),
       'Sur cardstop point bé eux, MaïGov point bé eux et le bien heureux point '
-      'bé eux/une.',
+      'bé eux, barre oblique, une.',
     );
     expect(voix.dire('Voir europa.eu.'), 'Voir europa point eux u.');
     expect(voix.dire('Safeonweb et itsme'), 'Safe on web et itsmi');
