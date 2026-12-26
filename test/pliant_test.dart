@@ -15,11 +15,14 @@ import 'package:lebienheureux/screens/numeros_screen.dart';
 import 'package:lebienheureux/screens/reglages_screen.dart';
 import 'package:lebienheureux/screens/search_screen.dart';
 import 'package:lebienheureux/screens/secours_view.dart';
+import 'package:lebienheureux/theme.dart';
 import 'package:lebienheureux/widgets/article_html.dart';
 import 'package:lebienheureux/widgets/barre_onglets.dart';
 import 'package:lebienheureux/widgets/image_fondue.dart';
 import 'package:lebienheureux/widgets/journal_bits.dart';
 import 'package:lebienheureux/widgets/journal_plie.dart';
+import 'package:lebienheureux/widgets/mise_en_page.dart';
+import 'package:lebienheureux/widgets/skeleton.dart';
 
 import 'fixtures.dart';
 
@@ -299,6 +302,27 @@ void main() {
       });
     }
 
+    testWidgets('l’attente se range aussi sur deux pages', (t) async {
+      prendre(t, Forme.duoOuvert);
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Encres.jour()),
+          home: const Scaffold(body: Cadre(child: UneSkeleton())),
+        ),
+      );
+      final gris = find.descendant(
+        of: find.byType(UneSkeleton),
+        matching: find.byType(ColoredBox),
+      );
+      expect(gris, findsAtLeast(8));
+      for (final e in gris.evaluate()) {
+        final b = e.renderObject! as RenderBox;
+        final x = b.localToGlobal(Offset.zero).dx;
+        expect(x < 475 && x + b.size.width > 475, isFalse);
+      }
+    });
+
     testWidgets('de très grands caractères reprennent toute la largeur', (
       t,
     ) async {
@@ -460,6 +484,27 @@ void main() {
           t.getSize(find.byType(JournalPlie)).width,
           greaterThan(ouvert.taille.width / 3),
         );
+      });
+
+      testWidgets('le dernier titre de la une revient en haut, ${ferme.nom}', (
+        t,
+      ) async {
+        await ouvrir(t, ferme);
+        await toucher(t, 'À LA UNE');
+        final titre = find.textContaining('Article 5,');
+        while (titre.hitTestable().evaluate().isEmpty) {
+          await t.drag(find.byType(ListView).last, const Offset(0, -100));
+          await t.pumpAndSettle();
+        }
+        await t.tap(titre.hitTestable());
+        await t.pumpAndSettle();
+        prendre(t, ouvert);
+        await t.pumpAndSettle();
+        await t.tap(find.byType(BackButton));
+        await t.pumpAndSettle();
+        // Ouvert, la une et ses cinq titres ne font qu'une ligne : c'est bien
+        // le titre qu'on vise, pas le haut de cette ligne.
+        expect(t.getTopLeft(titre).dy, inInclusiveRange(60, 290));
       });
 
       // Le début du journal, puis bien plus bas ; le premier titre visible,

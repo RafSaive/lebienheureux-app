@@ -21,8 +21,14 @@ void openArticle(BuildContext context, List<Article> list, Article article) {
   );
 }
 
-class _Tap extends StatelessWidget {
-  const _Tap({required this.list, required this.article, required this.child});
+/// Ce qu'on touche pour ouvrir un article, dans une liste.
+class TuileArticle extends StatelessWidget {
+  const TuileArticle({
+    super.key,
+    required this.list,
+    required this.article,
+    required this.child,
+  });
 
   final List<Article> list;
   final Article article;
@@ -46,7 +52,7 @@ class UneTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Tap(
+    return TuileArticle(
       list: list,
       article: article,
       child: Column(
@@ -90,7 +96,7 @@ class TitreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Tap(
+    return TuileArticle(
       list: list,
       article: article,
       child: Column(
@@ -124,7 +130,7 @@ class PhotoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Tap(
+    return TuileArticle(
       list: list,
       article: article,
       child: Column(
@@ -200,7 +206,7 @@ class VignetteTile extends StatelessWidget {
   final List<Article> list;
 
   @override
-  Widget build(BuildContext context) => _Tap(
+  Widget build(BuildContext context) => TuileArticle(
     list: list,
     article: article,
     child: AvecVignette(
@@ -227,7 +233,7 @@ class OverlayTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Tap(
+    return TuileArticle(
       list: list,
       article: article,
       child: Stack(

@@ -24,6 +24,7 @@ class GardePlace {
     required this.racine,
     this.cleDe,
     this.rangDe,
+    this.hauteurDe,
   });
 
   final ScrollPosition? Function() position;
@@ -36,6 +37,10 @@ class GardePlace {
   final Object? Function(int rang)? cleDe;
   final int? Function(Object cle)? rangDe;
 
+  /// À quelle hauteur de [racine] se dessine un élément touché, null s'il n'est
+  /// pas construit : une seule ligne peut en ranger plusieurs.
+  final double? Function(Object cle)? hauteurDe;
+
   static const _essaisMax = 12;
 
   /// Ce qui précède la liste : la photo et le titre d'un article.
@@ -46,6 +51,9 @@ class GardePlace {
 
   /// Le blanc laissé au-dessus de l'élément retenu.
   double _ecart = 0;
+
+  /// Vrai si cet élément a été touché, et pas seulement vu en haut de page.
+  bool _touche = false;
 
   /// Où l'on s'est posé la dernière fois : tant que le lecteur n'a pas bougé,
   /// plier et déplier dix fois ramène à la même ligne.
@@ -77,6 +85,7 @@ class GardePlace {
     if (p == null || !p.hasPixels || liste == null) return;
     if (boite is! RenderBox || !boite.attached) return;
     _cle = cle;
+    _touche = true;
     _part = 0;
     // Tout en haut, ou presque : ouvert, l'article peut être bien plus grand.
     _ecart = boite
@@ -90,6 +99,7 @@ class GardePlace {
     _cle = null;
     _pose = null;
     _ecart = 0;
+    _touche = false;
     if (p.pixels <= 4) return;
     final liste = _liste(racine());
     if (liste == null) return;
@@ -139,6 +149,14 @@ class GardePlace {
 
   double? _cible(ScrollPosition p, RenderSliverMultiBoxAdaptor liste) {
     if (_cle == _entete) return _part * liste.constraints.precedingScrollExtent;
+    if (_touche) {
+      if (hauteurDe?.call(_cle!) case final y?) {
+        return (p.pixels + y - _ecart).clamp(
+          p.minScrollExtent,
+          p.maxScrollExtent,
+        );
+      }
+    }
     final rang = rangDe == null ? _cle as int? : rangDe!(_cle!);
     return rang == null ? null : _viser(p, liste, rang);
   }
