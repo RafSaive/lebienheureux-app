@@ -13,6 +13,7 @@ import 'ecoute/ecran_verrouille.dart';
 import 'ecoute/lecteur.dart';
 import 'ecoute/moteur_telephone.dart';
 import 'ecoute/moteur_vocal.dart';
+import 'ecoute/texte_a_dire.dart';
 import 'services/lexique.dart';
 import 'state/reglages.dart';
 
@@ -29,6 +30,7 @@ class Telephone {
     this.compteur,
     this.lexique,
     this.prononciation = const {},
+    this.liaisons = false,
     this.maintenant = DateTime.now,
   });
 
@@ -46,6 +48,9 @@ class Telephone {
   final http.Client? compteur;
   final Lexique? lexique;
   final Map<String, String> prononciation;
+
+  /// La voix du journal a enregistré ses « Bonjour » et « C'est fini ».
+  final bool liaisons;
   final DateTime Function() maintenant;
 
   /// Une version de développement ne gonfle pas les chiffres du journal, sauf
@@ -56,10 +61,11 @@ class Telephone {
   );
 
   static Future<Telephone> ouvrir() async {
-    final (dossier, lexique, prononciation, ecran, _) = await (
+    final (dossier, lexique, prononciation, sons, ecran, _) = await (
       dossierDeLApp(),
       Lexique.charger(),
       _prononciation(),
+      AssetManifest.loadFromAssetBundle(rootBundle),
       _essayer(EcranVerrouille.creer()),
       _essayer(Workmanager().initialize(verifierEnFond)),
     ).wait;
@@ -73,6 +79,7 @@ class Telephone {
       compteur: _compte ? http.Client() : null,
       lexique: lexique,
       prononciation: prononciation,
+      liaisons: TexteADire.liaisons.every(sons.listAssets().contains),
     );
   }
 

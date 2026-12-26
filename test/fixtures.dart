@@ -342,6 +342,9 @@ class AvertisseurFactice extends AvertisseurMuet {
 /// Note ce qu'on lui demande de jouer ; [finir] fait avancer la file.
 class LecteurFactice implements Lecteur {
   final joues = <String>[];
+
+  /// Les sons de l'app encore à enregistrer, comme s'ils y étaient.
+  final sons = <String>{};
   final _morceau = StreamController<int>.broadcast(sync: true);
   final _epuise = StreamController<void>.broadcast(sync: true);
   final _panne = StreamController<void>.broadcast(sync: true);
@@ -365,6 +368,7 @@ class LecteurFactice implements Lecteur {
   Future<void> preparer() async {}
   @override
   Future<void> charger(String chemin) async {
+    _verifier(chemin);
     joues
       ..clear()
       ..add(chemin);
@@ -372,7 +376,20 @@ class LecteurFactice implements Lecteur {
   }
 
   @override
-  Future<void> ajouter(String chemin) async => joues.add(chemin);
+  Future<void> ajouter(String chemin) async {
+    _verifier(chemin);
+    joues.add(chemin);
+  }
+
+  /// Le vrai lecteur échoue sur un son qui n'est pas dans l'app.
+  void _verifier(String chemin) {
+    if (chemin.startsWith('assets/') &&
+        !sons.contains(chemin) &&
+        !File(chemin).existsSync()) {
+      throw StateError('Son absent : $chemin');
+    }
+  }
+
   @override
   Future<void> allerA(int index) async => _index = index;
   @override

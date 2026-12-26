@@ -98,7 +98,9 @@ void main() {
     EcouteController creer({
       List<Map<String, dynamic>> media = const [],
       MoteurFactice? voix,
+      bool liaisons = false,
     }) {
+      if (liaisons) lecteur.sons.addAll(TexteADire.liaisons);
       heure = DateTime(2026, 12, 24, 8);
       compte.clear();
       final c = EcouteController(
@@ -110,6 +112,7 @@ void main() {
           WpApi(client: fakeWordPress(const [[]], media: media)),
         ),
         maintenant: () => heure,
+        liaisons: liaisons,
         surEcoute: (a, voix) =>
             compte.add('${a.id} ${voix?.nom ?? 'téléphone'}'),
         surFin: (a, temps, terminee, _) => compte.add(
@@ -138,7 +141,7 @@ void main() {
     void passer(int secondes) => heure = heure.add(Duration(seconds: secondes));
 
     test('chaque écoute dit combien elle a duré, silences à part', () async {
-      final c = creer(media: [media(1), media(2), media(3)]);
+      final c = creer(media: [media(1), media(2), media(3)], liaisons: true);
       await c.ecouter([article(1), article(2), article(3)]);
       lecteur.finir(); // « Bonjour »
       await pumpEventQueue();
@@ -172,7 +175,7 @@ void main() {
     test(
       'deux articles enregistrés : la voix du journal, liaisons comprises',
       () async {
-        final c = creer(media: [media(1), media(2)]);
+        final c = creer(media: [media(1), media(2)], liaisons: true);
         await c.ecouter([article(1), article(2)]);
 
         expect(c.enLecture, isTrue);
@@ -181,10 +184,10 @@ void main() {
         lecteur.finir();
         await pumpEventQueue();
         expect(lecteur.joues, [
-          'assets/voix/bonjour.m4a',
+          'assets/voix/julie-bonjour.m4a',
           'https://lebienheureux.be/audio/1.m4a',
           'https://lebienheureux.be/audio/2.m4a',
-          'assets/voix/fin.m4a',
+          'assets/voix/julie-fin.m4a',
         ]);
         lecteur.finir();
         expect(c.article?.id, 2);
@@ -262,6 +265,21 @@ void main() {
       expect(c.proposition, isNull);
       expect(c.voixDuJournal, isTrue);
     });
+
+    test(
+      'une édition toute enregistrée se lit avec la voix du journal',
+      () async {
+        final c = creer(media: [media(1), media(2)]);
+        await c.ecouter([article(1), article(2)]);
+        expect(c.enLecture, isTrue);
+        expect(c.voixDuJournal, isTrue);
+        expect(moteur.dits, isEmpty);
+        expect(lecteur.joues, [
+          'https://lebienheureux.be/audio/1.m4a',
+          'https://lebienheureux.be/audio/2.m4a',
+        ]);
+      },
+    );
 
     test('le nom et le crédit suivent l’enregistrement', () async {
       final c = creer(
@@ -376,7 +394,7 @@ void main() {
     });
 
     test('arrêt à la fin de l’article, vitesse gardée', () async {
-      final c = creer(media: [media(1), media(2)]);
+      final c = creer(media: [media(1), media(2)], liaisons: true);
       await c.setVitesse(1.3);
       await c.ecouter([article(1), article(2)]);
       expect(lecteur.vitesseDemandee, 1.3);
@@ -466,11 +484,7 @@ void main() {
   });
 
   test('les phrases de liaison sont dans l’app', () {
-    for (final f in [
-      TexteADire.liaisonAccueil(DateTime(2026, 1, 1, 8)),
-      TexteADire.liaisonAccueil(DateTime(2026, 1, 1, 20)),
-      TexteADire.liaisonFin,
-    ]) {
+    for (final f in TexteADire.liaisons) {
       expect(File(f).existsSync(), isTrue, reason: f);
     }
   }, skip: 'enregistrées par le Mac, à ajouter');

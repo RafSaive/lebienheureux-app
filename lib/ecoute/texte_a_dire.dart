@@ -37,8 +37,12 @@ class TexteADire {
 
   /// Les mêmes phrases de liaison, dites par la voix du journal.
   static String liaisonAccueil(DateTime maintenant) =>
-      _soir(maintenant) ? 'assets/voix/bonsoir.m4a' : 'assets/voix/bonjour.m4a';
-  static const liaisonFin = 'assets/voix/fin.m4a';
+      _soir(maintenant) ? _bonsoir : _bonjour;
+  static const liaisonFin = 'assets/voix/julie-fin.m4a';
+  static const liaisons = [_bonjour, _bonsoir, liaisonFin];
+
+  static const _bonjour = 'assets/voix/julie-bonjour.m4a';
+  static const _bonsoir = 'assets/voix/julie-bonsoir.m4a';
 
   /// Phrase d'accueil d'une écoute de plusieurs articles.
   static String accueil(int nombre, DateTime maintenant) {

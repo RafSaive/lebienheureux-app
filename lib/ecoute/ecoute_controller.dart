@@ -39,6 +39,7 @@ class EcouteController extends ChangeNotifier {
     this._vitrine,
     this._enregistrements,
     this._texte = const TexteADire(),
+    this._liaisons = false,
     this._surEcoute,
     this._surFin,
     DateTime Function()? maintenant,
@@ -58,6 +59,9 @@ class EcouteController extends ChangeNotifier {
   final VitrineEcoute? _vitrine;
   final Enregistrements? _enregistrements;
   final TexteADire _texte;
+
+  /// Les phrases de liaison du journal sont dans l'app.
+  final bool _liaisons;
   final DateTime Function() _maintenant;
 
   /// Un article commence à se faire entendre ; sans voix du journal, c'est le
@@ -227,11 +231,13 @@ class EcouteController extends ChangeNotifier {
   }) async {
     _rang = depuis;
     final maintenant = _maintenant();
-    // Entre deux enregistrements, les phrases de liaison ont la même voix.
-    final liaisons = _toutEnregistre;
+    // Entre deux enregistrements, les phrases de liaison viennent du journal,
+    // ou se taisent : demander un son absent ferait tomber toute l'écoute.
+    final duJournal = _toutEnregistre;
+    final phrases = _file.length > 1 && (_liaisons || !duJournal);
     _morceaux = [
-      if (avecAccueil)
-        liaisons
+      if (avecAccueil && phrases)
+        duJournal
             ? _Morceau.joue(depuis, TexteADire.liaisonAccueil(maintenant))
             : _Morceau(depuis, TexteADire.accueil(_file.length, maintenant)),
       for (var i = depuis; i < _file.length; i++)
@@ -239,8 +245,8 @@ class EcouteController extends ChangeNotifier {
           _Morceau.joue(i, e.url)
         else
           for (final t in _texte.morceaux(_file[i])) _Morceau(i, t),
-      if (_file.length > 1)
-        liaisons
+      if (phrases)
+        duJournal
             ? _Morceau.joue(_file.length - 1, TexteADire.liaisonFin)
             : _Morceau(_file.length - 1, TexteADire.fin),
     ];

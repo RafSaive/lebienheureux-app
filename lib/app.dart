@@ -113,6 +113,7 @@ class LebienheureuxApp extends StatelessWidget {
               vitrine: t.ecranVerrouille,
               enregistrements: Enregistrements(api),
               texte: TexteADire(prononciation: t.prononciation),
+              liaisons: t.liaisons,
               maintenant: t.maintenant,
               surEcoute: (article, voix) =>
                   c.read<Compteur>().ecoute(article, voix: voix?.nom),
