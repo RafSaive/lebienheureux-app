@@ -1,44 +1,87 @@
 <style>
-#sondage{margin:1.8em 0 2em;padding:22px 20px 24px;border:1px solid var(--filet,#D1D5DC);border-top:3px solid var(--rouge,#A70003);background:var(--papier-creux,#F0EDE5);scroll-margin-top:80px;break-inside:avoid}
+#sondage{margin:1.8em 0 2em;padding:20px 20px 24px;border:1px solid var(--filet,#D1D5DC);border-top:3px solid var(--rouge,#A70003);background:var(--papier-creux,#F0EDE5);scroll-margin-top:80px;break-inside:avoid}
+#sondage .avance{display:flex;align-items:center;gap:12px;margin:0 0 .5em;font-size:.84em;color:var(--encre-pale,#5B6270)}
+#sondage .avance progress{flex:1;height:6px;accent-color:var(--rouge,#A70003)}
+#sondage .theme{margin:0 0 .15em;font-size:1.3em;font-weight:700;line-height:1.2;outline:0}
+#sondage .mot{margin:0 0 1.3em;font-size:.94em;line-height:1.45;color:var(--encre-pale,#5B6270)}
 #sondage fieldset{border:0;margin:0 0 1.5em;padding:0;min-width:0}
-#sondage legend{padding:0;margin:0 0 .45em;font-weight:600;line-height:1.35}
-#sondage .aide{display:block;font-weight:400;font-size:.84em;color:var(--encre-pale,#5B6270)}
-#sondage .choix{display:flex;gap:11px;align-items:flex-start;padding:9px 0;min-height:44px;box-sizing:border-box;line-height:1.38;cursor:pointer;border-bottom:1px dotted var(--filet,#D1D5DC)}
-#sondage .choix input{flex:none;width:21px;height:21px;margin:2px 0 0;accent-color:var(--rouge,#A70003)}
+#sondage legend{padding:0;margin:0 0 .55em;font-weight:600;line-height:1.35}
+#sondage .aide{font-weight:400;font-size:.84em;color:var(--encre-pale,#5B6270)}
+#sondage .choix{display:flex;flex-wrap:wrap;gap:8px}
+#sondage .choix label{position:relative;display:flex;cursor:pointer;margin:0}
+#sondage .choix input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#sondage .choix span{display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:7px 14px;border:1px solid var(--encre-pale,#6A7282);background:var(--papier,#FAF8F3);font-size:.94em;line-height:1.25}
+#sondage .choix input:checked+span{background:var(--rouge,#A70003);border-color:var(--rouge,#A70003);color:#fff;font-weight:600}
+#sondage .choix input:focus-visible+span{outline:3px solid var(--encre,#000);outline-offset:2px}
+#sondage .rang{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center;padding:7px 0;border-bottom:1px dotted var(--filet,#D1D5DC)}
+#sondage .rang .choix{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;min-width:270px}
+#sondage .rang .choix span{width:100%;justify-content:center;text-align:center;padding:6px 8px;font-size:.86em}
+@media (max-width:600px){#sondage .rang{grid-template-columns:1fr}#sondage .rang .choix{min-width:0}}
 #sondage textarea{display:block;width:100%;box-sizing:border-box;min-height:104px;padding:10px 12px;font:inherit;color:inherit;background:var(--papier,#FAF8F3);border:1px solid var(--encre-pale,#6A7282);border-radius:0;resize:vertical}
-#sondage button{font:inherit;font-weight:600;min-height:48px;padding:10px 26px;border:0;border-radius:0;color:#fff;background:var(--rouge,#A70003);cursor:pointer}
+#sondage .barre{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#sondage button{font:inherit;font-weight:600;min-height:48px;padding:10px 24px;border:1px solid var(--rouge,#A70003);border-radius:0;color:#fff;background:var(--rouge,#A70003);cursor:pointer}
+#sondage button.leger{color:inherit;background:transparent;border-color:var(--encre-pale,#6A7282);font-weight:400}
+#sondage button.lien{padding:10px 4px;color:inherit;background:transparent;border-color:transparent;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 #sondage button:disabled{opacity:.55;cursor:default}
-#sondage :is(input,textarea,button):focus-visible{outline:3px solid var(--encre,#000);outline-offset:2px}
+#sondage :is(textarea,button):focus-visible{outline:3px solid var(--encre,#000);outline-offset:2px}
 #sondage .etat{margin:.9em 0 0;font-weight:600}
-#sondage .merci{margin:0;font-size:1.08em;line-height:1.45}
+#sondage .etat:empty{display:none}
+#sondage .merci{margin:0;font-size:1.08em;line-height:1.45;outline:0}
+#sondage .extra{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+#sondage [hidden]{display:none}
 </style>
-<figure id="sondage"><p>Le sondage se remplit sur la page du journal : <a href="https://lebienheureux.be/2026/12/app-le-bien-heureux-sondage-janvier-2027/#sondage">répondre en une minute</a>.</p></figure>
+<figure id="sondage"><p>Le sondage se remplit sur la page du journal : <a href="https://lebienheureux.be/2026/12/app-le-bien-heureux-sondage-janvier-2027/#sondage">donner mon avis</a>.</p></figure>
 <script>
 (function () {
   var boite = document.getElementById('sondage');
   if (!boite || !window.fetch) { return; }
-  var FIN = Date.parse('2027-01-02T00:00:00+01:00');
-  var QUESTIONS = [
-    { cle: 'utile', type: 'checkbox', titre: 'Dans l\'app, qu\'est-ce qui vous servirait vraiment ?', aide: 'Plusieurs réponses possibles.', choix: [
-      ['pause', 'La pause de 2, 5 ou 10 minutes, avec une vraie fin'],
-      ['ecouter', 'Écouter le journal, écran éteint'],
-      ['hors-ligne', 'Lire sans réseau'],
-      ['secours', 'Secours : que faire après une arnaque'],
-      ['a-faire', 'Les dates à ne pas rater, selon mes appareils'],
-      ['labo', 'Le Labo : nettoyer un lien, effacer le lieu d\'une photo'],
-      ['article-change', 'Savoir qu\'un article déjà lu a changé'],
-      ['mots', 'Les mots compliqués expliqués sans quitter l\'article'],
-      ['confort', 'Le grand confort : gros caractères, gros boutons'],
-      ['widget', 'La une sur l\'écran d\'accueil, en widget']
+  var FIN = Date.parse('2027-01-04T00:00:00+01:00');
+  var MEMO = 'lbn-sondage-app';
+  // Types : u = un seul choix, m = plusieurs choix, g = une ligne par sujet, t = texte libre.
+  var THEMES = [
+    { nom: 'sondage-habitudes', titre: 'Vos habitudes', mot: 'Tout est facultatif. Une question vous ennuie ? Sautez-la, elle s\'en remettra.', questions: [
+      { cle: 'frequence', type: 'u', titre: 'Vous passez nous voir', choix: [['tous-les-jours', 'Tous les jours'], ['semaine', 'Quelques fois par semaine'], ['parfois', 'De temps en temps'], ['premiere-fois', 'C\'est ma première fois']] },
+      { cle: 'moment', type: 'm', titre: 'Plutôt à quel moment ?', choix: [['reveil', 'Au réveil'], ['midi', 'À midi'], ['reunion', 'En réunion'], ['soir', 'Le soir'], ['nuit', 'La nuit, quand on devrait dormir']] },
+      { cle: 'appareil', type: 'm', titre: 'Sur quoi ?', choix: [['telephone', 'Un téléphone'], ['tablette', 'Une tablette'], ['ordinateur', 'Un ordinateur']] },
+      { cle: 'arrivee', type: 'm', titre: 'Par où arrivez-vous ?', choix: [['accueil', 'La page d\'accueil'], ['lettre', 'La lettre du matin'], ['reseaux', 'Les réseaux sociaux'], ['recherche', 'Un moteur de recherche'], ['ami', 'Un ami insistant']] }
     ] },
-    { cle: 'telephone', type: 'radio', titre: 'Quel téléphone avez-vous ?', choix: [
-      ['iphone', 'Un iPhone'], ['android', 'Un Android'], ['les-deux', 'Les deux'], ['aucun', 'Ni l\'un ni l\'autre']
+    { nom: 'sondage-articles', titre: 'Les articles', mot: 'Le moment de vous venger de nos subordonnées.', questions: [
+      { cle: 'longueur', type: 'u', titre: 'Leur longueur', choix: [['trop-longs', 'Trop longs'], ['bien', 'Bien comme ça'], ['trop-courts', 'Trop courts'], ['titre', 'Je lis le titre, puis j\'en parle avec aplomb']] },
+      { cle: 'duree', type: 'u', titre: 'La bonne durée de lecture', choix: [['une-minute', 'Une minute'], ['deux-trois', 'Deux ou trois minutes'], ['cinq', 'Cinq minutes'], ['plus', 'Plus, si le sujet le mérite']] },
+      { cle: 'nombre', type: 'u', titre: 'Le nombre d\'articles par jour', choix: [['trop', 'Trop, j\'ai une vie'], ['bien', 'Juste ce qu\'il faut'], ['peu', 'Pas assez']] },
+      { cle: 'explications', type: 'u', titre: 'Nos explications', choix: [['simples', 'Trop simples'], ['bien', 'Au bon niveau'], ['techniques', 'Trop techniques']] },
+      { cle: 'humour', type: 'u', titre: 'Notre humour', choix: [['encore', 'J\'en redemande'], ['bien', 'Bien dosé'], ['trop', 'Un sourcil levé de trop'], ['quel', 'Quel humour ?']] },
+      { cle: 'tient', type: 'm', titre: 'Dans un article, vous tenez à', choix: [['en-bref', 'L\'« En bref »'], ['sources', 'Les sources'], ['curieux', 'Les encadrés pour curieux'], ['tableaux', 'Les tableaux'], ['photos', 'Les photos'], ['mises-a-jour', 'Les mises à jour datées']] }
     ] },
-    { cle: 'pliant', type: 'radio', titre: 'Et un téléphone pliant ?', choix: [
-      ['oui', 'J\'en ai un'], ['envie', 'J\'y pense'], ['trop-cher', 'Non, trop cher'], ['jamais', 'Non, un écran qui se plie me rend nerveux']
+    { nom: 'sondage-sujets', titre: 'Les sujets', mot: 'Vous tenez la conférence de rédaction. Le café est imaginaire.', questions: [
+      { cle: 'sujet', type: 'g', titre: 'On en fait plus, autant, ou moins ?', choix: [['plus', 'Plus'], ['autant', 'Autant'], ['moins', 'Moins']], rangs: [['apple', 'Apple'], ['android', 'Android, Samsung, Google'], ['telecoms', 'Télécoms belges'], ['arnaques', 'Arnaques et fuites de données'], ['failles', 'Failles de sécurité'], ['ia', 'Intelligence artificielle'], ['droits', 'Vos droits et les démarches'], ['maison', 'Maison connectée'], ['voitures', 'Voitures'], ['jeux', 'Jeux vidéo'], ['sciences', 'Espace et sciences'], ['insolite', 'L\'insolite']] },
+      { cle: 'rendez-vous', type: 'g', titre: 'Nos rendez-vous', choix: [['tiens', 'J\'y tiens'], ['survole', 'Je survole'], ['inconnu', 'Ça existe ?']], rangs: [['une', 'La une du matin'], ['bric-a-brac', 'Le bric-à-brac de 21 h'], ['dossiers', 'Les dossiers à épisodes'], ['bien-explique', '« Bien expliqué »'], ['courrier', 'Le courrier du capybara'], ['lettre', '« Le Réveil », la lettre du matin']] }
     ] },
-    { cle: 'deplie', type: 'radio', titre: 'Sur un écran déplié, vous préféreriez lire le journal comment ?', choix: [
-      ['deux-colonnes', 'En deux colonnes, comme sur papier'], ['liste-article', 'La liste à gauche, l\'article à droite'], ['plus-grand', 'Une seule colonne, en plus grand'], ['sans-avis', 'Sans avis']
+    { nom: 'sondage-cocasse', titre: 'La cocasse', mot: 'C\'est l\'histoire vraie et vérifiée que personne n\'avait demandée, glissée entre deux sujets sérieux. Exemple : ', lien: ['une calculatrice qui boude', 'https://lebienheureux.be/2026/12/ia-boudeuse-calculatrice-casio-ustm-1/'], questions: [
+      { cle: 'cocasse', type: 'u', titre: 'À lire, c\'est', choix: [['drole', 'Drôle'], ['sourire', 'Un sourire en coin, et c\'est bien'], ['inegal', 'Selon les jours'], ['effort', 'Pas drôle, mais on sent l\'effort']] },
+      { cle: 'cocasse-place', type: 'u', titre: 'Faut-il la mettre à part, pour qu\'elle ne se noie pas ?', choix: [['a-part', 'Oui, un coin rien qu\'à elle'], ['melangee', 'Non, la surprise fait son charme'], ['noyee', 'Déjà noyée : je ne l\'avais jamais vue'], ['sans', 'Vous pouvez la laisser couler']] }
+    ] },
+    { nom: 'sondage-estelle', titre: 'Estelle, la nouvelle voix', mot: 'Elle lit nos articles quand vous touchez « Écouter », y compris les phrases interminables, et sans soupirer.', questions: [
+      { cle: 'ecoute', type: 'u', titre: 'Vous l\'avez déjà écoutée ?', choix: [['souvent', 'Souvent'], ['une-fois', 'Une fois, par curiosité'], ['jamais', 'Jamais'], ['ah-bon', 'Il y a une voix ?']] },
+      { cle: 'voix', type: 'u', titre: 'Sa voix', choix: [['agreable', 'Agréable'], ['correcte', 'Correcte, sans plus'], ['monotone', 'Un peu monotone'], ['crispe', 'Elle me crispe']] },
+      { cle: 'debit', type: 'u', titre: 'Son débit', choix: [['lent', 'Trop lent'], ['bien', 'Comme il faut'], ['rapide', 'Trop rapide']] },
+      { cle: 'ou', type: 'm', titre: 'Où l\'écouteriez-vous ?', choix: [['voiture', 'En voiture'], ['train', 'Dans le train, à l\'arrêt'], ['cuisine', 'En cuisinant'], ['lit', 'Au lit, pour m\'endormir informé'], ['nulle-part', 'Nulle part, je sais lire']] },
+      { cle: 'mieux', type: 'm', titre: 'Ce qui l\'améliorerait', choix: [['noms', 'Mieux dire les noms étrangers'], ['vivant', 'Un ton plus vivant'], ['autre-voix', 'Une autre voix au choix'], ['resume', 'Un résumé plutôt que tout l\'article']] }
+    ] },
+    { nom: 'sondage-app', titre: 'L\'app', mot: 'Cochez ce qui vous servirait vraiment, pas ce qui fait bien dans un sondage.', questions: [
+      { cle: 'utile', type: 'm', titre: 'Le plus utile, selon vous', choix: [['pause', 'La pause de 2, 5 ou 10 minutes'], ['ecouter', 'L\'écoute, écran éteint'], ['hors-ligne', 'La lecture sans réseau'], ['secours', 'Secours, après une arnaque'], ['a-faire', 'Les dates à ne pas rater'], ['labo', 'Le Labo, pour nettoyer liens et photos'], ['article-change', 'Savoir qu\'un article lu a changé'], ['mots', 'Les mots compliqués expliqués'], ['confort', 'Le grand confort de lecture'], ['widget', 'La une sur l\'écran d\'accueil']] },
+      { cle: 'telephone', type: 'u', titre: 'Votre téléphone', choix: [['iphone', 'Un iPhone'], ['android', 'Un Android'], ['les-deux', 'Les deux'], ['aucun', 'Ni l\'un ni l\'autre']] },
+      { cle: 'notification', type: 'u', titre: 'La seule notification que vous toléreriez', choix: [['une', 'La une, une fois par jour'], ['alerte', 'Une arnaque ou une faille grave'], ['dates', 'Une date à ne pas rater'], ['aucune', 'Aucune, par pitié']] },
+      { cle: 'texte', type: 'u', titre: 'Le texte du journal, sur votre écran', choix: [['petit', 'Trop petit'], ['bien', 'Lisible'], ['bras', 'Lisible, bras tendu'], ['grand', 'Trop grand']] }
+    ] },
+    { nom: 'sondage-pliants', titre: 'Les téléphones pliants', mot: 'iPhone Duo, Galaxy Z Fold et leurs cousins à charnière.', questions: [
+      { cle: 'pliant', type: 'u', titre: 'Vous et les pliants', choix: [['oui', 'J\'en ai un'], ['envie', 'J\'y pense'], ['non', 'Non merci']] },
+      { cle: 'frein', type: 'm', titre: 'Ce qui vous retient', choix: [['prix', 'Le prix'], ['solidite', 'La solidité'], ['pli', 'Le pli au milieu'], ['poids', 'L\'épaisseur et le poids'], ['utilite', 'Je ne vois pas à quoi ça sert'], ['rien', 'Rien, hélas pour mon compte en banque']] },
+      { cle: 'deplie', type: 'u', titre: 'Une fois l\'écran déplié, le journal serait', choix: [['deux-colonnes', 'En deux colonnes, comme sur papier'], ['liste-article', 'La liste à gauche, l\'article à droite'], ['plus-grand', 'Pareil, en plus grand']] }
+    ] },
+    { nom: 'sondage-fin', titre: 'Le mot de la fin', mot: 'Vous êtes allé au bout. Nous n\'osions pas l\'espérer.', questions: [
+      { cle: 'conseil', type: 'u', titre: 'Vous conseilleriez le journal', choix: [['ami', 'À un ami'], ['ennemi', 'À un ennemi'], ['deux', 'Aux deux'], ['personne', 'À personne, je garde l\'adresse']] },
+      { cle: 'suggestion', type: 't', titre: 'Suggestion :', aide: 'Ce qui manque, ce qui vous agace, ce que nous n\'avons pas osé demander. 450 signes, sans donnée personnelle.' }
     ] }
   ];
   function el(nom, attributs, texte) {
@@ -47,66 +90,131 @@
     if (texte) { e.textContent = texte; }
     return e;
   }
-  function vider() { while (boite.firstChild) { boite.removeChild(boite.firstChild); } }
-  if (Date.now() >= FIN) { vider(); boite.appendChild(el('p', { 'class': 'merci' }, 'Le sondage est clos. Merci à toutes celles et ceux qui ont répondu.')); return; }
+  function message(texte, prendreLeFocus) {
+    var m = el('p', { 'class': 'merci', role: 'status', tabindex: '-1' }, texte);
+    while (boite.firstChild) { boite.removeChild(boite.firstChild); }
+    boite.appendChild(m);
+    if (prendreLeFocus) { m.focus(); }
+  }
+  function dejaVote() { try { return localStorage.getItem(MEMO) === '1'; } catch (e) { return false; } }
+  if (Date.now() >= FIN) { message('Le sondage est clos depuis le dimanche 3 janvier. Merci à toutes celles et ceux qui ont répondu : le capybara dépouille, et les résultats seront publiés ici.'); return; }
+  if (dejaVote()) { message('Votre bulletin est déjà dans l\'urne, merci. Un par appareil : nous tenons à notre réputation de démocratie.'); return; }
 
-  var form = el('form', { 'aria-label': 'Sondage sur l\'app du Bien Heureux', novalidate: '' });
-  QUESTIONS.forEach(function (q) {
-    var f = el('fieldset'), l = el('legend', {}, q.titre);
-    if (q.aide) { l.appendChild(el('span', { 'class': 'aide' }, q.aide)); }
-    f.appendChild(l);
+  var debut = Date.now(), etape = 0, partis = {}, dernier = {};
+  var form = el('form', { 'aria-label': 'Sondage du Bien Heureux', novalidate: '' });
+  var avance = el('div', { 'class': 'avance' }), compte = el('span'), jauge = el('progress', { max: String(THEMES.length), 'aria-hidden': 'true' });
+  avance.appendChild(compte); avance.appendChild(jauge); form.appendChild(avance);
+
+  function options(q, nom, etiquette) {
+    var d = el('div', { 'class': 'choix' });
+    if (etiquette) { d.setAttribute('role', 'group'); d.setAttribute('aria-label', etiquette); }
     q.choix.forEach(function (c) {
-      var ligne = el('label', { 'class': 'choix' });
-      ligne.appendChild(el('input', { type: q.type, name: q.cle, value: c[0] }));
-      ligne.appendChild(el('span', {}, c[1]));
-      f.appendChild(ligne);
+      var l = el('label'), i = el('input', { type: q.type === 'm' ? 'checkbox' : 'radio', name: nom, value: c[0] });
+      // Un second toucher sur la même réponse la retire.
+      if (q.type !== 'm') { i.addEventListener('click', function () { if (dernier[nom] === c[0]) { i.checked = false; dernier[nom] = ''; } else { dernier[nom] = c[0]; } }); }
+      l.appendChild(i); l.appendChild(el('span', {}, c[1])); d.appendChild(l);
     });
-    form.appendChild(f);
+    return d;
+  }
+  THEMES.forEach(function (t) {
+    var s = el('div');
+    t.tete = el('p', { 'class': 'theme', role: 'heading', 'aria-level': '4', tabindex: '-1' }, t.titre);
+    s.appendChild(t.tete);
+    var mot = el('p', { 'class': 'mot' }, t.mot);
+    if (t.lien) { mot.appendChild(el('a', { href: t.lien[1], target: '_blank', rel: 'noopener' }, t.lien[0])); mot.appendChild(document.createTextNode('.')); }
+    s.appendChild(mot);
+    t.questions.forEach(function (q) {
+      var f = el('fieldset'), l = el('legend');
+      if (q.type === 't') {
+        l.appendChild(el('label', { 'for': 'sondage-' + q.cle }, q.titre));
+        l.appendChild(document.createTextNode(' '));
+        l.appendChild(el('span', { 'class': 'aide' }, q.aide));
+        f.appendChild(l);
+        f.appendChild(el('textarea', { id: 'sondage-' + q.cle, name: q.cle, maxlength: '450', rows: '4' }));
+      } else {
+        l.textContent = q.titre;
+        if (q.type === 'm') { l.appendChild(document.createTextNode(' ')); l.appendChild(el('span', { 'class': 'aide' }, '(plusieurs choix)')); }
+        f.appendChild(l);
+        if (q.type === 'g') {
+          q.rangs.forEach(function (r) {
+            var ligne = el('div', { 'class': 'rang' });
+            ligne.appendChild(el('span', {}, r[1]));
+            ligne.appendChild(options(q, q.cle + '-' + r[0], r[1]));
+            f.appendChild(ligne);
+          });
+        } else { f.appendChild(options(q, q.cle)); }
+      }
+      s.appendChild(f);
+    });
+    t.bloc = s; form.appendChild(s);
   });
-  var libre = el('fieldset'), titre = el('legend');
-  var etiquette = el('label', { 'for': 'sondage-suggestion' }, 'Suggestion :');
-  titre.appendChild(etiquette);
-  titre.appendChild(el('span', { 'class': 'aide' }, 'Ce qui manque, ce qui vous agacerait. 450 signes, rien de personnel.'));
-  libre.appendChild(titre);
-  var texte = el('textarea', { id: 'sondage-suggestion', name: 'suggestion', maxlength: '450', rows: '4' });
-  libre.appendChild(texte);
-  form.appendChild(libre);
-  var bouton = el('button', { type: 'submit' }, 'Envoyer');
-  var etat = el('p', { 'class': 'etat', role: 'status' });
-  form.appendChild(bouton);
-  form.appendChild(etat);
+  var extra = el('div', { 'class': 'extra', 'aria-hidden': 'true' }), site = el('input', { type: 'text', name: 'site', tabindex: '-1', autocomplete: 'off' });
+  extra.appendChild(site); form.appendChild(extra);
 
-  form.addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    if (bouton.disabled) { return; }
-    var reponses = {}, n = 0;
-    [].forEach.call(form.querySelectorAll('input:checked'), function (i) {
-      if (i.type === 'checkbox') { reponses[i.name + '-' + i.value] = 'oui'; } else { reponses[i.name] = i.value; }
+  var barre = el('div', { 'class': 'barre' });
+  var avant = el('button', { type: 'button', 'class': 'leger' }, 'Retour');
+  var suite = el('button', { type: 'button' }, 'Suite');
+  var assez = el('button', { type: 'button', 'class': 'lien' }, 'Envoyer et en rester là');
+  var etat = el('p', { 'class': 'etat', role: 'status' });
+  [avant, suite, assez].forEach(function (b) { barre.appendChild(b); });
+  form.appendChild(barre); form.appendChild(etat);
+
+  function montrer(n, bouger) {
+    etape = n;
+    THEMES.forEach(function (t, i) { t.bloc.hidden = i !== n; });
+    compte.textContent = 'Thème ' + (n + 1) + ' sur ' + THEMES.length;
+    jauge.value = n + 1;
+    avant.hidden = n === 0;
+    assez.hidden = n === THEMES.length - 1;
+    suite.textContent = n === THEMES.length - 1 ? 'Envoyer' : 'Suite';
+    etat.textContent = '';
+    if (bouger) { boite.scrollIntoView({ block: 'start' }); THEMES[n].tete.focus({ preventScroll: true }); }
+  }
+  function lire(t) {
+    var r = {}, n = 0;
+    [].forEach.call(t.bloc.querySelectorAll('input:checked'), function (i) {
+      if (i.type === 'checkbox') { r[i.name + '-' + i.value] = 'oui'; } else { r[i.name] = i.value; }
       n++;
     });
-    var s = texte.value.trim().slice(0, 450);
-    if (s) { reponses.suggestion = s; n++; }
-    if (!n) { etat.textContent = 'Cochez au moins une réponse, ou écrivez une suggestion.'; return; }
-    bouton.disabled = true;
-    etat.textContent = 'Envoi…';
-    fetch('https://lbh.saive.org/api/lecture', {
+    [].forEach.call(t.bloc.querySelectorAll('textarea'), function (a) { var s = a.value.trim().slice(0, 450); if (s) { r[a.name] = s; n++; } });
+    return n ? r : null;
+  }
+  function poster(t, reponses) {
+    return fetch('https://lbh.saive.org/api/lecture', {
       method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: 'event', payload: {
         website: 'b54eceec-3799-4efc-8d7a-a475d5f3f0ca', hostname: location.hostname, url: location.pathname,
-        title: 'Sondage app', language: navigator.language, screen: screen.width + 'x' + screen.height,
-        name: 'sondage-app', data: reponses } })
+        title: 'Sondage', language: navigator.language, screen: screen.width + 'x' + screen.height,
+        name: t.nom, data: reponses } })
     }).then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.json(); }).then(function (j) {
       if (!j || !j.cache) { throw new Error('refus'); }
-      vider();
-      var m = el('p', { 'class': 'merci', role: 'status', tabindex: '-1' }, 'Merci, c\'est noté. Le capybara dépouille début janvier, et nous publierons les résultats ici.');
-      boite.appendChild(m);
-      m.focus();
-    }).catch(function () {
-      bouton.disabled = false;
+      partis[t.nom] = true;
+    });
+  }
+  function merci() {
+    try { localStorage.setItem(MEMO, '1'); } catch (e) { /* stockage refusé : tant pis */ }
+    message('Merci, c\'est noté. Le capybara dépouille début janvier, et nous publierons les résultats ici, y compris les vexants.', true);
+  }
+  function envoyer() {
+    var bulletins = [];
+    THEMES.forEach(function (t) { var r = lire(t); if (r) { bulletins.push([t, r]); } });
+    if (!bulletins.length) { etat.textContent = 'Cochez au moins une réponse. Le vote blanc a son charme, mais il remplit mal un tableau.'; return; }
+    if (dejaVote() || site.value) { merci(); return; }
+    [avant, suite, assez].forEach(function (b) { b.disabled = true; });
+    etat.textContent = 'Envoi…';
+    var file = new Promise(function (ok) { setTimeout(ok, Math.max(0, 4000 - (Date.now() - debut))); });
+    bulletins.forEach(function (b) { file = file.then(function () { return partis[b[0].nom] ? null : poster(b[0], b[1]); }); });
+    file.then(merci).catch(function () {
+      [avant, suite, assez].forEach(function (b) { b.disabled = false; });
       etat.textContent = 'L\'envoi n\'a pas abouti, sans doute à cause d\'un bloqueur ou du réseau. Réessayez, ou écrivez-nous à capibara@lebienheureux.be.';
     });
-  });
-  vider();
+  }
+  avant.addEventListener('click', function () { montrer(etape - 1, true); });
+  suite.addEventListener('click', function () { if (etape === THEMES.length - 1) { envoyer(); } else { montrer(etape + 1, true); } });
+  assez.addEventListener('click', envoyer);
+  form.addEventListener('submit', function (ev) { ev.preventDefault(); });
+  montrer(0, false);
+  while (boite.firstChild) { boite.removeChild(boite.firstChild); }
   boite.appendChild(form);
 })();
 </script>
