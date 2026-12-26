@@ -487,5 +487,5 @@ void main() {
     for (final f in TexteADire.liaisons) {
       expect(File(f).existsSync(), isTrue, reason: f);
     }
-  }, skip: 'enregistrées par le Mac, à ajouter');
+  });
 }
