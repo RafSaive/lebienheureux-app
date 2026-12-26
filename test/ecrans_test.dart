@@ -80,7 +80,7 @@ void main() {
       await toucher(t, 'Suite');
       await toucher(t, 'iPhone');
       await toucher(t, 'Suite');
-      expect(find.text('Des notifications rares'), findsOneWidget);
+      expect(find.text('Les notifications de votre choix'), findsOneWidget);
       for (final s in t.widgetList<Switch>(find.byType(Switch))) {
         expect(s.value, isFalse);
       }
@@ -135,6 +135,28 @@ void main() {
       expect(avertisseur.demandes, 1);
       expect(Avis.values.where(Reglages(prefs).avis), hasLength(1));
       expect(find.text(avisRefuses), findsNothing);
+    });
+
+    testWidgets('chaque nouvel article, si on le demande', (t) async {
+      final avertisseur = AvertisseurFactice();
+      final prefs = await lancer(
+        t,
+        client: site,
+        telephone: faux(maintenant: noel, avertisseur: avertisseur),
+        reglages: const {},
+      );
+      await toucher(t, 'Taille classique du journal');
+      await toucher(t, 'Suite');
+      await toucher(t, 'Suite');
+      expect(Reglages(prefs).avis(Avis.publications), isFalse);
+      await t.ensureVisible(find.byType(Switch).last);
+      await t.tap(find.byType(Switch).last);
+      await t.pumpAndSettle();
+      expect(avertisseur.demandes, 1);
+      expect(Reglages(prefs).avis(Avis.publications), isTrue);
+      expect(find.textContaining('📰 Nouvel article'), findsOneWidget);
+      await t.pump(const Duration(seconds: 2));
+      expect(avertisseur.programmes.last, {Avis.publications});
     });
 
     testWidgets('un refus s’explique et ne laisse rien d’allumé', (t) async {

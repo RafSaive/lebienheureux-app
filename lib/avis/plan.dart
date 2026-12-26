@@ -25,7 +25,8 @@ class AvisPrevu {
 /// La règle affichée dans l'app. Le code ci-dessous la fait respecter.
 const regleAvis =
     'Une notification par jour au maximum, sauf faille urgente sur l’un de vos '
-    'appareils. Aucune entre 22 h et 7 h.';
+    'appareils, ou si vous demandez chaque nouvel article. Aucune entre 22 h '
+    'et 7 h.';
 
 /// Ce que le lecteur lit quand son téléphone refuse les notifications.
 const avisRefuses =
@@ -37,7 +38,7 @@ const avisEnPanne =
     'L’app n’a pas réussi à préparer les notifications. Réessayez dans un '
     'instant.';
 
-/// Les quatre choix, expliqués avant de demander quoi que ce soit : le titre,
+/// Tous les choix, expliqués avant de demander quoi que ce soit : le titre,
 /// ce qui arrive, un exemple.
 const explicationsAvis = {
   Avis.reveil: (
@@ -64,6 +65,13 @@ const explicationsAvis = {
         'arriver quelques heures après l’article.',
     '⚠️ iPhone : à lire aujourd’hui.',
   ),
+  Avis.publications: (
+    'Chaque nouvel article',
+    'Son titre, sans bruit, à chaque parution : il y en a plusieurs par jour. '
+        'L’app va voir sur le site quand le téléphone le permet, donc quelques '
+        'minutes ou quelques heures après l’article.',
+    '📰 Nouvel article : GTA VI, un mois après.',
+  ),
 };
 
 /// Jours de Réveil programmés d'avance. Si l'app n'est plus ouverte pendant
@@ -74,6 +82,20 @@ const _idReveil = 100;
 const _idEcheance = 200;
 const idDossier = 300;
 const idFaille = 400;
+const idPublications = 500;
+
+/// Chaque article a sa notification : 1000 + son numéro.
+const _idArticle = 1000;
+
+/// Au-delà, les nouveaux articles tiennent dans une seule notification.
+const publicationsUneParUne = 3;
+
+/// Un article plus ancien n'est plus une nouveauté : le téléphone est resté
+/// longtemps éteint, ou une vieille page a été remise en ligne.
+const _fraicheur = Duration(hours: 24);
+
+/// De 22 h à 7 h, rien ne part : l'article attendra le matin.
+bool estLaNuit(DateTime d) => d.hour >= 22 || d.hour < 7;
 
 const _reveils = [
   'Le journal du matin est servi. Le café, c’est vous qui voyez.',
@@ -155,15 +177,23 @@ class AvisImmediat {
     required this.id,
     required this.titre,
     required this.texte,
-    required this.article,
+    this.article,
     this.urgent = false,
   });
 
   final int id;
   final String titre;
   final String texte;
-  final Article article;
+
+  /// L'article annoncé, ou null pour plusieurs à la fois.
+  final Article? article;
   final bool urgent;
+
+  /// Ce qu'on ouvre en la touchant.
+  String get lien => switch (article) {
+    final a? => 'lebienheureux://article/${a.id}',
+    null => 'lebienheureux://journal',
+  };
 }
 
 /// Choisit au plus une notification parmi les articles parus depuis la
@@ -176,7 +206,7 @@ AvisImmediat? choisirAvis({
   required Map<int, String> dossiers,
   required bool dejaUnAujourdhui,
 }) {
-  if (maintenant.hour >= 22 || maintenant.hour < 7) return null;
+  if (estLaNuit(maintenant)) return null;
 
   if (reglages.avis(Avis.failles)) {
     for (final a in nouveaux) {
@@ -205,4 +235,47 @@ AvisImmediat? choisirAvis({
     }
   }
   return null;
+}
+
+/// Les articles de [liste], du plus récent au plus ancien, que le lecteur n'a
+/// pas encore pu voir. Ceux qui suivent le dernier article connu sont plus
+/// vieux que lui : ils n'ont rien de nouveau.
+List<Article> parusDepuis(List<Article> liste, Set<int> connus) {
+  final dernier = liste.lastIndexWhere((a) => connus.contains(a.id));
+  return [
+    for (final a in dernier < 0 ? liste : liste.take(dernier))
+      if (!connus.contains(a.id)) a,
+  ];
+}
+
+/// Pour qui demande chaque nouvel article : un titre par notification, ou une
+/// seule pour tous quand il y en a beaucoup d'un coup.
+List<AvisImmediat> annoncer({
+  required DateTime maintenant,
+  required List<Article> nouveaux,
+}) {
+  if (estLaNuit(maintenant)) return const [];
+  final frais = [
+    for (final a in nouveaux)
+      if (maintenant.difference(a.date) < _fraicheur) a,
+  ];
+  if (frais.length > publicationsUneParUne) {
+    return [
+      AvisImmediat(
+        id: idPublications,
+        titre: '📰 ${frais.length} nouveaux articles',
+        texte: [for (final a in frais) a.title].join('\n'),
+      ),
+    ];
+  }
+  // Le plus récent part en dernier : c'est lui qui reste au-dessus.
+  return [
+    for (final a in frais.reversed)
+      AvisImmediat(
+        id: _idArticle + a.id,
+        titre: '📰 Nouvel article',
+        texte: a.title,
+        article: a,
+      ),
+  ];
 }

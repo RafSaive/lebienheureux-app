@@ -288,7 +288,7 @@ class _Avis extends StatelessWidget {
   Widget build(BuildContext context) => const EnDeux(
     debut: [
       TitrePage(
-        'Des notifications rares',
+        'Les notifications de votre choix',
         note:
             'Tout est éteint au départ, et le journal marche très bien sans. '
             'Si vous en voulez, choisissez lesquelles : votre téléphone vous '

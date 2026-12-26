@@ -144,7 +144,8 @@ class Compteur {
   void pauseChoisie(int minutes) =>
       _evenement('pause-choisie', {'minutes': minutes});
 
-  /// « Tout le journal », ouvert depuis le `haut` ou la `fin` de la pause.
+  /// « Tout le journal », ouvert depuis le `haut` ou la `fin` de la pause, ou
+  /// par une `notification`.
   void toutLeJournal(String depuis) =>
       _evenement('tout-le-journal', {'depuis': depuis});
 

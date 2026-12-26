@@ -25,8 +25,8 @@ enum Emporter {
   final String libelle;
 }
 
-/// Les quatre notifications que l'app sait envoyer. Toutes éteintes au départ.
-enum Avis { reveil, echeances, dossiers, failles }
+/// Les notifications que l'app sait envoyer. Toutes éteintes au départ.
+enum Avis { reveil, echeances, dossiers, failles, publications }
 
 /// Réglages mémorisés sur l'appareil, et seulement là.
 class Reglages extends ChangeNotifier {

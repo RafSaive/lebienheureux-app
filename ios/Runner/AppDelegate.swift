@@ -20,8 +20,12 @@ import workmanager_apple
     WorkmanagerPlugin.setPluginRegistrantCallback { registre in
       GeneratedPluginRegistrant.register(with: registre)
     }
+    // Qui demande chaque nouvel article laisse l'iPhone passer dès quinze
+    // minutes ; le moment exact reste sa décision.
+    let chaqueArticle = UserDefaults.standard.bool(forKey: "flutter.avis_publications")
     WorkmanagerPlugin.registerPeriodicTask(
-      withIdentifier: Self.tacheVerifier, earliestBeginInSeconds: NSNumber(value: 3 * 60 * 60))
+      withIdentifier: Self.tacheVerifier,
+      earliestBeginInSeconds: NSNumber(value: (chaqueArticle ? 15 : 3 * 60) * 60))
 
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }

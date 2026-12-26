@@ -50,7 +50,7 @@ GRAND CONFORT
 De grands caractères, de gros boutons, l’écoute en premier et le numéro d’un proche à portée de pouce.
 
 POLI
-Les notifications sont éteintes au départ. Quatre widgets font le même travail sans sonner : la une, la pause, la prochaine date, un dossier.
+Les notifications sont éteintes au départ. Vous choisissez lesquelles allumer, jusqu’à une par nouvel article. Quatre widgets font le même travail sans sonner : la une, la pause, la prochaine date, un dossier.
 
 DISCRET
 Aucun traceur publicitaire. Un compteur sans identifiant nous dit combien vous êtes, jamais qui vous êtes. Il est expliqué au premier lancement, et il se coupe.

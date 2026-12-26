@@ -17,7 +17,8 @@ import '../state/pause_controller.dart';
 import '../state/reglages.dart';
 import 'avertisseur.dart';
 
-/// La vérification en arrière-plan : quelques fois par jour, quand le téléphone
+/// La vérification en arrière-plan : quelques fois par jour, ou tous les quarts
+/// d'heure pour qui demande chaque nouvel article, quand le téléphone
 /// le permet, et seulement si un widget est posé ou une notification allumée.
 @pragma('vm:entry-point')
 void verifierEnFond() {
@@ -30,9 +31,11 @@ void verifierEnFond() {
     final api = WpApi();
     for (final etape in [
       () async {
-        if (await PetitsWidgets.poses()) {
-          await rafraichirWidgets(api, store, reglages);
-        }
+        if (!await PetitsWidgets.poses()) return;
+        final maintenant = DateTime.now();
+        if (!widgetsPerimes(store, maintenant)) return;
+        await rafraichirWidgets(api, store, reglages);
+        await store.ecrire(_cleWidgets, maintenant.toIso8601String());
       },
       () => AvertisseurTelephone().verifier(api, store, reglages),
     ]) {
@@ -44,6 +47,18 @@ void verifierEnFond() {
     }
     return true;
   });
+}
+
+const _cleWidgets = 'widgets_le';
+
+/// Qui demande chaque nouvel article fait passer la vérification tous les
+/// quarts d'heure. Les widgets, eux, rechargent toute la une : ils gardent leur
+/// rythme de quelques fois par jour, pour la batterie et le forfait.
+bool widgetsPerimes(LocalStore store, DateTime maintenant) {
+  final json = store.lire(_cleWidgets);
+  final dernier = json is String ? DateTime.tryParse(json) : null;
+  return dernier == null ||
+      maintenant.difference(dernier).abs() > const Duration(minutes: 165);
 }
 
 /// Recompose la pause comme le ferait l'app ouverte, et la donne aux widgets :

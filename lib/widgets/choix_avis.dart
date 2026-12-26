@@ -7,7 +7,7 @@ import '../state/reglages.dart';
 import '../theme.dart';
 import 'ecran.dart';
 
-/// Les quatre notifications, une par une, chacune expliquée. Le téléphone ne
+/// Les notifications, une par une, chacune expliquée. Le téléphone ne
 /// demande l'autorisation qu'au premier interrupteur allumé.
 class ChoixAvis extends StatefulWidget {
   const ChoixAvis({super.key});

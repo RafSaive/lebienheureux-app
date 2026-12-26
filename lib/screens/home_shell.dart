@@ -160,6 +160,8 @@ class _HomeShellState extends State<HomeShell> {
             for (final slug in AppConfig.homeSections) journal.section(slug),
           ],
         );
+      case 'journal':
+        _toutLeJournal('notification');
       case 'dossier':
         _aller(_dossiers);
         if (id != null) ouvrirDossier(context, id);

@@ -8,6 +8,7 @@ import '../config.dart';
 import '../models/echeance.dart';
 import '../services/compteur.dart';
 import '../services/emporteur.dart';
+import '../services/local_store.dart';
 import '../services/petits_widgets.dart';
 import '../services/une_widget.dart';
 import '../services/wp_api.dart';
@@ -48,6 +49,7 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
   late final PauseController _pause = context.read();
   late final Emporteur _emporteur = context.read();
   late final Avertisseur _avertisseur = context.read();
+  late final LocalStore _store = context.read();
   late final Compteur _compteur = context.read();
 
   late DateTime _chargeLe = _horloge.maintenant;
@@ -114,6 +116,7 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
     UneWidget.refresh();
     _emporteur.emporter(_une.articles.take(AppConfig.perPageUne).toList());
     _memoire.verifier(_api, _une.articles);
+    AvertisseurTelephone.retenirAffiches(_store, _une.articles);
     _aFaire.rafraichir(
       rubriques: {for (final c in _journal.categories) c.id: c.name},
     );

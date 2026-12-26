@@ -32,7 +32,7 @@ Gratuite, et elle le restera, comme le journal. Sans compte, sans pub. Les artic
 **Sans rien demander**
 - Pas de compte, pas de pub, aucun traceur
 - Un compteur sans identifiant, expliqué au premier lancement et qui se coupe : combien de lecteurs, jamais lesquels (voir plus bas)
-- Notifications éteintes au départ, chacune expliquée ; le téléphone les fabrique lui-même, sans serveur
+- Notifications éteintes au départ, chacune expliquée, jusqu'à une par nouvel article pour qui le demande ; le téléphone les fabrique lui-même, sans serveur
 - « La notification polie » : quatre widgets (la une, la pause, la prochaine date, un dossier)
 - **Grand confort** : grands caractères, gros boutons, trois onglets, l'écoute en premier, le numéro d'un proche
 
@@ -90,7 +90,7 @@ L'app ajoute ses propres unités à l'Umami du site (`lib/services/compteur.dart
 | `article-lu` | un article lu jusqu'au bout, en un temps crédible (un quart du temps annoncé au moins) |
 | `ecoute`, `temps-d-ecoute` | un article écouté : quelle voix, combien de temps, terminé ou non |
 | `pause-choisie`, `pause-finie` | 2, 5 ou 10 minutes ; une pause lue en entier |
-| `tout-le-journal` | « Tout le journal » touché en haut de la pause, ou à la fin |
+| `tout-le-journal` | « Tout le journal » touché en haut de la pause, à la fin, ou dans une notification |
 | `defilement` | 40, 100, 200, 400 ou 1000 articles déroulés dans une liste |
 | `recherche` | une recherche, qui a trouvé ou non ; jamais les mots |
 | `partage` | un article ou une phrase partagés |

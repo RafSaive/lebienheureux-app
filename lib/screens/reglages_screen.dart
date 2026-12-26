@@ -56,11 +56,13 @@ class ReglagesScreen extends StatelessWidget {
         const Etiquette(label: 'Et aussi'),
         LigneLien(
           titre: 'Notifications',
-          texte: r.auMoinsUnAvis
+          texte: r.avis(Avis.publications)
+              ? 'Une à chaque nouvel article'
+              : r.auMoinsUnAvis
               ? 'Une par jour au maximum, hors urgence'
               : 'Toutes éteintes',
           onTap: () => page('Notifications', const [
-            TitrePage('Des notifications rares'),
+            TitrePage('Les notifications de votre choix'),
             ChoixAvis(),
           ]),
         ),

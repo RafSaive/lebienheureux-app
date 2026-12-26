@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/avis/plan.dart';
 import 'package:lebienheureux/models/appareils.dart';
+import 'package:lebienheureux/models/article.dart';
 import 'package:lebienheureux/models/echeance.dart';
 import 'package:lebienheureux/state/reglages.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -152,6 +153,81 @@ void main() {
     test('rien pour un appareil qu’on n’a pas', () async {
       await reglages.basculerAppareil('iphone');
       expect(choisir([faille]), isNull);
+    });
+  });
+
+  group('Chaque nouvel article', () {
+    // Du plus récent au plus ancien, un par heure, comme le site les donne.
+    List<Article> parus(List<int> ids) => [
+      for (final (i, id) in ids.indexed)
+        article(
+          id,
+          titre: 'Article $id',
+          date: midi.subtract(Duration(hours: i)),
+        ),
+    ];
+    List<int> depuis(List<int> liste, Set<int> connus) => [
+      for (final a in parusDepuis(parus(liste), connus)) a.id,
+    ];
+
+    test('est éteint au départ', () async {
+      SharedPreferences.setMockInitialValues({});
+      final r = Reglages(await SharedPreferences.getInstance());
+      expect(r.avis(Avis.publications), isFalse);
+    });
+
+    test('ne retient que ce que le lecteur n’a pas vu', () {
+      expect(depuis([9, 8, 7, 6], {8, 7, 6}), [9]);
+      expect(depuis([9, 8, 7, 6], {9, 8, 7, 6}), isEmpty);
+      // Une parution antidatée se glisse sous la dernière : elle compte.
+      expect(depuis([9, 8, 7, 6], {9, 7, 6}), [8]);
+      // L'app n'avait montré que les deux premiers : la suite est plus vieille.
+      expect(depuis([9, 8, 7, 6], {8, 7}), [9]);
+      expect(depuis([9, 8, 7, 6], {3, 2}), [9, 8, 7, 6]);
+    });
+
+    test('a sa notification, qui ouvre l’article', () {
+      final a = annoncer(maintenant: midi, nouveaux: parus([9, 8]));
+      expect([for (final x in a) x.texte], ['Article 8', 'Article 9']);
+      expect(a.last.titre, '📰 Nouvel article');
+      expect(a.last.lien, 'lebienheureux://article/9');
+      expect({for (final x in a) x.id}, hasLength(2));
+      expect(annoncer(maintenant: midi, nouveaux: const []), isEmpty);
+    });
+
+    test('au-delà de trois, une seule pour tous', () {
+      expect(
+        annoncer(maintenant: midi, nouveaux: parus([9, 8, 7])),
+        hasLength(3),
+      );
+      final a = annoncer(maintenant: midi, nouveaux: parus([9, 8, 7, 6]));
+      expect(a.single.titre, '📰 4 nouveaux articles');
+      expect(a.single.texte, 'Article 9\nArticle 8\nArticle 7\nArticle 6');
+      expect(a.single.lien, 'lebienheureux://journal');
+    });
+
+    test('attend 7 h, puis raconte la nuit', () {
+      final nuit = [article(9, date: DateTime(2026, 12, 23, 23, 30))];
+      for (final h in [0, 3, 6]) {
+        expect(
+          annoncer(maintenant: DateTime(2026, 12, 24, h), nouveaux: nuit),
+          isEmpty,
+        );
+      }
+      expect(
+        annoncer(maintenant: DateTime(2026, 12, 24, 7), nouveaux: nuit),
+        hasLength(1),
+      );
+    });
+
+    test('se tait sur ce qui a plus d’un jour', () {
+      expect(
+        annoncer(
+          maintenant: midi,
+          nouveaux: [article(9, date: DateTime(2026, 12, 23, 11))],
+        ),
+        isEmpty,
+      );
     });
   });
 }

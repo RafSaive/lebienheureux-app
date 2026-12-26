@@ -10,6 +10,7 @@ import 'package:timezone/data/latest_10y.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:workmanager/workmanager.dart';
 
+import '../models/article.dart';
 import '../models/echeance.dart';
 import '../services/local_store.dart';
 import '../services/wp_api.dart';
@@ -73,8 +74,9 @@ class AvertisseurMuet implements Avertisseur {
 const tacheVerifier = 'be.lebienheureux.lebienheureux.verifier';
 
 class AvertisseurTelephone implements Avertisseur {
-  AvertisseurTelephone();
+  AvertisseurTelephone({this.maintenant = DateTime.now});
 
+  final DateTime Function() maintenant;
   final _plugin = FlutterLocalNotificationsPlugin();
   final _touches = StreamController<Uri>.broadcast();
   Future<void>? _pret;
@@ -89,9 +91,25 @@ class AvertisseurTelephone implements Avertisseur {
     color: Color(0xFFA70003),
     category: AndroidNotificationCategory.reminder,
   );
-  static const details = NotificationDetails(
-    android: _canal,
-    iOS: DarwinNotificationDetails(presentSound: false),
+  static const _iPhone = DarwinNotificationDetails(presentSound: false);
+  static const details = NotificationDetails(android: _canal, iOS: _iPhone);
+
+  /// Un canal à part, sans son ni vibration : il y en a plusieurs par jour, et
+  /// Android permet de le couper sans toucher au reste.
+  static NotificationDetails _publication(String texte) => NotificationDetails(
+    android: AndroidNotificationDetails(
+      'publications',
+      'Chaque nouvel article',
+      channelDescription: 'Le titre de chaque article, à sa parution',
+      icon: 'ic_notification',
+      color: const Color(0xFFA70003),
+      category: AndroidNotificationCategory.recommendation,
+      playSound: false,
+      enableVibration: false,
+      // Dépliée, elle montre le titre en entier, ou tous les titres.
+      styleInformation: BigTextStyleInformation(texte),
+    ),
+    iOS: _iPhone,
   );
 
   /// Une seule fois, sauf après un échec : le prochain appel réessaie.
@@ -167,7 +185,7 @@ class AvertisseurTelephone implements Avertisseur {
     await _preparer();
     await _plugin.cancelAllPendingNotifications();
     for (final a in planifier(
-      maintenant: DateTime.now(),
+      maintenant: maintenant(),
       reveil: reglages.avis(Avis.reveil),
       echeances: reglages.avis(Avis.echeances),
       aRappeler: aRappeler,
@@ -194,9 +212,13 @@ class AvertisseurTelephone implements Avertisseur {
       await Workmanager().registerPeriodicTask(
         tacheVerifier,
         tacheVerifier,
-        frequency: const Duration(hours: 3),
+        // Quinze minutes, c'est le minimum d'Android. L'iPhone décide seul :
+        // voir AppDelegate.swift.
+        frequency: reglages.avis(Avis.publications)
+            ? const Duration(minutes: 15)
+            : const Duration(hours: 3),
         constraints: Constraints(networkType: NetworkType.connected),
-        existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+        existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
       );
     } else {
       await Workmanager().cancelByUniqueName(tacheVerifier);
@@ -205,14 +227,26 @@ class AvertisseurTelephone implements Avertisseur {
 
   static bool _surveille(Reglages r) =>
       (r.avis(Avis.dossiers) && r.dossiers.isNotEmpty) ||
-      (r.avis(Avis.failles) && r.appareils.isNotEmpty);
+      (r.avis(Avis.failles) && r.appareils.isNotEmpty) ||
+      r.avis(Avis.publications);
+
+  /// Autant de titres que la vérification en demande au site.
+  static const _titres = 30;
+  static const _cleAffiches = 'avis_affiches';
+
+  /// L'app ouverte vient de montrer ces articles : inutile de les annoncer.
+  static Future<void> retenirAffiches(LocalStore store, List<Article> liste) =>
+      store.ecrire(_cleAffiches, [for (final a in liste.take(_titres)) a.id]);
 
   /// En arrière-plan : demande au site ses derniers titres, comme le ferait un
   /// navigateur, et décide ici s'il y a de quoi prévenir le lecteur.
   Future<void> verifier(WpApi api, LocalStore store, Reglages reglages) async {
     if (!_surveille(reglages)) return;
-    final maintenant = DateTime.now();
-    final page = await api.fetchIndex(perPage: 30);
+    final maintenant = this.maintenant();
+    // La nuit, rien ne part et rien n'est marqué comme vu : le site sera
+    // regardé après 7 h.
+    if (estLaNuit(maintenant)) return;
+    final page = await api.fetchIndex(perPage: _titres);
 
     final json = store.lire('avis');
     final vus = json is Map
@@ -220,6 +254,8 @@ class AvertisseurTelephone implements Avertisseur {
         : null;
     final jour = '${maintenant.year}-${maintenant.month}-${maintenant.day}';
     final dernier = json is Map ? json['jour'] as String? : null;
+    final affiches = store.lire(_cleAffiches);
+    final connus = {...?vus, if (affiches is List) ...affiches.cast<int>()};
 
     AvisImmediat? avis;
     // Premier passage : on prend seulement ses repères.
@@ -236,22 +272,33 @@ class AvertisseurTelephone implements Avertisseur {
         dejaUnAujourdhui: dernier == jour || reglages.avis(Avis.reveil),
       );
     }
-    if (avis != null) {
-      await _preparer();
-      await _plugin.show(
-        id: avis.id,
-        title: avis.titre,
-        body: avis.texte,
-        notificationDetails: details,
-        payload: 'lebienheureux://article/${avis.article.id}',
-      );
+    if (avis != null) await _montrer(avis, details);
+    if (reglages.avis(Avis.publications) && connus.isNotEmpty) {
+      for (final a in annoncer(
+        maintenant: maintenant,
+        nouveaux: [
+          for (final a in parusDepuis(page.items, connus))
+            if (a.id != avis?.article?.id) a,
+        ],
+      )) {
+        await _montrer(a, _publication(a.texte));
+      }
     }
-    // La nuit, rien n'est marqué comme vu : ce sera regardé après 7 h.
-    if (maintenant.hour >= 22 || maintenant.hour < 7) return;
     await store.ecrire('avis', {
       'vus': [for (final a in page.items) a.id],
       'jour': avis != null ? jour : dernier,
     });
+  }
+
+  Future<void> _montrer(AvisImmediat a, NotificationDetails details) async {
+    await _preparer();
+    await _plugin.show(
+      id: a.id,
+      title: a.titre,
+      body: a.texte,
+      notificationDetails: details,
+      payload: a.lien,
+    );
   }
 }
 
