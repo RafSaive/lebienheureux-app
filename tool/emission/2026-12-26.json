@@ -1,0 +1,103 @@
+{
+  "edition": "2026-12-26",
+  "titre": "L'édition du samedi 26 décembre 2026",
+  "accueil": [
+    "Bonjour, et bienvenue dans l'édition du Bien Heureux. Nous sommes le samedi 26 décembre.",
+    "Au sommaire. Un parti politique belge dont les fichiers se promènent. Un écran pliable, sur lequel il ne faut surtout rien coller. Une question qui revient quatre fois : qui surveille l'intelligence artificielle ? Et une calculatrice qui refuse de calculer.",
+    "Dix-sept sujets, les plus importants d'abord. Si vous arrivez avant la fin, personne ne vous en voudra. Les yeux sur la route, ou sur le café. On y va."
+  ],
+  "sujets": [
+    {
+      "article": 4982,
+      "chapitre": "Le MR piraté",
+      "texte": "À la une. Donner son nom à un parti, c'est un engagement. Le donner à tout le monde, c'en est un autre, et personne n'avait signé pour celui-là."
+    },
+    {
+      "article": 4985,
+      "chapitre": "Intrusion chez TotalEnergies",
+      "texte": "Après la carte du parti, le contrat d'énergie. Même semaine, même mésaventure, autre fichier."
+    },
+    {
+      "article": 4988,
+      "chapitre": "Payer son amende française",
+      "texte": "Troisième fuite. Celle-ci a un talent particulier : elle a fermé le guichet, mais pas l'addition."
+    },
+    {
+      "article": 5110,
+      "chapitre": "États-Unis sans visa",
+      "texte": "Jusqu'ici, on se servait dans les fichiers sans demander. Voici quelqu'un qui demande. Et l'Europe a dit oui."
+    },
+    {
+      "article": 5104,
+      "chapitre": "Porte dérobée sous Linux",
+      "texte": "Un mot, maintenant, pour celles et ceux qui ont choisi Linux pour avoir la paix. Asseyez-vous."
+    },
+    {
+      "article": 5081,
+      "chapitre": "Bonnes fêtes et nos excuses",
+      "texte": "Cela commence à faire beaucoup. Vous trouvez aussi ? Nous avons compté, et nous avons même présenté nos excuses."
+    },
+    {
+      "article": 4877,
+      "chapitre": "iPhone Duo : pas de film",
+      "virgule": true,
+      "texte": "On respire. Fini, les fuites, voici les cadeaux. Et la meilleure façon d'en abîmer un dès le premier jour."
+    },
+    {
+      "article": 4875,
+      "chapitre": "Tablettes : combien d'années ?",
+      "texte": "Un cadeau qui vieillit bien, cela se choisit. Pour les tablettes, la réponse est même écrite quelque part. Encore fallait-il aller la lire."
+    },
+    {
+      "article": 4886,
+      "chapitre": "Vos écouteurs dans l'avion",
+      "texte": "Toujours au rayon des cadeaux : des écouteurs neufs, et un siège d'avion qui n'a jamais entendu parler d'eux."
+    },
+    {
+      "article": 4880,
+      "chapitre": "OpenAI réclame une agence",
+      "virgule": true,
+      "texte": "Place à l'intelligence artificielle. Quatre sujets, et une seule question : qui surveille qui ?"
+    },
+    {
+      "article": 4883,
+      "chapitre": "ARTEX et le Pentagone",
+      "texte": "Qui surveille qui, disions-nous. Au Pentagone, la question s'est posée de façon très concrète."
+    },
+    {
+      "article": 4994,
+      "chapitre": "EIM-1 : la mise à jour",
+      "texte": "D'autres agents, une autre histoire. Nous vous l'avions racontée. Elle a gagné un détail, et le détail compte."
+    },
+    {
+      "article": 5107,
+      "chapitre": "L'IA et vos idées de santé",
+      "texte": "Dernier sujet de la série, à écouter avant de lui demander un avis médical. Avant, pas après."
+    },
+    {
+      "article": 5101,
+      "chapitre": "Le bric-à-brac",
+      "virgule": true,
+      "texte": "Voici notre bric-à-brac du soir. Il est persuadé qu'il est 21 heures. Ne le réveillez pas."
+    },
+    {
+      "article": 5113,
+      "chapitre": "Le hasard dans les études",
+      "texte": "De la science, à présent. Avec des chiffres, beaucoup de chiffres, et une question toute simple : d'où sortent-ils ?"
+    },
+    {
+      "article": 4991,
+      "chapitre": "La calculatrice boudeuse",
+      "texte": "Promise en début d'édition, la voici. La calculatrice qui avait mieux à faire."
+    },
+    {
+      "article": 5195,
+      "chapitre": "Une app pour janvier",
+      "texte": "Et pour finir, une nouvelle de la maison. Cette fois, c'est vous qui avez la parole."
+    }
+  ],
+  "fin": [
+    "Et puis, c'est fini. C'était l'édition du samedi 26 décembre, écrite par la rédaction du Bien Heureux, et lue par Estelle, la voix de synthèse du journal.",
+    "Les articles, avec leurs sources et leurs tableaux, vous attendent sur lebienheureux.be. Bonne route, et bonne journée."
+  ]
+}
