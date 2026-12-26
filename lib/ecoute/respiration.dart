@@ -32,7 +32,9 @@ abstract final class Respiration {
     r'(?:sans|pour) (?!votre|notre|autre|quatre)[\p{L}\p{N}_]+(?:er|ir|re) |'
     r'en (?!avant)[\p{L}\p{N}_]+ant ))',
   );
-  static final _faible = _re(r' (?=dans )');
+
+  /// « la commande indiquée dans l’article » se dit d'une traite.
+  static final _faible = _re(" (?=dans (?!l[’']article))");
 
   /// Un groupe glissé entre le sujet et son verbe se referme avant le verbe.
   static final _verbe = _re(

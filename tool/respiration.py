@@ -30,7 +30,8 @@ _fort = re.compile(
     r"(?:sans|pour) (?!votre|notre|autre|quatre)\w+(?:er|ir|re) |"
     r"en (?!avant)\w+ant ))"
 )
-_faible = re.compile(r" (?=dans )")
+# « la commande indiquée dans l’article » se dit d'une traite.
+_faible = re.compile(r" (?=dans (?!l[’']article))")
 
 # Un groupe glissé entre le sujet et son verbe se referme avant le verbe.
 _verbe = re.compile(

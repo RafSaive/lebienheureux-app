@@ -92,7 +92,11 @@ class TexteADire {
       if (texte.isEmpty) continue;
       // Un intertitre ou une puce sans point final : la voix a besoin d'une
       // chute.
-      sortie.add(RegExp(r'[.!?…:»]$').hasMatch(texte) ? texte : '$texte.');
+      sortie.add(
+        RegExp(r'[.!?…:»]$').hasMatch(texte)
+            ? texte
+            : '${texte.replaceFirst(RegExp(r'\s*[;,]$'), '')}.',
+      );
     }
     return sortie;
   }

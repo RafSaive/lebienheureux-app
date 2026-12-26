@@ -10,16 +10,27 @@ abstract final class CodeADire {
 
   /// Le même HTML, où chaque commande est remplacée par ce qu'on en dit.
   static String remplacer(String html) {
-    var vus = 0;
+    var annonces = 0, etape = false;
+    // Une seule annonce par étape, donc entre deux intertitres.
+    String bloc(Match m) {
+      if (m[0]!.startsWith('<h')) {
+        etape = false;
+        return m[0]!;
+      }
+      if (m[3] != null) {
+        if (_dire(decodeEntities(m[4]!).trim(), '').$2 == null) return m[0]!;
+      } else if (!m[1]!.contains('code') && !m[2]!.contains('<code')) {
+        return '<p>${m[2]}</p>';
+      }
+      if (etape) return '';
+      etape = true;
+      return annonces++ == 0 ? lignes : encore;
+    }
+
     return html
-        .replaceAllMapped(_bloc, (m) {
-          if (!m[1]!.contains('code') && !m[2]!.contains('<code')) {
-            return '<p>${m[2]}</p>';
-          }
-          return vus++ == 0 ? lignes : encore;
-        })
+        .replaceAllMapped(_bloc, bloc)
         .replaceAllMapped(_code, _remplacer)
-        // « l'adresse écrite dans l'article ou l'adresse écrite dans… »
+        // « l'adresse indiquée dans l'article ou l'adresse indiquée… »
         .replaceAllMapped(_deuxFois, (m) => m[1]!);
   }
 
@@ -34,7 +45,12 @@ abstract final class CodeADire {
         : '${m[1]}$point';
   });
 
-  static final _bloc = RegExp(r'<pre\b([^>]*)>(.*?)</pre>', dotAll: true);
+  static final _bloc = RegExp(
+    r'<h[1-6]\b|<pre\b([^>]*)>(.*?)</pre>|'
+    // Un paragraphe ou une puce qui n'est qu'une commande.
+    r'<(p|li)\b[^>]*>\s*<code\b[^>]*>([^<]*)</code>\s*[.;:]?\s*</\3>',
+    dotAll: true,
+  );
   static final _code = RegExp(
     r'((?:[\p{L}\p{N}_’\x27-]+ ?(?:: ?)?)?)<code\b[^>]*>(.*?)</code>',
     dotAll: true,
@@ -61,8 +77,8 @@ abstract final class CodeADire {
   /// Le mot qui précède annonce déjà la chose : on ne la nomme pas deux fois.
   static final _annonce = RegExp(
     r'^(?:.*[’\x27])?(?:(adresse|branche|clé|commande|erreur|instruction|ligne|'
-    r'option|valeur|variable)|chemin|code|dossier|fichier|nom|paquet|paramètre|'
-    r'réglage|répertoire|script)(s?)$',
+    r'option|valeur|variable)|chemin|code|dépôt|dossier|fichier|nom|paquet|'
+    r'paramètre|port|processus|réglage|répertoire|script|serveur|site)(s?)$',
     caseSensitive: false,
     dotAll: true,
   );
@@ -168,9 +184,9 @@ abstract final class CodeADire {
               .replaceAll('>', '&gt;');
     }
     if (_annonce.firstMatch(mot) case final a?) {
-      return '$mot écrit${a[1] == null ? '' : 'e'}${a[2]} dans l’article';
+      return '$mot indiqué${a[1] == null ? '' : 'e'}${a[2]} dans l’article';
     }
-    final suite = '$nom écrit$genre dans l’article';
+    final suite = '$nom indiqué$genre dans l’article';
     final article = 'aeiou'.contains(nom[0])
         ? 'l’'
         : genre.isEmpty
@@ -184,14 +200,19 @@ abstract final class CodeADire {
       'au' || 'à' => '${le ? 'au ' : 'à $article'}$suite',
       _ => null,
     };
-    if (remplace == null) return '$avant$article$suite';
+    if (remplace == null) {
+      final verbe = nom == 'commande' && mot.toLowerCase() == 'ouvrez'
+          ? '${mot[0] == 'O' ? 'L' : 'l'}ancez '
+          : avant;
+      return '$verbe$article$suite';
+    }
     return mot[0] == mot[0].toUpperCase()
         ? remplace[0].toUpperCase() + remplace.substring(1)
         : remplace;
   }
 
   static final _deuxFois = RegExp(
-    r'(([\p{L}\p{N}_]+?)s? (écrite?)s? dans l’article)'
+    r'(([\p{L}\p{N}_]+?)s? (indiquée?)s? dans l’article)'
     r'(?:(?:,| ou| et|, puis) (?:l’|la |le )\2 \3 dans l’article)+',
     unicode: true,
   );

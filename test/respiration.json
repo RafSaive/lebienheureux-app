@@ -102,5 +102,9 @@
   {
     "ecrit": "Le service restera gratuit pour tous les clients existants jusqu’au 31 mars prochain au plus tard.",
     "dit": "Le service restera gratuit pour tous les clients existants, jusqu’au 31 mars prochain au plus tard."
+  },
+  {
+    "ecrit": "Si vous ouvrez ce service au réseau de la maison avec le réglage indiqué dans l’article, fermez le port de votre routeur.",
+    "dit": "Si vous ouvrez ce service au réseau de la maison avec le réglage indiqué dans l’article, fermez le port de votre routeur."
   }
 ]

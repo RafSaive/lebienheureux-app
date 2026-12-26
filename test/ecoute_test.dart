@@ -53,6 +53,7 @@ void main() {
             '<figure class="wp-block-image"><img src="a.jpg">'
             '<figcaption>© Quelqu’un</figcaption></figure>'
             '<h3>Que faire</h3>'
+            '<ul><li>attendre\u00a0;</li></ul>'
             '<figure class="wp-block-table"><table><tr><td>42</td></tr></table>'
             '<figcaption>Les prix par opérateur</figcaption></figure>'
             '<p><em>Sources\u00a0: <a href="y">Le Soir</a></em></p>',
@@ -61,6 +62,7 @@ void main() {
         'Une panne.',
         'Le réseau tombe. Il revient.',
         'Que faire.',
+        'attendre.',
         'Un tableau est à voir dans l’article : Les prix par opérateur.',
       ]);
     });

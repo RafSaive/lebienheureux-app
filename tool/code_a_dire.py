@@ -15,7 +15,12 @@ import sys
 LIGNES = "<p>Les lignes à recopier sont dans l’article.</p>"
 ENCORE = "<p>À recopier depuis l’article.</p>"
 
-_bloc = re.compile(r"<pre\b([^>]*)>(.*?)</pre>", re.S)
+_bloc = re.compile(
+    r"<h[1-6]\b|<pre\b([^>]*)>(.*?)</pre>|"
+    # Un paragraphe ou une puce qui n'est qu'une commande.
+    r"<(p|li)\b[^>]*>\s*<code\b[^>]*>([^<]*)</code>\s*[.;:]?\s*</\3>",
+    re.S,
+)
 _code = re.compile(r"((?:[\w’'-]+ ?(?:: ?)?)?)<code\b[^>]*>(.*?)</code>", re.S)
 _balise = re.compile(r"<[^>]*>")
 
@@ -37,7 +42,10 @@ SIGNES = {
 
 # Le mot qui précède annonce déjà la chose : on ne la nomme pas deux fois.
 FEMININS = "adresse|branche|clé|commande|erreur|instruction|ligne|option|valeur|variable"
-MASCULINS = "chemin|code|dossier|fichier|nom|paquet|paramètre|réglage|répertoire|script"
+MASCULINS = (
+    "chemin|code|dépôt|dossier|fichier|nom|paquet|paramètre|port|processus|réglage|"
+    "répertoire|script|serveur|site"
+)
 _annonce = re.compile(rf"(?:.*[’'])?(?:({FEMININS})|{MASCULINS})(s?)", re.I | re.S)
 
 # « saisissez /dev/net/tun » : là, le dernier morceau ne suffit pas.
@@ -122,8 +130,10 @@ def _remplacer(m):
         return avant + html.escape(nom, quote=False)
     annonce = _annonce.fullmatch(mot)
     if annonce:
-        return f"{mot} écrit{'e' if annonce[1] else ''}{annonce[2]} dans l’article"
-    suite = f"{nom} écrit{genre} dans l’article"
+        return f"{mot} indiqué{'e' if annonce[1] else ''}{annonce[2]} dans l’article"
+    suite = f"{nom} indiqué{genre} dans l’article"
+    if mot.lower() == "ouvrez" and nom == "commande":
+        avant = "Lancez " if mot[0].isupper() else "lancez "
     article = "l’" if nom[0] in "aeiou" else ("la " if genre else "le ")
     bas = mot.lower()
     if bas in ("un", "une"):
@@ -139,23 +149,32 @@ def _remplacer(m):
     return remplace[0].upper() + remplace[1:] if mot[0].isupper() else remplace
 
 
-# « l'adresse écrite dans l'article ou l'adresse écrite dans l'article »
+# « l'adresse indiquée dans l'article ou l'adresse indiquée dans l'article »
 _deux_fois = re.compile(
-    r"((\w+?)s? (écrite?)s? dans l’article)"
+    r"((\w+?)s? (indiquée?)s? dans l’article)"
     r"(?:(?:,| ou| et|, puis) (?:l’|la |le )\2 \3 dans l’article)+"
 )
 
 
 def code_a_dire(source):
     """Le même HTML, où chaque commande est remplacée par ce qu'on en dit."""
-    vus = 0
+    annonces, etape = 0, False
 
     def bloc(m):
-        nonlocal vus
-        if "code" not in m[1] and "<code" not in m[2]:
+        """Une seule annonce par étape, donc entre deux intertitres."""
+        nonlocal annonces, etape
+        if m[0].startswith("<h"):
+            etape = False
+            return m[0]
+        if m[3] and _dire(html.unescape(m[4]).strip(), "")[1] is None:
+            return m[0]
+        if not m[3] and "code" not in m[1] and "<code" not in m[2]:
             return f"<p>{m[2]}</p>"
-        vus += 1
-        return LIGNES if vus == 1 else ENCORE
+        if etape:
+            return ""
+        etape = True
+        annonces += 1
+        return LIGNES if annonces == 1 else ENCORE
 
     source = _code.sub(_remplacer, _bloc.sub(bloc, source))
     return _deux_fois.sub(r"\1", source)
