@@ -131,13 +131,13 @@ class BarreEcoute extends StatelessWidget {
         ? 'Article ${c.rang + 1} sur ${c.file.length}'
         : 'À l’écoute';
     if (c.enLecture && c.absents > 0) {
-      return '$place, ${c.absents} sans Estelle pour l’instant';
+      return '$place, ${c.absents} sans Julie pour l’instant';
     }
     if (!c.enLecture) return '$place, en pause';
     if (c.voixDuJournal) return place;
     return c.file.length > 1
         ? '$place, voix du téléphone'
-        : 'Voix du téléphone, en attendant Estelle';
+        : 'Voix du téléphone, en attendant Julie';
   }
 }
 
@@ -310,15 +310,14 @@ class _FeuilleEcoute extends StatelessWidget {
                 ),
               ),
             const Etiquette(label: 'La voix'),
-            Text(
-              ecoute.voixDuJournal
-                  ? 'Estelle, la voix du journal. Une voix de synthèse '
-                        'française de Kyutai (Pocket TTS, CC BY 4.0).'
-                  : '${ecoute.moteur.nom}. C’est la voix de votre téléphone : '
-                        'cet article n’a pas encore été lu par la voix du '
-                        'journal.',
-              style: typo.note,
-            ),
+            Text(switch (ecoute.voix) {
+              final voix? =>
+                '${voix.nom} lit cet article pour le journal. Une voix de '
+                    'synthèse ${voix.credit}.',
+              null =>
+                '${ecoute.moteur.nom}. C’est la voix de votre téléphone : '
+                    'Julie, celle du journal, n’a pas encore lu cet article.',
+            }, style: typo.note),
             const SizedBox(height: 8),
             LigneLien(
               titre: 'Choisir la voix du téléphone',
@@ -366,7 +365,7 @@ class _FeuilleVoixState extends State<_FeuilleVoix> {
               TitrePage(
                 'La voix du téléphone',
                 note:
-                    'Estelle, la voix du journal, passe toujours en premier. '
+                    'Julie, la voix du journal, passe toujours en premier. '
                     'Celle du téléphone dépanne quand un article n’est pas '
                     'encore lu, ou quand le réseau manque.',
               ),

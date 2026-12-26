@@ -13,7 +13,7 @@ class TexteADire {
   const TexteADire({this.prononciation = const {}});
 
   /// Ce qui est écrit → ce qu'il faut dire (`assets/donnees/prononciation.json`).
-  /// Le même fichier sert à Estelle, sur le Mac du journal.
+  /// C'est la liste de la voix du téléphone ; Julie a la sienne, sur le Mac.
   final Map<String, String> prononciation;
 
   /// Longueur visée d'un morceau : assez court pour démarrer vite, assez long

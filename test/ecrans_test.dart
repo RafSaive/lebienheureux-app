@@ -219,7 +219,7 @@ void main() {
     });
   });
 
-  group('Estelle d’abord', () {
+  group('Julie d’abord', () {
     for (final confort in [false, true]) {
       testWidgets('sans elle, la voix du téléphone se propose'
           '${confort ? ', en grand confort' : ''}', (t) async {
@@ -245,11 +245,11 @@ void main() {
         await t.pumpAndSettle();
         await t.tap(bouton);
         await t.pumpAndSettle();
-        expect(find.textContaining('Estelle n’a pas encore lu'), findsOne);
+        expect(find.textContaining('Julie n’a pas encore lu'), findsOne);
 
         await t.tap(find.text('Écouter la voix du téléphone'));
         await t.pumpAndSettle();
-        expect(find.textContaining('Estelle n’a pas encore lu'), findsNothing);
+        expect(find.textContaining('Julie n’a pas encore lu'), findsNothing);
         expect(find.byTooltip('Pause'), findsOne);
       });
 
@@ -274,7 +274,7 @@ void main() {
         await t.tap(bouton);
         await t.pumpAndSettle();
         expect(find.byTooltip('Pause'), findsWidgets);
-        expect(find.text('Voix du téléphone, en attendant Estelle'), findsOne);
+        expect(find.text('Voix du téléphone, en attendant Julie'), findsOne);
       });
 
       testWidgets('dans un article, le message reste une barre en bas'
@@ -301,7 +301,7 @@ void main() {
         await t.pumpAndSettle();
         await t.tap(bouton);
         await t.pumpAndSettle();
-        expect(find.textContaining('Estelle n’a pas encore lu'), findsOne);
+        expect(find.textContaining('Julie n’a pas encore lu'), findsOne);
         expect(t.getSize(find.byType(BarreEcoute)).height, lessThan(160));
       });
     }

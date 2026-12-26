@@ -60,8 +60,9 @@ class EcouteController extends ChangeNotifier {
   final TexteADire _texte;
   final DateTime Function() _maintenant;
 
-  /// Un article commence à se faire entendre ; vrai pour la voix du journal.
-  final void Function(Article article, bool voixDuJournal)? _surEcoute;
+  /// Un article commence à se faire entendre ; sans voix du journal, c'est le
+  /// téléphone qui parle.
+  final void Function(Article article, VoixDuJournal? voix)? _surEcoute;
 
   /// Un article ne se fait plus entendre : combien de temps il a parlé, et s'il
   /// est allé au bout.
@@ -69,7 +70,7 @@ class EcouteController extends ChangeNotifier {
     Article article,
     Duration temps,
     bool terminee,
-    bool voixDuJournal,
+    VoixDuJournal? voix,
   )?
   _surFin;
   late final List<StreamSubscription<Object?>> _abonnements;
@@ -97,7 +98,7 @@ class EcouteController extends ChangeNotifier {
   int _enCours = 0;
 
   /// L'article qu'on entend, déjà annoncé, et depuis combien de temps.
-  ({Article article, bool voixDuJournal})? _entendu;
+  ({Article article, VoixDuJournal? voix})? _entendu;
   Duration _parle = Duration.zero;
   DateTime? _parleDepuis;
   bool _affame = false;
@@ -131,7 +132,10 @@ class EcouteController extends ChangeNotifier {
   bool lit(int articleId) => active && article?.id == articleId;
 
   /// La voix du journal lit l'article en cours ; sinon, c'est le téléphone.
-  bool get voixDuJournal => _voix.containsKey(article?.id);
+  bool get voixDuJournal => voix != null;
+
+  /// Celle qui a enregistré l'article en cours.
+  VoixDuJournal? get voix => _voix[article?.id]?.voix;
 
   /// Bouton d'un article : lance, met en pause ou reprend.
   Future<void> basculer(Article a) {
@@ -170,10 +174,10 @@ class EcouteController extends ChangeNotifier {
       if (premier == null) {
         _proposer(
           _enregistrements?.injoignable ?? false
-              ? 'Sans réseau, Estelle ne peut pas lire.'
+              ? 'Sans réseau, Julie ne peut pas lire.'
               : articles.length == 1 || choisi
-              ? 'Estelle n’a pas encore lu cet article.'
-              : 'Estelle n’a pas encore lu ces articles.',
+              ? 'Julie n’a pas encore lu cet article.'
+              : 'Julie n’a pas encore lu ces articles.',
         );
         return;
       }
@@ -199,7 +203,7 @@ class EcouteController extends ChangeNotifier {
     await _depuisArticle(depuis, generation, avecAccueil: _file.length > 1);
   }
 
-  /// La voix du téléphone prend la place d'Estelle ; [toujours] pour ne plus
+  /// La voix du téléphone prend la place de Julie ; [toujours] pour ne plus
   /// poser la question.
   Future<void> avecLeTelephone({bool toujours = false}) async {
     final p = _proposition;
@@ -335,9 +339,10 @@ class EcouteController extends ChangeNotifier {
   /// voix du téléphone peut reprendre l'article, qui est déjà dans l'app.
   Future<bool> _surPanne() async {
     if (!active || _voix.isEmpty) return false;
+    final nom = (voix ?? VoixDuJournal.julie).nom;
     _voix = const {};
     if (!_avecTelephone) {
-      _proposer('Le réseau a lâché, Estelle s’est arrêtée.');
+      _proposer('Le réseau a lâché, $nom s’est arrêtée.');
       await _lecteur.arreter();
       return true;
     }
@@ -450,7 +455,7 @@ class EcouteController extends ChangeNotifier {
     final e = _entendu;
     if (e == null) return;
     _mesurer();
-    _surFin?.call(e.article, _parle, terminee, e.voixDuJournal);
+    _surFin?.call(e.article, _parle, terminee, e.voix);
     _entendu = null;
     _parle = Duration.zero;
     if (enLecture) _parleDepuis = _maintenant();
@@ -460,8 +465,8 @@ class EcouteController extends ChangeNotifier {
   void _annoncer() {
     final a = article;
     if (a == null || a.id == _entendu?.article.id) return;
-    _entendu = (article: a, voixDuJournal: voixDuJournal);
-    _surEcoute?.call(a, voixDuJournal);
+    _entendu = (article: a, voix: voix);
+    _surEcoute?.call(a, voix);
   }
 
   void _afficher() => _vitrine?.montrer(

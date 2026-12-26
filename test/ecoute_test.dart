@@ -110,8 +110,8 @@ void main() {
           WpApi(client: fakeWordPress(const [[]], media: media)),
         ),
         maintenant: () => heure,
-        surEcoute: (a, estelle) =>
-            compte.add('${a.id} ${estelle ? 'Estelle' : 'téléphone'}'),
+        surEcoute: (a, voix) =>
+            compte.add('${a.id} ${voix?.nom ?? 'téléphone'}'),
         surFin: (a, temps, terminee, _) => compte.add(
           '${a.id} ${temps.inSeconds} s${terminee ? ', fini' : ''}',
         ),
@@ -120,13 +120,17 @@ void main() {
       return c;
     }
 
-    Map<String, dynamic> media(int articleId, {int edits = 0}) => {
+    Map<String, dynamic> media(
+      int articleId, {
+      int edits = 0,
+      String voix = 'Julie, Qwen3-TTS (Apache 2.0)',
+    }) => {
       'post': articleId,
       'source_url': 'https://lebienheureux.be/audio/$articleId.m4a',
       'description': {
         'rendered':
             '<p>Texte lu\u00a0: version du 2026-12-24T17:15:55, $edits EDIT. '
-            'Voix de synthèse\u00a0: Estelle.</p>',
+            'Voix de synthèse\u00a0: $voix.</p>',
       },
       'media_details': {'length': 180},
     };
@@ -144,11 +148,11 @@ void main() {
       await c.reprendre();
       passer(30);
       lecteur.finir();
-      expect(compte, ['1 Estelle', '1 90 s, fini', '2 Estelle']);
+      expect(compte, ['1 Julie', '1 90 s, fini', '2 Julie']);
 
       passer(20);
       await c.suivant();
-      expect(compte.skip(3), ['2 20 s', '3 Estelle']);
+      expect(compte.skip(3), ['2 20 s', '3 Julie']);
       passer(10);
       await c.arreter();
       expect(compte.last, '3 10 s');
@@ -162,7 +166,7 @@ void main() {
       lecteur.finir();
       await pumpEventQueue();
       expect(c.active, isFalse);
-      expect(compte, ['1 Estelle', '1 45 s, fini']);
+      expect(compte, ['1 Julie', '1 45 s, fini']);
     });
 
     test(
@@ -192,7 +196,7 @@ void main() {
       },
     );
 
-    test('sans Estelle, « Écouter » lit quand même', () async {
+    test('sans Julie, « Écouter » lit quand même', () async {
       final c = creer();
       await c.ecouter([article(1, titre: 'Bonjour')]);
       expect(c.proposition, isNull);
@@ -206,7 +210,7 @@ void main() {
       final c = creer();
       await c.ecouter([article(1, titre: 'Bonjour')]);
       expect(c.active, isFalse);
-      expect(c.proposition, 'Estelle n’a pas encore lu cet article.');
+      expect(c.proposition, 'Julie n’a pas encore lu cet article.');
       expect(moteur.dits, isEmpty);
 
       await c.avecLeTelephone();
@@ -259,7 +263,26 @@ void main() {
       expect(c.voixDuJournal, isTrue);
     });
 
-    test('dans une pause, Estelle lit ce qu’elle a déjà lu', () async {
+    test('le nom et le crédit suivent l’enregistrement', () async {
+      final c = creer(
+        media: [
+          media(1),
+          media(2, voix: 'Estelle'),
+        ],
+      );
+      await c.ecouter([article(1), article(2)]);
+      expect(c.voix, VoixDuJournal.julie);
+      expect(c.voix?.credit, contains('Qwen3-TTS, Apache 2.0'));
+      await c.suivant();
+      expect(c.voix, VoixDuJournal.estelle);
+      expect(c.voix?.credit, contains('Kyutai'));
+      expect(compte.where((l) => !l.contains(' s')), ['1 Julie', '2 Estelle']);
+      lecteur.tomberEnPanne();
+      await pumpEventQueue();
+      expect(c.voix, isNull);
+    });
+
+    test('dans une pause, Julie lit ce qu’elle a déjà lu', () async {
       await reglages.setVoixSecours(false);
       final pause = [article(1), article(2), article(3)];
       final c = creer(media: [media(2), media(3)]);
@@ -278,7 +301,7 @@ void main() {
       expect(c.article?.id, 3);
     });
 
-    test('sans réseau, l’app ne dit pas qu’Estelle n’a pas lu', () async {
+    test('sans réseau, l’app ne dit pas que Julie n’a pas lu', () async {
       await reglages.setVoixSecours(false);
       final c = EcouteController(
         moteur: moteur,

@@ -21,7 +21,7 @@ Gratuite, et elle le restera, comme le journal. Sans compte, sans pub. Les artic
 
 **Écouter**
 - L'édition entière ou un seul article, écran éteint compris, avec vitesse et minuterie
-- La voix d'Estelle (Kyutai Pocket TTS, CC BY 4.0). Si elle n'a pas encore lu un article, la voix du téléphone prend le relais, et l'app le dit
+- La voix de Julie (Qwen3-TTS, Apache 2.0) ; les lectures plus anciennes sont d'Estelle (Kyutai Pocket TTS, CC BY 4.0). Si Julie n'a pas encore lu un article, la voix du téléphone prend le relais, et l'app le dit
 
 **Agir**
 - **À faire** : les dates à ne pas rater, selon les appareils de la maison
@@ -66,9 +66,11 @@ ios/RunnerTests/             # tests du Labo en Swift, mêmes cas que test/netto
 
 ## Les enregistrements
 
-L'app lit un article avec la voix d'Estelle si un fichier audio lui est rattaché dans les médias du site, avec cette phrase dans sa description :
+L'app lit un article avec la voix du journal si un fichier audio lui est rattaché dans les médias du site, avec cette phrase dans sa description :
 
-> Texte lu : version du 2026-12-24T05:15:54, 0 EDIT.
+> Texte lu : version du 2026-12-24T05:15:54, 0 EDIT. Voix de synthèse : Julie, Qwen3-TTS (Apache 2.0).
+
+Le nom et le crédit affichés suivent l'enregistrement : « Qwen3 » dans la description, c'est Julie ; sinon, c'est Estelle.
 
 Si l'article a reçu un EDIT depuis, l'app laisse l'enregistrement de côté. Sans enregistrement à jour, la voix du téléphone prend le relais : « Écouter » lit toujours. Dans les réglages, le lecteur peut demander à être consulté d'abord.
 

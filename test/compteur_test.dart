@@ -119,7 +119,7 @@ void main() {
         ))
         ..ouvrir()
         ..pauseFinie(5, [1, 2])
-        ..ecoute(article(1), voixDuJournal: true);
+        ..ecoute(article(1), voix: 'Julie');
       await pumpEventQueue();
       expect(recus, isEmpty);
     });
@@ -201,7 +201,7 @@ void main() {
         article(7),
         const Duration(minutes: 6),
         terminee: true,
-        voixDuJournal: true,
+        voix: 'Julie',
       );
       await pumpEventQueue();
       expect(noms(recus), ['temps-de-lecture', 'temps-d-ecoute']);
@@ -217,7 +217,7 @@ void main() {
         'secondes': 360,
         'duree': 'de 5 à 15 min',
         'terminee': 'oui',
-        'voix': 'Estelle',
+        'voix': 'Julie',
       });
     });
 

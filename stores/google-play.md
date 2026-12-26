@@ -22,7 +22,7 @@ Vous avez 2, 5 ou 10 minutes ? L’app choisit les articles qui tiennent dedan
 Et si vous avez tout votre temps, tout le journal se déroule, un jour après l’autre, jusqu’au premier numéro.
 
 ÉCOUTER
-Estelle, la voix de synthèse du journal, lit un article ou l’édition entière, écran éteint compris. Si elle n’a pas encore lu un article, la voix de votre téléphone prend le relais, et l’app vous le dit.
+Julie, la voix de synthèse du journal, lit un article ou l’édition entière, écran éteint compris. Si elle n’a pas encore lu un article, la voix de votre téléphone prend le relais, et l’app vous le dit.
 
 COMPRENDRE
 • Jusqu’à sept mots expliqués par article, sans quitter la page
@@ -50,4 +50,4 @@ Aucun traceur publicitaire. Un compteur sans identifiant nous dit combien vous �
 Une question, une erreur, un désaccord argumenté ? Le capybara lit son courrier.
 https://lebienheureux.be
 
-Voix d’Estelle : Kyutai Pocket TTS (CC BY 4.0).
+Voix de Julie : Qwen3-TTS (Apache 2.0). Voix d’Estelle, pour les lectures plus anciennes : Kyutai Pocket TTS (CC BY 4.0).

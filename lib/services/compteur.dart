@@ -164,29 +164,30 @@ class Compteur {
     _evenement('pause-finie', {'minutes': minutes});
   }
 
-  /// Un article commence à se faire entendre.
-  void ecoute(Article a, {required bool voixDuJournal}) =>
-      _evenement('ecoute', {'voix': _voix(voixDuJournal)}, a);
+  /// Un article commence à se faire entendre, par une [voix] du journal ou,
+  /// à défaut, par celle du téléphone.
+  void ecoute(Article a, {required String? voix}) =>
+      _evenement('ecoute', {'voix': voix ?? _telephone}, a);
 
   /// L'écoute d'un article s'arrête : combien de temps, et jusqu'au bout ?
   void finEcoute(
     Article a,
     Duration temps, {
     required bool terminee,
-    required bool voixDuJournal,
+    required String? voix,
   }) {
     if (temps < _passage) return;
     _evenement('temps-d-ecoute', {
       ..._duree(temps),
       'terminee': terminee ? 'oui' : 'non',
-      'voix': _voix(voixDuJournal),
+      'voix': voix ?? _telephone,
     }, a);
   }
 
   void partage(String quoi, [Article? a]) =>
       _evenement('partage', {'quoi': quoi}, a);
 
-  static String _voix(bool duJournal) => duJournal ? 'Estelle' : 'téléphone';
+  static const _telephone = 'téléphone';
 
   /// Le nombre exact pour les moyennes, la tranche pour lire Umami d'un coup
   /// d'œil.

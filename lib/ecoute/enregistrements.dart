@@ -2,6 +2,23 @@ import '../models/article.dart';
 import '../services/wp_api.dart';
 import '../util/edits.dart';
 
+/// Les voix de synthèse qui ont lu le journal, avec le crédit que demande leur
+/// licence. La description du média dit laquelle a parlé.
+enum VoixDuJournal {
+  estelle('Estelle', 'de Kyutai (Pocket TTS, CC BY 4.0)'),
+  julie('Julie', 'd’Alibaba (Qwen3-TTS, Apache 2.0)');
+
+  const VoixDuJournal(this.nom, this.credit);
+
+  final String nom;
+
+  /// La suite de « une voix de synthèse… ».
+  final String credit;
+
+  static VoixDuJournal lire(String description) =>
+      description.contains('Qwen3') ? julie : estelle;
+}
+
 /// Un article déjà lu par la voix du journal : la rédaction dépose le fichier
 /// audio dans les médias du site, rattaché à l'article.
 class Enregistrement {
@@ -10,6 +27,7 @@ class Enregistrement {
     required this.url,
     this.duree,
     this.edits = 0,
+    this.voix = VoixDuJournal.estelle,
   });
 
   final int articleId;
@@ -18,13 +36,15 @@ class Enregistrement {
 
   /// Nombre d'EDIT que comptait l'article quand il a été lu.
   final int edits;
+  final VoixDuJournal voix;
 
   /// Un EDIT paru depuis : l'enregistrement ne dit plus la même chose que
   /// l'article, il vaut mieux lire le texte à jour.
   bool aJour(Article a) => lireEdits(a.contentHtml).length <= edits;
 
   /// La description du média porte la version lue :
-  /// « Texte lu : version du 2026-12-24T17:15:55, 0 EDIT. Voix de synthèse… »
+  /// « Texte lu : version du 2026-12-24T17:15:55, 0 EDIT. Voix de synthèse :
+  /// Julie, Qwen3-TTS (Apache 2.0). »
   static final _version = RegExp(r'version du [^,]+, (\d+) EDIT');
 
   static Enregistrement? fromWp(Map<String, dynamic> json) {
@@ -45,6 +65,7 @@ class Enregistrement {
       url: url,
       duree: secondes is num ? Duration(seconds: secondes.round()) : null,
       edits: int.parse(version.group(1)!),
+      voix: VoixDuJournal.lire(texte),
     );
   }
 }

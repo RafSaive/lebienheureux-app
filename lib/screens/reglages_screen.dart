@@ -89,7 +89,7 @@ class ReglagesScreen extends StatelessWidget {
         LigneLien(
           titre: 'La voix du téléphone',
           texte: r.voixSecours
-              ? 'Quand Estelle n’a pas encore lu un article'
+              ? 'Quand celle du journal n’a pas encore lu un article'
               : 'Seulement quand vous la demandez',
           onTap: () => montrerVoix(context),
         ),
@@ -120,7 +120,8 @@ class ReglagesScreen extends StatelessWidget {
             context: context,
             applicationName: AppConfig.appName,
             applicationLegalese:
-                'La voix du journal : Estelle, Kyutai Pocket TTS (CC BY 4.0).',
+                'Julie, la voix du journal : Qwen3-TTS (Apache 2.0). '
+                'Avant elle, Estelle : Kyutai Pocket TTS (CC BY 4.0).',
           ),
         ),
       ],

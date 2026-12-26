@@ -36,9 +36,16 @@ void _registerLicenses() {
       yield LicenseEntryWithLineBreaks([name], text);
     }
     yield const LicenseEntryWithLineBreaks(
+      ['Qwen3-TTS'],
+      'Julie, la voix du journal, est une voix de synthèse produite avec '
+      'Qwen3-TTS.\n\n'
+      '© Alibaba Cloud. Licence Apache 2.0 : '
+      'https://www.apache.org/licenses/LICENSE-2.0',
+    );
+    yield const LicenseEntryWithLineBreaks(
       ['Kyutai Pocket TTS'],
-      'La voix du journal, Estelle, est une voix de synthèse produite avec '
-      'Kyutai Pocket TTS.\n\n'
+      'Estelle, la première voix du journal, est une voix de synthèse produite '
+      'avec Kyutai Pocket TTS.\n\n'
       '© Kyutai. Licence Creative Commons Attribution 4.0 International '
       '(CC BY 4.0) : https://creativecommons.org/licenses/by/4.0/deed.fr',
     );
