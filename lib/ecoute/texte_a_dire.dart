@@ -6,9 +6,10 @@ import 'respiration.dart';
 
 /// Prépare un article pour la voix : on dit ce qu'un présentateur dirait.
 ///
-/// Les sources, les légendes et les renvois entre parenthèses sautent, un
-/// tableau est annoncé au lieu d'être récité, une commande reste à lire, et
-/// les sigles qui coincent passent par un petit lexique de prononciation.
+/// Les sources, les légendes, les renvois entre parenthèses et « En bref »
+/// sautent, un tableau est annoncé au lieu d'être récité, une commande reste à
+/// lire, et les sigles qui coincent passent par un petit lexique de
+/// prononciation.
 class TexteADire {
   const TexteADire({this.prononciation = const {}});
 
@@ -85,6 +86,9 @@ class TexteADire {
       ),
       '',
     );
+    // « En bref » redit l'article en trois puces : utile à l'œil, pas à
+    // l'oreille. On saute jusqu'à l'intertitre suivant, ou jusqu'au bout.
+    reste = reste.replaceAll(_enBref, '');
     // « (on en avait parlé : …) », « (aide de Google) » : une parenthèse qui
     // ne contient qu'un lien, avec ou sans formule d'introduction.
     reste = reste.replaceAll(
@@ -104,6 +108,14 @@ class TexteADire {
     }
     return sortie;
   }
+
+  static final _enBref = RegExp(
+    r'<h([2-4])\b[^>]*>(?:\s|<[^/][^>]*>|[^<\p{L}])*En(?:\s|&nbsp;)+bref'
+    r'(?:[^<\p{L}]|</(?!h)[^>]*>)*</h\1>.*?(?=<h[2-4]\b|$)',
+    dotAll: true,
+    caseSensitive: false,
+    unicode: true,
+  );
 
   static String _annoncerTableau(String html) {
     final legende = RegExp(

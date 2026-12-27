@@ -67,6 +67,31 @@ void main() {
       ]);
     });
 
+    test('« En bref » ne se lit pas, où qu’il soit', () {
+      const puces =
+          '<ul class="wp-block-list"><li>Tout redire.</li></ul>'
+          '<p><em>Sources\u00a0: <a href="y">Le Soir</a></em></p>';
+      List<String> lus(String contenu) =>
+          texte.morceaux(article(1, contenu: contenu)).skip(1).toList();
+
+      for (final titre in [
+        '<h3 class="wp-block-heading">En bref</h3>',
+        '<h2>📌 <strong>En\u00a0bref\u00a0:</strong></h2>',
+        '<h3>En&nbsp;bref</h3>',
+      ]) {
+        expect(lus('<p>Une panne.</p>$titre$puces'), ['Une panne.']);
+        expect(lus('$titre$puces<h3>La suite</h3><p>Une panne.</p>'), [
+          'La suite.',
+          'Une panne.',
+        ]);
+      }
+      // Un vrai intertitre qui commence pareil se lit.
+      expect(lus('<h3>En bref, rien ne change</h3><p>Une panne.</p>'), [
+        'En bref, rien ne change.',
+        'Une panne.',
+      ]);
+    });
+
     test('un long paragraphe se coupe aux fins de phrase', () {
       final phrase = 'Voici ${'encore ' * 25}une phrase.';
       final morceaux = texte.morceaux(
