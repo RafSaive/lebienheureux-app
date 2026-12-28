@@ -58,6 +58,7 @@ void main() {
     expect(a.imageUrl, 'https://img/x-une.jpg');
     expect(a.thumbUrl, 'https://img/x-cote.jpg');
     expect(a.imageCredit, 'Photo © Wikimedia');
+    expect(a.imageAuteur, '© Wikimedia');
     expect(a.imageAlt, 'Une photo');
     expect(a.rubrique, 'Actualités');
     expect(a.date, DateTime.utc(2026, 10, 20, 6, 30));

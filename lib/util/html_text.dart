@@ -75,10 +75,25 @@ String decodeEntities(String input) {
 
 /// Retire les balises, décode les entités et compacte les espaces.
 String htmlToPlainText(String html) {
-  return decodeEntities(html.replaceAll(_tag, ' '))
-      .replaceAll(_spaces, ' ')
-      .trim();
+  return insecables(
+    decodeEntities(html.replaceAll(_tag, ' ')).replaceAll(_spaces, ' ').trim(),
+  );
 }
+
+const _insecable = '\u00A0';
+final _avantPonctuation = RegExp(r'(?<=\S) (?=[:;?!»%€])');
+final _milliers = RegExp(r'(?<=\d) (?=\d{3}(?!\d))');
+
+/// Pas de « : » ni de « ? » tout seul en début de ligne : l'espace qui les
+/// précède devient insécable, comme en imprimerie.
+String insecables(String texte) => texte
+    .replaceAll(_avantPonctuation, _insecable)
+    .replaceAll('« ', '«$_insecable')
+    .replaceAll(_milliers, _insecable);
+
+/// La même chose dans un article, sans toucher aux balises.
+String insecablesHtml(String html) =>
+    html.splitMapJoin(_tag, onNonMatch: insecables);
 
 /// Découpe un contenu HTML en paragraphes de texte brut (pour la lecture à voix haute).
 List<String> htmlToParagraphs(String html) {

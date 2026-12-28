@@ -18,14 +18,15 @@
         android:adjustViewBounds="true"
         android:contentDescription="@string/app_name"
         android:scaleType="fitStart"
-        android:src="@drawable/widget_manchette" />
+        android:src="@drawable/widget_manchette"
+        android:tint="@color/journal_encre" />
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="7dp"
         android:layout_marginBottom="9dp"
-        android:background="#000000" />
+        android:background="@color/journal_encre" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -46,7 +47,7 @@
                 android:fontFamily="sans-serif"
                 android:maxLines="1"
                 android:text="@string/une_widget_signe"
-                android:textColor="#A70003"
+                android:textColor="@color/journal_rouge"
                 android:textSize="10sp" />
 
             <TextView
@@ -59,7 +60,7 @@
                 android:lineSpacingMultiplier="1.05"
                 android:maxLines="3"
                 android:text="@string/une_widget_attente"
-                android:textColor="#101828"
+                android:textColor="@color/journal_titre"
                 android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -80,7 +81,7 @@
         android:layout_height="1dp"
         android:layout_marginTop="9dp"
         android:layout_marginBottom="8dp"
-        android:background="#D1D5DC"
+        android:background="@color/journal_filet"
         android:visibility="gone" />
 
     <TextView
@@ -90,7 +91,7 @@
         android:ellipsize="end"
         android:fontFamily="serif"
         android:maxLines="2"
-        android:textColor="#101828"
+        android:textColor="@color/journal_titre"
         android:textSize="13sp"
         android:visibility="gone" />
 
@@ -100,7 +101,7 @@
         android:layout_height="1dp"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="8dp"
-        android:background="#D1D5DC"
+        android:background="@color/journal_filet"
         android:visibility="gone" />
 
     <TextView
@@ -110,7 +111,7 @@
         android:ellipsize="end"
         android:fontFamily="serif"
         android:maxLines="2"
-        android:textColor="#101828"
+        android:textColor="@color/journal_titre"
         android:textSize="13sp"
         android:visibility="gone" />
 </LinearLayout>

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'mise_en_page.dart';
 
 /// Silhouette de la une pendant le premier chargement, qui « respire » doucement.
 class UneSkeleton extends StatefulWidget {
@@ -25,6 +26,7 @@ class _UneSkeletonState extends State<UneSkeleton>
 
   @override
   Widget build(BuildContext context) {
+    final ouvert = deuxPages(context) != null;
     return Semantics(
       label: 'Chargement du journal',
       child: FadeTransition(
@@ -34,20 +36,29 @@ class _UneSkeletonState extends State<UneSkeleton>
         ).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut)),
         child: ListView(
           physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.symmetric(
+            horizontal: margeDePage(context),
+            vertical: 16,
+          ),
           children: [
-            const AspectRatio(aspectRatio: 3 / 2, child: _Block()),
-            const SizedBox(height: 16),
-            const _Line(widthFactor: 0.95, height: 22),
-            const _Line(widthFactor: 0.7, height: 22),
-            const SizedBox(height: 10),
-            const _Line(widthFactor: 0.45, height: 12),
-            const SizedBox(height: 14),
-            for (var i = 0; i < 3; i++) ...[
-              const _Line(widthFactor: 1, height: 13),
-              const _Line(widthFactor: 0.9, height: 13),
-              const SizedBox(height: 22),
-            ],
+            EnDeux(
+              debut: const [
+                AspectRatio(aspectRatio: 3 / 2, child: _Block()),
+                SizedBox(height: 16),
+                _Line(widthFactor: 0.95, height: 22),
+                _Line(widthFactor: 0.7, height: 22),
+                SizedBox(height: 10),
+                _Line(widthFactor: 0.45, height: 12),
+                SizedBox(height: 14),
+              ],
+              suite: [
+                for (var i = 0; i < (ouvert ? 6 : 3); i++) ...const [
+                  _Line(widthFactor: 1, height: 13),
+                  _Line(widthFactor: 0.9, height: 13),
+                  SizedBox(height: 22),
+                ],
+              ],
+            ),
           ],
         ),
       ),
@@ -60,7 +71,7 @@ class _Block extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const ColoredBox(color: Palette.papierCreux);
+      ColoredBox(color: context.encres.papierCreux);
 }
 
 class _Line extends StatelessWidget {

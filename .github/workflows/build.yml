@@ -2,8 +2,14 @@ name: Build
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
+# Un nouvel envoi remplace la vérification en cours de la même branche.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   FLUTTER_VERSION: '3.47.8'
@@ -32,13 +38,46 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      # Toujours la même signature : sans elle, une mise à jour ne s'installe pas
+      # par-dessus la version précédente. Le secret contient key.properties et
+      # app/signature.p12 (voir le README).
+      - env:
+          ANDROID_SIGNATURE: ${{ secrets.ANDROID_SIGNATURE }}
+        run: |
+          if [ -n "$ANDROID_SIGNATURE" ]; then
+            printf '%s' "$ANDROID_SIGNATURE" | base64 -d | tar xz -C android
+          else
+            echo "::warning::Pas de clé de signature : cet APK ne pourra pas être mis à jour."
+          fi
       - run: flutter build apk --release
-      # Widget « La une » : lecture de l'API et rendu, sur la JVM (Robolectric).
+      # L'empreinte est publique : elle est lisible dans chaque APK.
+      - run: |
+          "$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)" verify \
+            --print-certs build/app/outputs/flutter-apk/app-release.apk | tee signature.txt
+          if [ -f android/key.properties ]; then
+            grep -q f537aec5f4b80fc09e7ed53b074bddfed973b69ad057b6901315d4f56c2509a2 signature.txt
+          fi
+      # Les images appelées par leur nom depuis Dart doivent survivre au tri.
+      - run: |
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump resources build/app/outputs/flutter-apk/app-release.apk > ressources.txt
+          for image in ic_notification audio_service_play_arrow audio_service_pause \
+            audio_service_stop audio_service_skip_next audio_service_skip_previous; do
+            grep -q "drawable/$image" ressources.txt || { echo "Image absente de l'APK : $image"; exit 1; }
+          done
+      # Le faux Android des essais pèse 150 Mo : gardé d'une fois à l'autre, car
+      # Maven Central refuse parfois de le redonner (erreur 429).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('android/app/build.gradle.kts') }}
+      # Widgets, menu Partager et e-mail, sur la JVM (Robolectric).
       - run: ./gradlew :app:testDebugUnitTest
         working-directory: android
       - run: flutter build appbundle --release
@@ -60,7 +99,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      # Build non signée (app + widget « La une ») : vérifie que tout compile.
+      # Build non signée (app, widgets, menu Partager) : vérifie que tout compile.
       # La signature et l'envoi sur TestFlight demandent un compte Apple Developer.
       - run: flutter build ios --release --no-codesign
       - run: cd build/ios/iphoneos && zip -qr ../../../Runner-unsigned.zip Runner.app
@@ -68,3 +107,11 @@ jobs:
         with:
           name: lebienheureux-ios-unsigned
           path: Runner-unsigned.zip
+      # Le Labo du menu Partager, écrit en Swift : mêmes cas que celui de l'app.
+      - run: |
+          flutter build ios --simulator --debug --no-codesign
+          TELEPHONE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
+          xcodebuild test -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
+            -destination "id=$TELEPHONE" -only-testing:RunnerTests \
+            -resultBundlePath build/essais.xcresult CODE_SIGNING_ALLOWED=NO ||
+            { xcrun xcresulttool get test-results summary --path build/essais.xcresult; exit 1; }

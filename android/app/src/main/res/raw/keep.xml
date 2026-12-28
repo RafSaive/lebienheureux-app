@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La version publiée retire les images que rien ne semble utiliser. Celles-ci
+     sont appelées par leur nom : l'icône des notifications (depuis Dart) et les
+     boutons de l'écran verrouillé (depuis audio_service). -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification,@drawable/audio_service_*" />

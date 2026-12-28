@@ -66,7 +66,8 @@
 			<string>UIInterfaceOrientationLandscapeLeft</string>
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
-		<!-- Liens du widget « La une » (lebienheureux://article/…), gérés par home_widget. -->
+		<!-- Liens des widgets (lebienheureux://article/…, lebienheureux://pause),
+		     gérés par home_widget. -->
 		<key>CFBundleURLTypes</key>
 		<array>
 			<dict>
@@ -78,6 +79,31 @@
 				</array>
 			</dict>
 		</array>
+		<!-- Les écrans du système (photos, e-mail, partage) parlent français. -->
+		<key>CFBundleLocalizations</key>
+		<array>
+			<string>fr</string>
+		</array>
+		<key>NSCameraUsageDescription</key>
+		<string>Pour lire un QR code et vous dire où il mène avant de l’ouvrir. L’image ne quitte pas ce téléphone.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Pour retirer le lieu d’une photo, ou joindre une capture d’écran à votre e-mail.</string>
+		<key>NSPhotoLibraryAddUsageDescription</key>
+		<string>Pour enregistrer la photo sans son lieu, ou votre carte à partager.</string>
+		<!-- audio : écouter l'édition écran éteint. fetch : la vérification
+		     quelques fois par jour, si un widget est posé ou un rappel allumé. -->
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>audio</string>
+			<string>fetch</string>
+		</array>
+		<key>BGTaskSchedulerPermittedIdentifiers</key>
+		<array>
+			<string>be.lebienheureux.lebienheureux.verifier</string>
+		</array>
+		<!-- Rien d'autre que le HTTPS du système. -->
+		<key>ITSAppUsesNonExemptEncryption</key>
+		<false/>
 		<key>FlutterDeepLinkingEnabled</key>
 		<false/>
 		<key>UIStatusBarHidden</key>
