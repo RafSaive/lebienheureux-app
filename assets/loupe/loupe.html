@@ -113,6 +113,7 @@ body{margin:0;padding:18px 16px 48px;-webkit-tap-highlight-color:transparent}
 #loupe #lp-capture{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:8px}
 #loupe #lp-capture[hidden],#loupe #lp-copier{display:none}
 #loupe .lp-boutons{flex-wrap:wrap}
+#loupe.lp-plein .lp-essais,#loupe.lp-plein fieldset:not(:has(:checked)){display:none}
 #loupe .lp-vue{display:block;max-width:100%;min-width:min(100%,260px);height:auto;margin:14px auto 0;border-radius:6px;border:1px solid var(--filet)}
 #loupe .lp-l .lp-vue{margin:0 0 8px}
 .nuit #loupe .lp-urgence,.nuit #loupe .lp-no,.nuit #loupe .lp-vers{color:var(--papier)}
@@ -954,7 +955,12 @@ var viderSite = vider, afficherSite = afficher, avisSite = avisDe, raisonSite = 
 /* Dans le menu Partager de l'iPhone, le message est déjà là : ni « Coller », ni « Lire une capture ». */
 saitColler = !window.LOUPE_PARTAGE;
 vider = function () { vue = null; comparee = null; tour++; viderSite(); };
-etat = function () { etatSite(); tel('lp-capture').hidden = !!champ.value || !!window.LOUPE_PARTAGE; };
+etat = function () {
+  etatSite();
+  /* Un message est là : les exemples et les cases à toucher s'effacent, l'avis vient tout de suite dessous. */
+  document.getElementById('loupe').classList.toggle('lp-plein', !!champ.value.trim());
+  tel('lp-capture').hidden = !!champ.value || !!window.LOUPE_PARTAGE;
+};
 coller = function () { natif('coller').then(function (x) { recevoir(x, 'Rien à coller. Copiez d’abord le message, ou choisissez une capture.'); }); };
 function dire(t) { zone.innerHTML = '<div class="lp-avis"><strong>' + jolis(t) + '</strong></div>'; }
 

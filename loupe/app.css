@@ -6,6 +6,7 @@ body{margin:0;padding:18px 16px 48px;-webkit-tap-highlight-color:transparent}
 #loupe #lp-capture{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:8px}
 #loupe #lp-capture[hidden],#loupe #lp-copier{display:none}
 #loupe .lp-boutons{flex-wrap:wrap}
+#loupe.lp-plein .lp-essais,#loupe.lp-plein fieldset:not(:has(:checked)){display:none}
 #loupe .lp-vue{display:block;max-width:100%;min-width:min(100%,260px);height:auto;margin:14px auto 0;border-radius:6px;border:1px solid var(--filet)}
 #loupe .lp-l .lp-vue{margin:0 0 8px}
 .nuit #loupe .lp-urgence,.nuit #loupe .lp-no,.nuit #loupe .lp-vers{color:var(--papier)}

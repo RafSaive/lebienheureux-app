@@ -122,13 +122,7 @@ jobs:
             { xcrun xcresulttool get test-results summary --path build/essais.xcresult; exit 1; }
       # La feuille « Arnaque ou pas ? », telle que l'iPhone la montre.
       - if: always()
-        run: |
-          xcrun xcresulttool export attachments --path build/essais.xcresult --output-path build/apercus
-          # Provisoire : les mêmes images, en petit, dans le journal de la vérification.
-          for f in build/apercus/*.png; do
-            sips -Z 900 -s format jpeg -s formatOptions 60 "$f" --out /tmp/petit.jpg > /dev/null
-            echo "APERCU $(base64 -i /tmp/petit.jpg | tr -d '\n')"
-          done
+        run: xcrun xcresulttool export attachments --path build/essais.xcresult --output-path build/apercus
       - if: always()
         uses: actions/upload-artifact@v4
         with:

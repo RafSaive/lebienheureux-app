@@ -8,7 +8,12 @@ var viderSite = vider, afficherSite = afficher, avisSite = avisDe, raisonSite = 
 /* Dans le menu Partager de l'iPhone, le message est déjà là : ni « Coller », ni « Lire une capture ». */
 saitColler = !window.LOUPE_PARTAGE;
 vider = function () { vue = null; comparee = null; tour++; viderSite(); };
-etat = function () { etatSite(); tel('lp-capture').hidden = !!champ.value || !!window.LOUPE_PARTAGE; };
+etat = function () {
+  etatSite();
+  /* Un message est là : les exemples et les cases à toucher s'effacent, l'avis vient tout de suite dessous. */
+  document.getElementById('loupe').classList.toggle('lp-plein', !!champ.value.trim());
+  tel('lp-capture').hidden = !!champ.value || !!window.LOUPE_PARTAGE;
+};
 coller = function () { natif('coller').then(function (x) { recevoir(x, 'Rien à coller. Copiez d’abord le message, ou choisissez une capture.'); }); };
 function dire(t) { zone.innerHTML = '<div class="lp-avis"><strong>' + jolis(t) + '</strong></div>'; }
 
