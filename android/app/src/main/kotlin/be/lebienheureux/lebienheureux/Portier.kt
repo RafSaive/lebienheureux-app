@@ -49,7 +49,7 @@ class Portier(private val contexte: Context, messager: BinaryMessenger) {
         }
         copiste.execute {
             val copie = copier(image) ?: return@execute
-            fil.post { tendre(mapOf("image" to copie.path)) }
+            fil.post { tendre(mapOf("image" to copie.path) + outil(intention)) }
         }
     }
 
@@ -91,13 +91,21 @@ class Portier(private val contexte: Context, messager: BinaryMessenger) {
     }
 
     internal companion object {
+        /** « Arnaque ou pas ? » plutôt que « Nettoyer au Labo ». */
+        fun outil(intention: Intent): Map<String, String> =
+            if (intention.component?.className?.endsWith(".PartagerLoupe") == true) {
+                mapOf("outil" to "loupe")
+            } else {
+                emptyMap()
+            }
+
         fun entree(intention: Intent): Map<String, String>? = when (intention.action) {
             Intent.ACTION_VIEW -> intention.data
                 ?.takeIf { it.scheme == "https" || it.scheme == "lebienheureux" }
                 ?.let { mapOf("lien" to it.toString()) }
             Intent.ACTION_SEND -> intention.getCharSequenceExtra(Intent.EXTRA_TEXT)
                 ?.toString()?.takeIf { it.isNotBlank() }
-                ?.let { mapOf("texte" to it) }
+                ?.let { mapOf("texte" to it) + outil(intention) }
             else -> null
         }
     }

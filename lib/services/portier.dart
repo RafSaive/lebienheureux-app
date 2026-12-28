@@ -22,19 +22,23 @@ class EntreeLien extends Entree {
 
 /// « Partager » depuis une autre app (Android) : un texte ou une image.
 class EntreeTexte extends Entree {
-  const EntreeTexte(this.texte);
+  const EntreeTexte(this.texte, {this.loupe = false});
   final String texte;
+
+  /// Entré par « Arnaque ou pas ? », et non par « Nettoyer au Labo ».
+  final bool loupe;
 }
 
 class EntreeImage extends Entree {
-  const EntreeImage(this.chemin);
+  const EntreeImage(this.chemin, {this.loupe = false});
   final String chemin;
+  final bool loupe;
 }
 
 /// Reçoit tout ce qui entre et le tend à l'écran d'accueil.
 ///
 /// Sur iPhone, « Partager » ne passe pas par ici : la feuille du journal
-/// s'ouvre par-dessus l'app en cours (voir `ios/PartagerLabo`).
+/// s'ouvre par-dessus l'app en cours (voir `ios/PartagerLabo` et `ios/PartagerLoupe`).
 class Portier {
   Portier(Avertisseur avertisseur, void Function(Entree) surEntree)
     : _avertisseur = avertisseur,
@@ -87,12 +91,13 @@ class Portier {
 
   void _tendre(Object? recu) {
     if (recu is! Map) return;
+    final loupe = recu['outil'] == 'loupe';
     final entree = switch (recu) {
       {'lien': final String l} when Uri.tryParse(l) != null => EntreeLien(
         Uri.parse(l),
       ),
-      {'texte': final String t} => EntreeTexte(t),
-      {'image': final String c} => EntreeImage(c),
+      {'texte': final String t} => EntreeTexte(t, loupe: loupe),
+      {'image': final String c} => EntreeImage(c, loupe: loupe),
       _ => null,
     };
     if (entree != null) _surEntree(entree);

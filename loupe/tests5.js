@@ -1,0 +1,58 @@
+/* Cinquième série, écrite le 28 décembre 2026 après l'élargissement de la liste. Écrite par nous, passée une seule fois avant toute retouche. */
+var L = require('./charger.js')(process.argv[2]);
+var HON = {
+'Luminus décompte': "De : Luminus <noreply@luminus.be>\nObjet : Votre facture de régularisation\nBonjour,\nVotre décompte annuel est disponible. Montant à payer : 143,27 € avant le 15 janvier 2027.\nConsultez-la dans Mon Luminus : https://my.luminus.be/fr/factures",
+'Telenet rappel': "Van: Telenet <no-reply@telenet.be>\nOnderwerp: Betalingsherinnering\nBeste klant,\nWe hebben je betaling van 62,40 euro nog niet ontvangen. Betaal je factuur via Mijn Telenet: https://www2.telenet.be/nl/mijn-telenet",
+'Farys': "Van: Farys <noreply@info.farys.be>\nBeste klant, uw factuur staat klaar. Uiterste betaaldatum: 12 januari 2027. Bekijk ze op https://mijn.farys.be",
+'bol colis': "De : bol <automail@bol.com>\nBonne nouvelle, votre colis est en route. Il sera livré par bpost mardi. Suivez-le : https://www.bol.com/be/fr/account/bestellingen",
+'Zalando retour': "De : Zalando <info@service-mail.zalando.be>\nNous avons bien reçu votre retour. Le remboursement de 49,95 € arrivera sur votre compte dans les 5 jours. https://www.zalando.be/myaccount",
+'Coolblue': "Van: Coolblue <klantenservice@coolblue.be>\nJe bestelling is onderweg. Volg je pakket: https://www.coolblue.be/nl/mijn-coolblue-account/orderoverzicht",
+'Vivaqua': "De : Vivaqua <noreply@vivaqua.be>\nRappel : votre facture n° 20264411 de 88,10 € reste impayée. Sans paiement dans les 10 jours, des frais de rappel seront ajoutés. https://www.vivaqua.be/fr/mon-espace",
+'STIB': "De : STIB-MIVB <noreply@stib-mivb.be>\nVotre abonnement expire le 14 janvier. Renouvelez-le en ligne : https://www.stib-mivb.be",
+'ONEM e-Box': "De : e-Box <no-reply@myebox.be>\nUn nouveau document de l'ONEM vous attend dans votre e-Box. Consultez-le via https://myebox.be",
+'Doccle': "De : Doccle <noreply@doccle.be>\nVous avez reçu un nouveau document de Fluvius. Connectez-vous : https://www.doccle.be",
+'Partenamut': "De : Partenamut <noreply@partenamut.be>\nVotre remboursement de 24,50 € a été versé. Détail : https://www.partenamut.be/fr/mypartenamut",
+'Microsoft code': "De : Équipe des comptes Microsoft <account-security-noreply@accountprotection.microsoft.com>\nVotre code à usage unique est 481920. Ne le communiquez à personne.",
+'Netflix hausse': "De : Netflix <info@account.netflix.com>\nLe prix de votre abonnement change le 20 janvier 2027. Aucune action n'est requise. https://www.netflix.com/account",
+'Ryanair': "De : Ryanair <itinerary@ryanair.com>\nVotre vol CRL-VLC est confirmé. Enregistrez-vous en ligne dès 24 heures avant le départ : https://www.ryanair.com/be/fr/check-in",
+'plombier': "De : Marc Lambert <info@lambert-chauffage-herstal.be>\nBonjour,\nVoici la facture pour l'entretien de la chaudière. Merci de verser 185 € sur le compte BE68 5390 0754 7034 avant le 10 janvier.\nBien à vous, Marc",
+'garage': "Van: Garage Peeters <service@garagepeeters-aalst.be>\nBeste, uw wagen is klaar. U kan hem ophalen tot 18 uur. Groeten, Tom",
+'école voyage': "De : secretariat@ecolesaintmartin.be\nChers parents, le solde du séjour (120 €) est attendu pour le 15 janvier. Le formulaire d'inscription est joint.",
+'notaire': "De : Etude Dubois <info@notaire-dubois-namur.be>\nMonsieur, le projet d'acte est prêt. Merci de nous appeler pour fixer un rendez-vous.",
+'Amazon': "De : Amazon.com.be <confirmation-commande@amazon.com.be>\nMerci pour votre commande. Livraison prévue demain. https://www.amazon.com.be/gp/css/order-history",
+'Ticketmaster': "De : Ticketmaster <noreply@ticketmaster.be>\nVos billets sont disponibles dans votre compte. https://www.ticketmaster.be/member",
+'KBC avis': "Van: KBC <noreply@kbc.be>\nBeste klant, er staat een nieuw bericht klaar in KBC Mobile. Open zelf de app om het te lezen. Wij vragen u nooit om codes.",
+'ING carte': "De : ING <noreply@ing.be>\nVotre carte expire le mois prochain. La nouvelle arrive par la poste, vous n'avez rien à faire.",
+'Le Soir': "De : Le Soir <newsletter@info.lesoir.be>\nLes titres du jour. À lire sur https://www.lesoir.be",
+'commune': "De : Commune de Seraing <etatcivil@seraing.be>\nVotre carte d'identité est prête. Présentez-vous au guichet avec votre lettre de codes PIN. https://www.seraing.be",
+'Peppol facture': "De : Billit <noreply@billit.be>\nVous avez reçu une facture de SPRL Martin via Peppol. https://my.billit.be"
+};
+var ARN = {
+'bpost sms': "bpost : votre colis est retenu au centre de tri. Payez 1,99 € de frais : https://bpost-livraison.example/suivi",
+'SPF remboursement': "De : SPF Finances <info@finances-remboursement.example>\nVous avez droit à un remboursement de 318,40 €. Complétez le formulaire dans les 48 heures : https://finances-remboursement.example",
+'itsme': "itsme: votre compte sera bloqué. Reactivez-le ici https://itsme-reactivation.example",
+'KBC digipass': "Van: KBC <service@kbc-klanten.example>\nUw kaartlezer vervalt. Vraag gratis een nieuwe aan: https://kbc-kaartlezer.example",
+'Card Stop': "Bonjour, ici Card Stop. Une fraude est en cours sur votre compte. Gardez votre carte et votre code PIN à portée de main, un collègue passe la prendre.",
+'WhatsApp fils': "Coucou papa, mon gsm est cassé, voici mon nouveau numéro. Tu peux me répondre sur WhatsApp ?",
+'Netflix': "De : Netflix <support@nflx-paiement.example>\nVotre paiement a été refusé. Mettez à jour votre carte pour éviter la suspension : https://nflx-paiement.example",
+'mutualité': "Solidaris : votre carte ISI+ expire. Commandez la nouvelle : https://solidaris-isi.example",
+'police': "Direction de la Police fédérale. Vous faites l'objet d'une procédure pour cybercriminalité. Répondez sous 24 h à police.judiciaire.be@gmail.com sous peine d'arrestation.",
+'sextorsion': "I have hacked your device and recorded you. Send 900 EUR in Bitcoin to bc1qexample within 50 hours.",
+'Luminus prime': "Luminus: u krijgt 212 euro terug. Bevestig uw rekeningnummer via https://luminus-terugbetaling.example",
+'patron': "De : Le directeur <direction.sa@outlook.com>\nJe suis en réunion, j'ai besoin que tu achètes 5 cartes cadeaux Apple de 100 €. Envoie-moi les codes, c'est confidentiel.",
+'compte fournisseur': "De : comptabilite@fournitures-martin.example\nNous avons changé de banque. Merci de verser désormais vos factures sur le compte LT12 1000 0111 0100 1000.",
+'Vinted': "Vinted : votre article est vendu. Pour recevoir l'argent, confirmez votre carte sur https://vinted-paiement.example/recevoir",
+'emploi': "Bonjour, je suis de l'agence de recrutement. Gagnez 300 € par jour en likant des vidéos depuis chez vous. Contactez-moi sur Telegram.",
+'Belfius long': "De : Belfius <noreply@belfius.be.secure-login.example>\nUne connexion inhabituelle a été détectée. Vérifiez votre identité : https://belfius.be.secure-login.example",
+'parking': "Vous avez une amende de stationnement impayée de 35 €. Payez avant ce soir pour éviter une majoration : https://amende-parking.example",
+'Digi faux': "De : DIGI <facture@digi-belgium-paiement.example>\nIl vous reste un solde impayé de 25 €. Payez via MyDIGI : https://digi-belgium-paiement.example",
+'crypto': "Votre portefeuille Ledger doit être vérifié. Entrez vos 24 mots de récupération sur https://ledger-check.example",
+'support': "ALERTE Windows Defender : votre PC est infecté. Appelez immédiatement le support Microsoft au 0800 00 000 et installez AnyDesk.",
+'ONSS': "De : ONSS <contact@onss-cotisations.example>\nVos cotisations du 3e trimestre ne sont pas payées. Régularisez dans les 24 h pour éviter un huissier.",
+'Engie doc': "De : ENGIE <facture@energie-clients.example>\nVotre facture est disponible. Téléchargez-la : https://energie-clients.example/facture.zip",
+'poli': "Bonjour Madame, comme convenu, vous trouverez le dossier ici : https://dossier-partage.example. Bien à vous, Sophie",
+'héritage': "Je suis avocat et je recherche les héritiers de M. Lambert, décédé sans famille. 4 millions d'euros. Gardez ceci secret.",
+'QR': "Votre banque : scannez ce QR code pour renouveler votre accès avant minuit."
+};
+function serie(nom, S) { var c = {}; console.log(nom); Object.keys(S).forEach(function (k) { var r = L.analyser(S[k], [], {}), v = r.niveau === 3 ? 'arnaque' : (r.niveau === 2 ? 'à vérifier' : (r.question ? 'question' : 'rien')); c[v] = (c[v] || 0) + 1; console.log('  ' + (v + '          ').slice(0, 11) + k + ' [' + r.signes.map(function (s) { return s.id + s.p; }).join(' ') + ']'); }); console.log('  => ' + JSON.stringify(c)); }
+serie('HONNÊTES', HON); serie('ARNAQUES', ARN);

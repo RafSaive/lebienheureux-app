@@ -33,7 +33,7 @@ COMPRENDRE
 AGIR
 • À faire : les dates à ne pas rater, selon les appareils de la maison
 • Secours : quoi faire après une arnaque, un vol ou un piratage, avec les bons numéros belges. Tout y marche sans réseau, c’est souvent là qu’on en a besoin
-• Le Labo : enlever les mouchards d’un lien, ou le lieu caché dans une photo avant de l’envoyer
+• Le Labo : passer un message douteux, ou sa capture d’écran, à la loupe anti-arnaque, enlever les mouchards d’un lien, retirer le lieu caché dans une photo. Tout se passe sur votre téléphone
 
 OPTIMISÉ AUSSI POUR LE GALAXY Z FOLD
 Ouvert, le journal s’étale sur deux pages : la photo et le titre à gauche, le texte à droite, et aucun paragraphe sous le pli. Pliez, dépliez, vous retrouvez votre ligne.

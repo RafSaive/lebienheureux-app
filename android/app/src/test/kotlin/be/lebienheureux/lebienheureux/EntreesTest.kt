@@ -1,5 +1,7 @@
 package be.lebienheureux.lebienheureux
 
+import android.content.ClipData
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -26,6 +28,34 @@ class EntreesTest {
             .putExtra(Intent.EXTRA_TEXT, "Regarde https://exemple.be/?fbclid=1")
         assertEquals(mapOf("texte" to "Regarde https://exemple.be/?fbclid=1"), Portier.entree(partage))
         assertNull(Portier.entree(Intent(Intent.ACTION_SEND).setType("text/plain")))
+    }
+
+    @Test
+    fun arnaqueOuPasVaALaLoupe() {
+        val partage = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, "Votre colis est retenu")
+        val entrees = context.packageManager.queryIntentActivities(partage, 0)
+            .map { it.activityInfo }.filter { it.packageName == context.packageName }
+        assertEquals(
+            setOf("Nettoyer au Labo", "Arnaque ou pas\u00a0?"),
+            entrees.map { it.loadLabel(context.packageManager).toString() }.toSet(),
+        )
+        val loupe = entrees.single { it.targetActivity != null }
+        partage.component = ComponentName(loupe.packageName, loupe.name)
+        assertEquals(
+            mapOf("texte" to "Votre colis est retenu", "outil" to "loupe"),
+            Portier.entree(partage),
+        )
+    }
+
+    @Test
+    fun unMessageColleGardeSesLiensCaches() {
+        val html = "<a href=\"https://exemple.be\">Ouvrir</a>"
+        assertEquals(
+            mapOf("texte" to "Ouvrir", "html" to html),
+            Loupe.contenu(context, ClipData.newHtmlText("message", "Ouvrir", html)),
+        )
+        assertEquals(emptyMap<String, String>(), Loupe.contenu(context, null))
     }
 
     @Test

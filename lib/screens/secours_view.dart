@@ -53,6 +53,12 @@ class SecoursView extends StatelessWidget {
         ),
         const Etiquette(label: 'Le Labo'),
         LigneLien(
+          icone: Icons.search_rounded,
+          titre: 'Arnaque ou pas ?',
+          texte: 'Passer un e-mail, un SMS ou une capture d’écran à la loupe',
+          onTap: () => ouvrirLabo(context, OutilLabo.loupe),
+        ),
+        LigneLien(
           icone: Icons.link_rounded,
           titre: 'Nettoyer un lien',
           texte: 'Voir où il mène et retirer ses mouchards',

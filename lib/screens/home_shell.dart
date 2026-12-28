@@ -135,10 +135,12 @@ class _HomeShellState extends State<HomeShell> {
     });
     Navigator.of(context).popUntil((r) => r.isFirst);
     switch (entree) {
-      case EntreeTexte(:final texte):
-        ouvrirLabo(context, OutilLabo.lien, texte: texte);
-      case EntreeImage(:final chemin):
-        ouvrirLabo(context, OutilLabo.photo, image: chemin);
+      case EntreeTexte(:final texte, :final loupe):
+        final outil = loupe ? OutilLabo.loupe : OutilLabo.lien;
+        ouvrirLabo(context, outil, texte: texte);
+      case EntreeImage(:final chemin, :final loupe):
+        final outil = loupe ? OutilLabo.loupe : OutilLabo.photo;
+        ouvrirLabo(context, outil, image: chemin);
       case EntreeLien(:final uri) when uri.scheme == 'lebienheureux':
         _suivre(uri);
       case EntreeLien(:final uri):

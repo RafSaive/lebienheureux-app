@@ -37,47 +37,58 @@ reference.call('UneWidget', 'UneWidget.entitlements')
 palette = reference.call('Commun', 'Journal.swift')
 ajouter.call(widget, palette)
 
-# Le menu Partager
-partage = cible.call('PartagerLabo')
-unless partage
-  partage = project.new_target(:app_extension, 'PartagerLabo', :ios, '16.0', nil, :swift)
-  # Swift lie ses bibliothèques tout seul (`import`), comme pour le widget.
-  partage.frameworks_build_phase.files.to_a.each do |build_file|
-    ref = build_file.file_ref
-    build_file.remove_from_project
-    ref.remove_from_project if ref && ref.build_files.empty?
+# Le menu Partager : une cible par entrée, « Nettoyer au Labo » et « Arnaque ou
+# pas ? ».
+menu_partager = lambda do |nom, fichiers|
+  partage = cible.call(nom)
+  unless partage
+    partage = project.new_target(:app_extension, nom, :ios, '16.0', nil, :swift)
+    # Swift lie ses bibliothèques tout seul (`import`), comme pour le widget.
+    partage.frameworks_build_phase.files.to_a.each do |build_file|
+      ref = build_file.file_ref
+      build_file.remove_from_project
+      ref.remove_from_project if ref && ref.build_files.empty?
+    end
+    runner.add_dependency(partage)
+    embed = runner.build_phases.find { |p| p.respond_to?(:name) && p.name == 'Embed Foundation Extensions' }
+    embed.add_file_reference(partage.product_reference, true)
+         .settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
   end
-  runner.add_dependency(partage)
-  embed = runner.build_phases.find { |p| p.respond_to?(:name) && p.name == 'Embed Foundation Extensions' }
-  embed.add_file_reference(partage.product_reference, true)
-       .settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
+  reference.call(nom, 'Info.plist')
+  xcconfig = reference.call(nom, "#{nom}.xcconfig")
+  (fichiers + [palette, reference.call('UneWidget', 'CrimsonText-SemiBold.ttf')]).each { |r| ajouter.call(partage, r) }
+
+  partage.build_configurations.each do |config|
+    config.base_configuration_reference = xcconfig
+    s = config.build_settings
+    s['PRODUCT_BUNDLE_IDENTIFIER'] = "be.lebienheureux.lebienheureux.#{nom}"
+    s['PRODUCT_NAME'] = '$(TARGET_NAME)'
+    s['INFOPLIST_FILE'] = "#{nom}/Info.plist"
+    s['GENERATE_INFOPLIST_FILE'] = 'NO'
+    s['SWIFT_VERSION'] = '5.0'
+    s['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
+    s['TARGETED_DEVICE_FAMILY'] = '1,2'
+    s['SKIP_INSTALL'] = 'YES'
+    s['CODE_SIGN_STYLE'] = 'Automatic'
+    s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks',
+                                    '@executable_path/../../Frameworks']
+  end
 end
-reference.call('PartagerLabo', 'Info.plist')
-xcconfig = reference.call('PartagerLabo', 'PartagerLabo.xcconfig')
+
 logique = %w[Nettoyeur.swift PhotoSansLieu.swift].map { |f| reference.call('PartagerLabo', f) }
-ecrans = %w[PartagerController.swift PartagerView.swift].map { |f| reference.call('PartagerLabo', f) }
-(logique + ecrans + [palette, reference.call('UneWidget', 'CrimsonText-SemiBold.ttf')]).each { |r| ajouter.call(partage, r) }
+menu_partager.call('PartagerLabo', logique + %w[PartagerController.swift PartagerView.swift].map { |f| reference.call('PartagerLabo', f) })
 
-partage.build_configurations.each do |config|
-  config.base_configuration_reference = xcconfig
-  s = config.build_settings
-  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'be.lebienheureux.lebienheureux.PartagerLabo'
-  s['PRODUCT_NAME'] = '$(TARGET_NAME)'
-  s['INFOPLIST_FILE'] = 'PartagerLabo/Info.plist'
-  s['GENERATE_INFOPLIST_FILE'] = 'NO'
-  s['SWIFT_VERSION'] = '5.0'
-  s['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
-  s['TARGETED_DEVICE_FAMILY'] = '1,2'
-  s['SKIP_INSTALL'] = 'YES'
-  s['CODE_SIGN_STYLE'] = 'Automatic'
-  s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks',
-                                  '@executable_path/../../Frameworks']
-end
+# La loupe : la page de l'app, et la lecture des captures, communes aux deux.
+lecture = reference.call('Commun', 'LectureImage.swift')
+loupe = [reference.call('Runner', 'Loupe.swift'), lecture]
+loupe.each { |r| ajouter.call(runner, r) }
+loupe_ecran = ['LoupeController.swift', '../../assets/loupe/loupe.html'].map { |f| reference.call('PartagerLoupe', f) }
+menu_partager.call('PartagerLoupe', loupe_ecran + [lecture])
 
-# Les essais du Labo : le même code, les mêmes cas que l'app.
+# Les essais du Labo et de la loupe : le même code, les mêmes cas que l'app.
 cas = groupe.call('RunnerTests').files.find { |f| f.path == '../../test/nettoyeur_cas.json' } ||
       groupe.call('RunnerTests').new_reference('../../test/nettoyeur_cas.json')
-(logique + [cas, reference.call('RunnerTests', 'VoixTelephoneTests.swift')]).each { |r| ajouter.call(essais, r) }
+(logique + loupe_ecran + [lecture, palette, cas, reference.call('RunnerTests', 'VoixTelephoneTests.swift'), reference.call('RunnerTests', 'LoupeTests.swift')]).each { |r| ajouter.call(essais, r) }
 
 # L'espace partagé entre l'app et ses widgets
 { runner => 'Runner/Runner.entitlements', widget => 'UneWidget/UneWidget.entitlements' }.each do |t, droits|

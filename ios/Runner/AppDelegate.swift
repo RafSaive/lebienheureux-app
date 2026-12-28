@@ -35,5 +35,6 @@ import workmanager_apple
     let messager = engineBridge.applicationRegistrar.messenger()
     VoixTelephone.enregistrer(messager)
     Courrier.enregistrer(messager)
+    Loupe.enregistrer(messager)
   }
 }

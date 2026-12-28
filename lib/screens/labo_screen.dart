@@ -18,8 +18,9 @@ import '../util/nettoyeur.dart';
 import '../util/photo_sans_lieu.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
+import 'loupe_screen.dart';
 
-enum OutilLabo { lien, qr, photo }
+enum OutilLabo { loupe, lien, qr, photo }
 
 /// Ouvre un outil du Labo, avec ce qu'une autre app vient de partager.
 void ouvrirLabo(
@@ -33,6 +34,7 @@ void ouvrirLabo(
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => switch (outil) {
+        OutilLabo.loupe => LoupeScreen(texte: texte, image: image),
         OutilLabo.lien => LienScreen(texte: texte),
         OutilLabo.qr => const QrScreen(),
         OutilLabo.photo => PhotoScreen(chemin: image),

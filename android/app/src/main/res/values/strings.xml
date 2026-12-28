@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">Le Bien Heureux</string>
     <string name="partager_labo">Nettoyer au Labo</string>
+    <string name="partager_loupe">Arnaque ou pas ?</string>
     <string name="une_widget_label">La une</string>
     <string name="une_widget_description">La une du Bien Heureux, mise à jour toute seule.</string>
     <string name="une_widget_signe">LE BIEN HEUREUX</string>

@@ -43,11 +43,13 @@ class MainActivity : AudioServiceActivity() {
         private val voix = VoixTelephone(activite, messager)
         val portier = Portier(activite.applicationContext, messager)
         val courrier = Courrier(messager)
+        private val loupe = Loupe(activite.applicationContext, messager)
 
         fun fermer() {
             voix.fermer()
             portier.fermer()
             courrier.fermer()
+            loupe.fermer()
         }
     }
 

@@ -28,6 +28,11 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
+      # La loupe anti-arnaque : son moteur, et sa page fabriquée à jour.
+      - run: |
+          node loupe/tests.js
+          node loupe/construire.js
+          git diff --exit-code assets/loupe
 
   android:
     needs: test
@@ -115,3 +120,11 @@ jobs:
             -destination "id=$TELEPHONE" -only-testing:RunnerTests \
             -resultBundlePath build/essais.xcresult CODE_SIGNING_ALLOWED=NO ||
             { xcrun xcresulttool get test-results summary --path build/essais.xcresult; exit 1; }
+      # La feuille « Arnaque ou pas ? », telle que l'iPhone la montre.
+      - if: always()
+        run: xcrun xcresulttool export attachments --path build/essais.xcresult --output-path build/apercus
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apercus-iphone
+          path: build/apercus/

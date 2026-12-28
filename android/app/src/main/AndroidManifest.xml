@@ -72,6 +72,21 @@
                 <data android:scheme="lebienheureux"/>
             </intent-filter>
         </activity>
+        <!-- « Partager » vers la loupe : un message ou une capture d'écran. Une
+             entrée à part, pour savoir ce que le lecteur veut en faire. -->
+        <activity-alias
+            android:name=".PartagerLoupe"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/partager_loupe">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+                <data android:mimeType="image/*"/>
+            </intent-filter>
+        </activity-alias>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

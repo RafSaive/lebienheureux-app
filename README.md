@@ -26,7 +26,7 @@ Gratuite, et elle le restera, comme le journal. Sans compte, sans pub. Les artic
 **Agir**
 - **À faire** : les dates à ne pas rater, selon les appareils de la maison
 - **Secours** : que faire après une arnaque, un vol, un piratage, avec les bons numéros ; tout marche sans réseau
-- **Le Labo** : nettoyer un lien ou retirer le lieu d'une photo, aussi depuis le menu Partager
+- **Le Labo** : passer un message ou une capture d'écran à la loupe anti-arnaque, nettoyer un lien, retirer le lieu d'une photo, aussi depuis le menu Partager
 - Le courrier du capybara (par e-mail) et la phrase à partager en image
 
 **Sans rien demander**
@@ -54,14 +54,17 @@ lib/
 ├── util/                    # dates, EDIT, HTML, nettoyeur de liens et de photos
 └── widgets/                 # manchette, tuiles, contenu des articles, barre d'écoute…
 assets/donnees/              # lexique, prononciation, échéances : modifiables sans toucher au code
+assets/loupe/                # la page de la loupe, fabriquée par loupe/construire.js : ne pas la modifier à la main
+loupe/                       # la loupe anti-arnaque, commune au site et à l'app (voir loupe/LISEZMOI.md)
 android/app/src/main/kotlin/ # widgets, menu Partager, e-mail
 ios/UneWidget/               # widgets iOS (WidgetKit)
 ios/PartagerLabo/            # « Nettoyer au Labo » dans le menu Partager
+ios/PartagerLoupe/           # « Arnaque ou pas ? » dans le menu Partager
 ios/Commun/                  # dossier partagé entre l'app et ses extensions
 tool/ios_projet.rb           # ajoute les cibles iOS au projet Xcode (relançable sans risque)
 test/                        # tests Dart (API simulée, aucun accès réseau)
 android/app/src/test/        # tests Android (Robolectric)
-ios/RunnerTests/             # tests du Labo en Swift, mêmes cas que test/nettoyeur_cas.json
+ios/RunnerTests/             # tests du Labo (mêmes cas que test/nettoyeur_cas.json) et de la loupe, en Swift
 ```
 
 ## Les enregistrements
@@ -131,7 +134,7 @@ La CI GitHub Actions (`.github/workflows/build.yml`) vérifie le format, analyse
 | | Google Play | App Store |
 |---|---|---|
 | Compte | Google Play Console (25 $ une fois) | Apple Developer Program (99 $/an) |
-| Identifiant | `be.lebienheureux.lebienheureux` | `be.lebienheureux.lebienheureux` (+ `.UneWidget`, `.PartagerLabo`) |
+| Identifiant | `be.lebienheureux.lebienheureux` | `be.lebienheureux.lebienheureux` (+ `.UneWidget`, `.PartagerLabo`, `.PartagerLoupe`) |
 | Signature | clé d'upload dans `android/key.properties` | certificat + profils (Xcode, signature automatique) |
 
 `android/key.properties` et la clé `android/app/signature.p12` (jamais versionnés) :
@@ -154,6 +157,7 @@ Les textes à coller sont dans [`stores/app-store.md`](stores/app-store.md) et [
 ### Ce qu'il faut déclarer sur la confidentialité
 
 - **App Store** : « Données d'utilisation, interactions avec le produit » et « Position approximative » (le pays et la ville qu'Umami déduit de l'adresse de connexion). Usage : analyse. Non liées à l'identité, aucun suivi. Même contenu que `ios/Runner/PrivacyInfo.xcprivacy`. Les temps de lecture et d'écoute sont des interactions avec le produit : rien à ajouter. Ne pas cocher « Historique de recherche », les mots ne partent pas.
+- **La loupe anti-arnaque** : rien à déclarer. Les captures d'écran sont lues sur le téléphone (Vision sur iPhone, Tesseract sur Android) et la page n'appelle jamais le réseau. ML Kit a été écarté : il envoie des mesures d'usage à Google.
 - **Google Play** : « Activité dans les applis, interactions » et « Position approximative », collectées, non partagées, facultatives (l'interrupteur est dans l'app), pour l'analyse. Chiffrées pendant le transfert.
 
 ## Licence

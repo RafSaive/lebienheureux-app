@@ -27,4 +27,26 @@ void main() {
     await pumpEventQueue();
     expect(entrees.single, isA<EntreeTexte>());
   });
+
+  test('« Arnaque ou pas ? » mène à la loupe, « Nettoyer » au Labo', () async {
+    messager.setMockMethodCallHandler(
+      const MethodChannel('home_widget'),
+      (_) async => null,
+    );
+    for (final (recu, loupe) in [
+      ({'texte': 'Votre colis est retenu', 'outil': 'loupe'}, true),
+      ({'image': '/tmp/capture', 'outil': 'loupe'}, true),
+      ({'texte': 'https://exemple.be/'}, false),
+      ({'image': '/tmp/photo'}, false),
+    ]) {
+      messager.setMockMethodCallHandler(Portier.canal, (_) async => recu);
+      final entrees = <Entree>[];
+      Portier(AvertisseurMuet(), entrees.add);
+      await pumpEventQueue();
+      expect(switch (entrees.single) {
+        EntreeTexte(loupe: final l) || EntreeImage(loupe: final l) => l,
+        _ => null,
+      }, loupe);
+    }
+  });
 }

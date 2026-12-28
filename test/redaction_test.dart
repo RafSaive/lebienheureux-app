@@ -14,9 +14,9 @@ void main() {
           .listSync(recursive: true)
           .whereType<File>()
           .where(
-            (f) =>
-                RegExp(r'ios/(Runner|UneWidget|PartagerLabo|Commun)/')
-                    .hasMatch(f.path),
+            (f) => RegExp(
+              r'ios/(Runner|UneWidget|PartagerLabo|PartagerLoupe|Commun)/',
+            ).hasMatch(f.path),
           ),
     ];
     for (final f in fichiers) {
