@@ -98,13 +98,58 @@ void main() {
     );
   });
 
-  test('un numéro de faille ou de fabrication se détache', () {
+  test('un numéro de faille ne se dit pas, la phrase reste debout', () {
+    const cas = {
+      'La faille CVE-2026-58882 fait planter Android.':
+          'La faille fait planter Android.',
+      'Trouvée après coup, CVE-2026-105519 vise les sites.':
+          'Trouvée après coup, la faille vise les sites.',
+      'CVE\u20112026\u2011143532 touche Linux.': 'La faille touche Linux.',
+      'Les failles CVE-2026-1001 et CVE-2026-1002 sont corrigées.':
+          'Les failles sont corrigées.',
+      'Il existe un correctif pour CVE-2026-1001, CVE-2026-1002 et '
+              'CVE-2026-1003.':
+          'Il existe un correctif pour les failles.',
+      'Un correctif de CVE-2026-1001 est sorti.':
+          'Un correctif de la faille est sorti.',
+      'La CVE-2026-1001 est critique.': 'La faille est critique.',
+      'Une faille critique (9,3 sur 10, CVE-2026-155101) permet tout.':
+          'Une faille critique (9,3 sur 10) permet tout.',
+      'Une faille (CVE-2026-1001 et CVE-2026-1002) permet tout.':
+          'Une faille permet tout.',
+      'Elle est ouverte (CVE-2026-1001, notée 10).':
+          'Elle est ouverte (notée 10).',
+      'La brèche, suivie sous le numéro CVE-2026-1001, est bouchée.':
+          'La brèche est bouchée.',
+      'Une faille, CVE-2026-1001, est ouverte.': 'Une faille est ouverte.',
+      'Deux trous\u00a0: MobileBackup, CVE-2026-1001, WebKit, CVE-2026-1002.':
+          'Deux trous\u00a0: MobileBackup, WebKit.',
+    };
+    for (final MapEntry(:key, :value) in cas.entries) {
+      expect(TexteADire.sansNumeroDeFaille(key), value);
+    }
+  });
+
+  test('un chemin de réglages se suit étape par étape', () {
     const voix = TexteADire();
+    for (final chemin in [
+      'Réglages > Général > Mise à jour logicielle.',
+      'Réglages, Général, Mise à jour logicielle.',
+      'Réglages, puis Général, puis Mise à jour logicielle.',
+    ]) {
+      expect(
+        voix.dire('Ouvrez $chemin'),
+        'Ouvrez Réglages, puis Général, puis Mise à jour logicielle.',
+      );
+    }
     expect(
-      voix.dire('La faille CVE-2026-45930.'),
-      'La faille CVE 2026, 45930.',
+      voix.dire('Dans les Réglages, Apple ajoute un bouton.'),
+      'Dans les Réglages, Apple ajoute un bouton.',
     );
-    expect(voix.dire('CVE\u20112026\u201145930'), 'CVE 2026, 45930');
+  });
+
+  test('un numéro de fabrication se détache', () {
+    const voix = TexteADire();
     expect(
       voix.dire('La version 12.4.3-4052 corrige'),
       'La version 12 point 4 point 3, 4052 corrige',

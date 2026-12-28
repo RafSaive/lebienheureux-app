@@ -63,7 +63,65 @@ void main() {
         'Le réseau tombe. Il revient.',
         'Que faire.',
         'attendre.',
-        'Un tableau est à voir dans l’article : Les prix par opérateur.',
+        'Un tableau complète ce passage, à voir dans l’article.',
+      ]);
+    });
+
+    test('un tableau dit la phrase que la rédaction lui a préparée', () {
+      const tableau =
+          '<figure class="wp-block-table"><table><tr><td>42</td></tr></table>'
+          '<figcaption>Une légende</figcaption></figure>';
+      final a = article(
+        1,
+        contenu:
+            '<!-- oral: Janvier pour les S22, mars pour l&rsquo;A53. -->\n\n'
+            '$tableau<p>Et ensuite.</p><!-- oral: Perdu --><p>Rien.</p>'
+            '$tableau',
+      );
+      expect(texte.morceaux(a).skip(1), [
+        'Janvier pour les S22, mars pour l’A53.',
+        'Le tableau complet est dans l’article.',
+        'Et ensuite.',
+        'Rien.',
+        'Un tableau complète ce passage, à voir dans l’article.',
+      ]);
+    });
+
+    test('le chapô ne se dit que dans le bric-à-brac', () {
+      List<String> lus(String titre, String contenu) => texte.morceaux(
+        article(1, titre: titre, chapo: 'Le chapô.', contenu: contenu),
+      );
+      expect(lus('Une panne', '<p>Rien.</p>'), ['Une panne.', 'Rien.']);
+      expect(lus('Le bric-à-brac du 27', '<p>Rien.</p>'), [
+        'Le bric-à-brac du 27.',
+        'Le chapô.',
+        'Rien.',
+      ]);
+      // Le texte n'est pas encore arrivé : mieux vaut le chapô que le silence.
+      expect(lus('Une panne', ''), ['Une panne.', 'Le chapô.']);
+    });
+
+    test('ni encadré replié, ni simple renvoi, ni image à commenter', () {
+      final a = article(
+        1,
+        contenu:
+            '<p>Un début.</p>'
+            '<details class="lbn-curieux"><summary>Pour les curieux</summary>'
+            '<p>Le calcul.</p></details>'
+            '<p>Nous avons comparé\u00a0: <a href="https://lebienheureux.be/x/">'
+            'vos FLAC au salon</a>.</p>'
+            '<p>Chaque image montre les sons. Le grave domine. Le schéma '
+            'ci-dessous l’explique.</p>'
+            '<p>Apple parle d’un risque (<a href="https://x.be">note '
+            'd’Apple</a>, CVE-2026-114015). Voilà.</p>'
+            '<p><a href="https://lebienheureux.be/y/">La pompe en panne</a> a '
+            'une remplaçante.</p>',
+      );
+      expect(texte.morceaux(a).skip(1), [
+        'Un début.',
+        'Le grave domine.',
+        'Apple parle d’un risque. Voilà.',
+        'La pompe en panne a une remplaçante.',
       ]);
     });
 

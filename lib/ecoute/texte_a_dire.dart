@@ -6,10 +6,10 @@ import 'respiration.dart';
 
 /// Prépare un article pour la voix : on dit ce qu'un présentateur dirait.
 ///
-/// Les sources, les légendes, les renvois entre parenthèses et « En bref »
-/// sautent, un tableau est annoncé au lieu d'être récité, une commande reste à
+/// Les sources, les légendes, les renvois, les encadrés repliés et « En bref »
+/// sautent, un tableau se résume au lieu d'être récité, une commande reste à
 /// lire, et les sigles qui coincent passent par un petit lexique de
-/// prononciation.
+/// prononciation. Mêmes choix que pour Julie, sur le Mac.
 class TexteADire {
   const TexteADire({this.prononciation = const {}});
 
@@ -22,10 +22,15 @@ class TexteADire {
   static const maxMorceau = 420;
 
   List<String> morceaux(Article a) {
+    final corps = _paragraphes(a.contentHtml);
     final textes = [
       '${a.title}.',
-      if (a.excerpt.isNotEmpty) a.excerpt,
-      ..._paragraphes(a.contentHtml),
+      // Le chapô donne envie de lire ; qui écoute a déjà choisi. Celui du
+      // bric-à-brac sert de sommaire.
+      if (a.excerpt.isNotEmpty &&
+          (corps.isEmpty || a.title.toLowerCase().contains('bric-à-brac')))
+        a.excerpt,
+      ...corps,
     ];
     return [
       for (final t in textes)
@@ -66,15 +71,10 @@ class TexteADire {
           ),
           '',
         )
-        // Un tableau ne se récite pas : on donne son sujet.
-        .replaceAllMapped(
-          RegExp(r'<figure[^>]*wp-block-table.*?</figure>', dotAll: true),
-          (m) => _annoncerTableau(m.group(0)!),
-        )
-        .replaceAllMapped(
-          RegExp(r'<table.*?</table>', dotAll: true),
-          (m) => _annoncerTableau(m.group(0)!),
-        )
+        // Repliés à l'écran, ils le restent à l'oreille.
+        .replaceAll(RegExp(r'<details\b.*?</details>', dotAll: true), '')
+        .replaceAllMapped(_tableau, (m) => _resumer(m[1]))
+        .replaceAll(RegExp('<!--.*?-->', dotAll: true), '')
         // Images, vidéos et messages intégrés, légendes comprises.
         .replaceAll(RegExp(r'<figure.*?</figure>', dotAll: true), '');
     reste = CodeADire.remplacer(reste);
@@ -89,6 +89,13 @@ class TexteADire {
     // « En bref » redit l'article en trois puces : utile à l'œil, pas à
     // l'oreille. On saute jusqu'à l'intertitre suivant, ou jusqu'au bout.
     reste = reste.replaceAll(_enBref, '');
+    // Un paragraphe qui n'est qu'un lien vers un autre article du journal.
+    reste = reste.replaceAll(_renvoi, '');
+    // « (note d'Apple, CVE-2026-114015) » : le numéro d'abord, puis le renvoi.
+    reste = reste.replaceAllMapped(
+      RegExp(r'\s*\([^()]*\)'),
+      (m) => _parenthese(m[0]!),
+    );
     // « (on en avait parlé : …) », « (aide de Google) » : une parenthèse qui
     // ne contient qu'un lien, avec ou sans formule d'introduction.
     reste = reste.replaceAll(
@@ -96,7 +103,9 @@ class TexteADire {
       '',
     );
     for (final p in htmlToParagraphs(reste)) {
-      final texte = p.trim();
+      final texte = p.contains(_image)
+          ? p.split(_finDePhrase).where((x) => !x.contains(_image)).join(' ')
+          : p.trim();
       if (texte.isEmpty) continue;
       // Un intertitre ou une puce sans point final : la voix a besoin d'une
       // chute.
@@ -117,20 +126,92 @@ class TexteADire {
     unicode: true,
   );
 
-  static String _annoncerTableau(String html) {
-    final legende = RegExp(
-      r'<figcaption[^>]*>(.*?)</figcaption>',
-      dotAll: true,
-    ).firstMatch(html);
-    final sujet = legende == null ? '' : htmlToPlainText(legende.group(1)!);
-    return sujet.isEmpty
-        ? '<p>Un tableau complète ce passage, à voir dans l’article.</p>'
-        : '<p>Un tableau est à voir dans l’article : $sujet</p>';
+  /// Un tableau, et la phrase que la rédaction a pu lui préparer juste avant :
+  /// `<!-- oral: … -->`. Sa légende ne se dit jamais.
+  static final _tableau = RegExp(
+    r'(?:<!--\s*oral\s*:((?:(?!-->).)*)-->\s*)?'
+    r'(?:<figure[^>]*wp-block-table.*?</figure>|<table\b.*?</table>)',
+    dotAll: true,
+  );
+
+  static String _resumer(String? oral) => oral == null || oral.trim().isEmpty
+      ? '<p>Un tableau complète ce passage, à voir dans l’article.</p>'
+      : '<p>${oral.trim()}</p><p>Le tableau complet est dans l’article.</p>';
+
+  static final _renvoi = RegExp(
+    r'<p\b[^>]*>(?:\s|<(?:em|strong)>)*[^<]{0,60}'
+    r'<a\b[^>]*href="https://lebienheureux\.be/[^>]*>[^<]*</a>'
+    r'(?:\s|[.…]|</(?:em|strong)>)*</p>',
+  );
+
+  /// Une phrase qui commente une image que l'oreille n'a pas.
+  static final _image = RegExp(
+    r'(?:^|[.!?…]\s+)Chaque (?:image|photo|capture|schéma) montre\b|'
+    r'\b(?:image|photo|capture|schéma|graphique|vidéo|carte)s?\b[^.!?…]*'
+    r'\bci-(?:dessous|dessus|contre)\b',
+    caseSensitive: false,
+  );
+
+  static const _cve = r'CVE[-\u2011]\d{4}[-\u2011]\d+';
+  static const _cves = '$_cve(?:(?:\\s*,|\\s+et|\\s+ou)\\s+$_cve)*';
+
+  /// La même parenthèse sans numéro de faille, ou rien s'il ne reste rien.
+  static String _parenthese(String brut) {
+    if (!brut.contains(RegExp(_cve))) return brut;
+    final reste = brut
+        .trim()
+        .replaceAll(RegExp('(?:[,;:]|\\bet\\b|\\bou\\b)?\\s*$_cves'), '')
+        .replaceFirst(RegExp(r'^\(\s*(?:[,;:]|et\b|ou\b)?\s*'), '(')
+        .replaceFirst(RegExp(r'\s*[,;:]?\s*\)$'), ')');
+    return reste == '()' ? '' : ' $reste';
+  }
+
+  static const _nomDeFaille =
+      r'\b(?:faille|vulnérabilité|brèche|bug|défaut)s?'
+      r'(?:\s+(?!(?:est|sont|était|et|ou|de|à)\b)\p{Ll}+)?';
+
+  /// « , suivie sous le numéro CVE-… », « , numérotée CVE-… », « , CVE-…, »
+  static const _apposition =
+      r'(?:,?\s+(?:(?:[\p{L}-]+ée?s?|suivie?s?|connue?s?)\s+)?'
+      r'(?:sous|comme)\s+(?:(?:le|la|les)\s+)?'
+      r'(?:l’)?(?:(?:numéro|nom|code|référence|identifiant)s?\s+)?'
+      r'|,?\s+(?:numérot|référenc|répertori|catalogu)ée?s?\s+'
+      '|(?<!$_cve)\\s*[,:]\\s*(?=$_cves\\s*(?:[,;.:)]|\$)))$_cves'
+      r'(?:,(?=\s+\p{Ll}))?';
+
+  static final _finDePhraseAvant = RegExp(r'(?:^|[.!?…]\s+)$');
+
+  /// Un numéro de faille se copie, il ne s'écoute pas : « la faille
+  /// CVE-2026-58882 plante » devient « la faille plante ».
+  static String sansNumeroDeFaille(String texte) {
+    if (!texte.contains(RegExp(_cve))) return texte;
+    return texte
+        .replaceAllMapped(RegExp(r'\s*\([^()]*\)'), (m) => _parenthese(m[0]!))
+        .replaceAllMapped(
+          RegExp('($_nomDeFaille)\\s+$_cves', unicode: true),
+          (m) => m[1]!,
+        )
+        .replaceAll(RegExp(_apposition, unicode: true), '')
+        // Sujet ou complément : le mot prend la place du numéro.
+        .replaceAllMapped(
+          RegExp('(?:\\b(la|le|les|de|à)\\s+)?($_cves)', caseSensitive: false),
+          (m) {
+            final un = RegExp(_cve).allMatches(m[2]!).length == 1;
+            final dit = switch (m[1]?.toLowerCase()) {
+              'de' => un ? 'de la faille' : 'des failles',
+              'à' => un ? 'à la faille' : 'aux failles',
+              _ => un ? 'la faille' : 'les failles',
+            };
+            return _finDePhraseAvant.hasMatch(m.input.substring(0, m.start))
+                ? '${dit[0].toUpperCase()}${dit.substring(1)}'
+                : dit;
+          },
+        );
   }
 
   /// Le même texte, tel qu'il se prononce.
   String dire(String texte) {
-    var t = CodeADire.adresses(texte)
+    var t = CodeADire.adresses(sansNumeroDeFaille(texte))
         .replaceAll(RegExp('[\u00a0\u202f]'), ' ')
         .replaceAll(_emoji, '')
         // suspect@safeonweb.be : l'arobase se détache.
@@ -150,10 +231,11 @@ class TexteADire {
             ?m.group(4),
           ].map((g) => g.split('').join(' ')).join(', '),
         )
-        // CVE-2026-45930 : l'année, une pause, puis le numéro.
+        // Réglages > Général > Mise à jour : une étape après l'autre.
+        .replaceAll(_chevron, ', puis ')
         .replaceAllMapped(
-          RegExp(r'\bCVE[-\u2011](\d{4})[-\u2011](\d+)'),
-          (m) => 'CVE ${m.group(1)}, ${m.group(2)}',
+          _menu,
+          (m) => m[0]!.replaceAll(RegExp(r', (?!puis\b)'), ', puis '),
         )
         // 12.4.3-4052 : la version, une pause, puis le numéro de fabrication.
         .replaceAllMapped(
@@ -260,9 +342,7 @@ class TexteADire {
   /// Coupe un long paragraphe aux fins de phrase.
   static List<String> _couper(String texte) {
     if (texte.length <= maxMorceau) return [texte];
-    final phrases = texte.split(
-      RegExp(r'(?<=[.!?…])\s+(?=[\p{Lu}«\d])', unicode: true),
-    );
+    final phrases = texte.split(_finDePhrase);
     final morceaux = <String>[];
     var courant = '';
     for (final p in phrases) {
@@ -276,6 +356,24 @@ class TexteADire {
     if (courant.isNotEmpty) morceaux.add(courant);
     return morceaux;
   }
+
+  static final _finDePhrase = RegExp(
+    r'(?<=[.!?…])\s+(?=[\p{Lu}«\d])',
+    unicode: true,
+  );
+
+  static final _chevron = RegExp(
+    r'(?<=[\p{L}\d»)]) ?[>›→] ?(?=[\p{L}\d«])',
+    unicode: true,
+  );
+
+  /// « Réglages, Général, Mise à jour logicielle » : deux étapes au moins après
+  /// la première, sinon la virgule peut être celle de la phrase.
+  static final _menu = RegExp(
+    r'\b(?:Réglages|Paramètres|Préférences)'
+    r'(?:, (?:puis )?\p{Lu}[\p{L}\d’ -]{1,40}){2,6}(?=[.,;:)]|$)',
+    unicode: true,
+  );
 
   static final _versionPuisNom = RegExp(
     r'(\d\.\d+) (?!(?:[KMGT]o|[MG]b(?:ps)?)\b)(?=\p{Lu}\p{Ll})',
