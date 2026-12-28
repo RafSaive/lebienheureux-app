@@ -1,3 +1,4 @@
+import CoreImage
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
@@ -29,13 +30,7 @@ enum LectureImage {
     texte.usesLanguageCorrection = false
     let connues = (try? texte.supportedRecognitionLanguages()) ?? []
     texte.recognitionLanguages = ["fr-FR", "nl-NL", "en-US"].filter(connues.contains)
-    let codes = VNDetectBarcodesRequest()
-    codes.symbologies = [.qr]
-
-    let lecteur = VNImageRequestHandler(cgImage: image)
-    // L'un peut échouer sans l'autre.
-    try? lecteur.perform([texte])
-    try? lecteur.perform([codes])
+    try? VNImageRequestHandler(cgImage: image).perform([texte])
 
     let lignes: [[String: Any]] = (texte.results ?? []).compactMap { vue in
       guard let lu = vue.topCandidates(1).first?.string else { return nil }
@@ -45,7 +40,16 @@ enum LectureImage {
         "y0": Double(1 - cadre.maxY), "y1": Double(1 - cadre.minY),
       ]
     }
-    return ["lignes": lignes, "codes": (codes.results ?? []).compactMap(\.payloadStringValue)]
+    return ["lignes": lignes, "codes": codes(image)]
+  }
+
+  /// Par Core Image : les codes de Vision restent muets dans le simulateur.
+  private static func codes(_ image: CGImage) -> [String] {
+    let detecteur = CIDetector(
+      ofType: CIDetectorTypeQRCode, context: nil,
+      options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
+    return (detecteur?.features(in: CIImage(cgImage: image)) ?? [])
+      .compactMap { ($0 as? CIQRCodeFeature)?.messageString }
   }
 
   /// L'image telle que la page la montre.
