@@ -126,6 +126,8 @@ struct PageLoupe: UIViewRepresentable {
     let page = WKWebView(frame: .zero, configuration: reglages)
     page.isOpaque = false
     page.backgroundColor = .clear
+    // Montrée une fois aux couleurs du jour ou de la nuit.
+    page.alpha = 0
     page.navigationDelegate = context.coordinator
     if let fichier = Bundle(for: Fil.self).url(forResource: "loupe", withExtension: "html") {
       page.loadFileURL(fichier, allowingReadAccessTo: fichier)
@@ -201,7 +203,8 @@ struct PageLoupe: UIViewRepresentable {
       // Le JSON voyage en argument : rien de ce qu'il contient ne s'exécute.
       page?.callAsyncJavaScript(
         "window.loupeApp[quoi](valeur)", arguments: ["quoi": quoi, "valeur": valeur],
-        in: nil, in: .page)
+        in: nil, in: .page
+      ) { [weak page] _ in page?.alpha = 1 }
     }
 
     private func partager(_ texte: String) {

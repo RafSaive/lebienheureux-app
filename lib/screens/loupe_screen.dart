@@ -87,8 +87,8 @@ class _LoupeScreenState extends State<LoupeScreen> {
   }
 
   Future<bool> _accueillir() async {
-    _prete = true;
     await _teindre();
+    if (mounted) setState(() => _prete = true);
     if (widget.image case final chemin?) {
       await _dire('recevoir', _json(await Loupe.image(chemin)));
     } else if (widget.texte case final texte?) {
@@ -147,6 +147,14 @@ class _LoupeScreenState extends State<LoupeScreen> {
   @override
   Widget build(BuildContext context) => Ecran(
     titre: 'Le Labo',
-    corps: WebViewWidget(controller: _web),
+    // Le papier cache la page tant qu'elle n'a pas pris les encres du jour ou
+    // de la nuit : pas d'éclair blanc le soir.
+    corps: Stack(
+      fit: StackFit.expand,
+      children: [
+        WebViewWidget(controller: _web),
+        if (!_prete) ColoredBox(color: context.encres.papier),
+      ],
+    ),
   );
 }

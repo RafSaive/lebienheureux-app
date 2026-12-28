@@ -99,6 +99,10 @@ void main() {
     expect(lu['lignes'], hasLength(1));
   });
 
+  test('une image illisible se dit dans la page', () async {
+    expect(await Loupe.image('/nulle/part.png'), {'image': 'data:,'});
+  });
+
   test('la page de l’app ne charge rien et reste d’un seul tenant', () {
     final page = File('assets/loupe/loupe.html').readAsStringSync();
     expect(page, isNot(contains('—')));

@@ -41,8 +41,13 @@ abstract final class Loupe {
   /// L'image pour la page et, sur iPhone, ce qu'Apple y a lu. Sur Android, la
   /// page lit elle-même.
   static Future<Map<String, Object?>> image(String chemin) async {
-    final (adresse, lu) = await (_adresse(chemin), _lire(chemin)).wait;
-    return {'image': adresse, ...?lu};
+    try {
+      final (adresse, lu) = await (_adresse(chemin), _lire(chemin)).wait;
+      return {'image': adresse, ...?lu};
+    } on Object {
+      // Une image illisible : la page le dit, avec ses mots.
+      return {'image': 'data:,'};
+    }
   }
 
   static Future<Map<String, Object?>?> _lire(String chemin) async {
