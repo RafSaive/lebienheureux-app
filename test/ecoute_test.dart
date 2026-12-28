@@ -63,7 +63,7 @@ void main() {
         'Le réseau tombe. Il revient.',
         'Que faire.',
         'attendre.',
-        'Un tableau complète ce passage, à voir dans l’article.',
+        'Un tableau est à voir dans l’article.',
       ]);
     });
 
@@ -79,11 +79,11 @@ void main() {
             '$tableau',
       );
       expect(texte.morceaux(a).skip(1), [
-        'Janvier pour les S22, mars pour l’A53.',
-        'Le tableau complet est dans l’article.',
+        'Janvier pour les S22, mars pour l’A53. Le tableau complet est dans '
+            'l’article.',
         'Et ensuite.',
         'Rien.',
-        'Un tableau complète ce passage, à voir dans l’article.',
+        'Un tableau est à voir dans l’article.',
       ]);
     });
 
@@ -430,7 +430,10 @@ void main() {
       final c = creer(media: [media(1)]);
       await c.ecouter([corrige]);
       expect(c.voixDuJournal, isFalse);
-      expect(moteur.dits.join(' '), contains('une précision'));
+      expect(
+        moteur.dits.join(' '),
+        contains('Mise à jour du 24 décembre à 18 heures. Une précision.'),
+      );
 
       final relu = creer(media: [media(1, edits: 1)]);
       await relu.ecouter([corrige]);

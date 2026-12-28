@@ -5,9 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lebienheureux/ecoute/code_a_dire.dart';
 import 'package:lebienheureux/ecoute/respiration.dart';
 import 'package:lebienheureux/ecoute/texte_a_dire.dart';
+import 'package:lebienheureux/ecoute/texte_dit.dart';
 import 'package:lebienheureux/models/appareils.dart';
 import 'package:lebienheureux/models/echeance.dart';
 import 'package:lebienheureux/services/lexique.dart';
+import 'package:lebienheureux/util/html_text.dart';
 
 import 'fixtures.dart';
 
@@ -103,15 +105,19 @@ void main() {
       'La faille CVE-2026-58882 fait planter Android.':
           'La faille fait planter Android.',
       'Trouvée après coup, CVE-2026-105519 vise les sites.':
-          'Trouvée après coup, la faille vise les sites.',
-      'CVE\u20112026\u2011143532 touche Linux.': 'La faille touche Linux.',
+          'Trouvée après coup, cette faille vise les sites.',
+      'CVE\u20112026\u2011143532 touche Linux.': 'Cette faille touche Linux.',
+      'CVE-2026-1001 et CVE-2026-1002 touchent Linux.':
+          'Ces failles touchent Linux.',
+      'CVE-2026-1001, une faille critique, touche Linux.':
+          'Une faille critique, touche Linux.',
       'Les failles CVE-2026-1001 et CVE-2026-1002 sont corrigées.':
           'Les failles sont corrigées.',
       'Il existe un correctif pour CVE-2026-1001, CVE-2026-1002 et '
               'CVE-2026-1003.':
-          'Il existe un correctif pour les failles.',
+          'Il existe un correctif pour ces failles.',
       'Un correctif de CVE-2026-1001 est sorti.':
-          'Un correctif de la faille est sorti.',
+          'Un correctif de cette faille est sorti.',
       'La CVE-2026-1001 est critique.': 'La faille est critique.',
       'Une faille critique (9,3 sur 10, CVE-2026-155101) permet tout.':
           'Une faille critique (9,3 sur 10) permet tout.',
@@ -123,29 +129,58 @@ void main() {
           'La brèche est bouchée.',
       'Une faille, CVE-2026-1001, est ouverte.': 'Une faille est ouverte.',
       'Deux trous\u00a0: MobileBackup, CVE-2026-1001, WebKit, CVE-2026-1002.':
-          'Deux trous\u00a0: MobileBackup, WebKit.',
+          'Deux trous : MobileBackup, WebKit.',
     };
     for (final MapEntry(:key, :value) in cas.entries) {
-      expect(TexteADire.sansNumeroDeFaille(key), value);
+      expect(TexteDit.phrase(key), value);
     }
   });
 
   test('un chemin de réglages se suit étape par étape', () {
-    const voix = TexteADire();
     for (final chemin in [
       'Réglages > Général > Mise à jour logicielle.',
       'Réglages, Général, Mise à jour logicielle.',
       'Réglages, puis Général, puis Mise à jour logicielle.',
     ]) {
       expect(
-        voix.dire('Ouvrez $chemin'),
+        TexteDit.phrase('Ouvrez $chemin'),
         'Ouvrez Réglages, puis Général, puis Mise à jour logicielle.',
       );
     }
-    expect(
-      voix.dire('Dans les Réglages, Apple ajoute un bouton.'),
-      'Dans les Réglages, Apple ajoute un bouton.',
-    );
+    const phrase = 'Dans les Réglages, Apple ajoute un bouton.';
+    expect(TexteDit.phrase(phrase), phrase);
+  });
+
+  test('de vrais articles se disent comme par Julie', () {
+    const voix = TexteADire();
+    final cas = (jsonDecode(
+      File('test/texte_dit.json').readAsStringSync(),
+    ) as List).cast<Map<String, dynamic>>();
+    for (final c in cas) {
+      final entier = c['html'] is Map ? c['html'] as Map : null;
+      final lus = voix.morceaux(
+        article(
+          1,
+          titre: decodeEntities(entier?['title'] as String? ?? 'Titre'),
+          chapo: htmlToPlainText(entier?['excerpt'] as String? ?? ''),
+          contenu: entier == null ? c['html'] as String : '<p>Suite.</p>',
+        ),
+      );
+      final attendus = entier == null
+          ? ['Titre.', c['dit'] as String]
+          : [...(c['dit'] as List).cast<String>(), 'Suite.'];
+      expect(
+        lus.join(' '),
+        attendus
+            .map((t) => voix.dire(t.replaceAll("'", '’')))
+            .map(
+              (t) => t.isEmpty || '.!?…'.contains(t[t.length - 1]) ? t : '$t.',
+            )
+            .join(' ')
+            .trim(),
+        reason: c['regle'] as String,
+      );
+    }
   });
 
   test('un numéro de fabrication se détache', () {
