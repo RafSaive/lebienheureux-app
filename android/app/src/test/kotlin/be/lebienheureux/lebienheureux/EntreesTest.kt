@@ -36,11 +36,10 @@ class EntreesTest {
             .putExtra(Intent.EXTRA_TEXT, "Votre colis est retenu")
         val entrees = context.packageManager.queryIntentActivities(partage, 0)
             .map { it.activityInfo }.filter { it.packageName == context.packageName }
-        assertEquals(
-            setOf("Nettoyer au Labo", "Arnaque ou pas\u00a0?"),
-            entrees.map { it.loadLabel(context.packageManager).toString() }.toSet(),
-        )
+        assertEquals(2, entrees.size)
+        // « Nettoyer au Labo » est l'étiquette d'un filtre, pas d'une activité.
         val loupe = entrees.single { it.targetActivity != null }
+        assertEquals("Arnaque ou pas\u00a0?", loupe.loadLabel(context.packageManager).toString())
         partage.component = ComponentName(loupe.packageName, loupe.name)
         assertEquals(
             mapOf("texte" to "Votre colis est retenu", "outil" to "loupe"),
