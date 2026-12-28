@@ -247,6 +247,11 @@ void main() {
       'Sur cardstop point bé eux, MaïGov point bé eux et le bien heureux point '
       'bé eux, barre oblique, une.',
     );
+    // En Belgique, le « x » de Bruxelles se dit « ss ».
+    expect(
+      voix.dire('À Bruxelles-Midi, les bruxelloises et bruxelles.be'),
+      'À Brusselle-Midi, les brusselloises et brusselle point bé eux',
+    );
     expect(voix.dire('Voir europa.eu.'), 'Voir europa point eux u.');
     expect(voix.dire('Safeonweb et itsme'), 'Safe on web et itsmi');
     expect(voix.dire('Un disque NVMe.'), 'Un disque N V M E.');
