@@ -22,6 +22,15 @@ class VoixTelephoneTests: XCTestCase {
     _ = XCTWaiter().wait(for: [reveillee], timeout: 130)
   }
 
+  /// Un téléphone répond en une seconde ; le simulateur de GitHub, chargé, a
+  /// déjà dépassé les douze que l'app accorde à une voix. On juge ici la voix,
+  /// pas la vitesse de la machine : une voix muette échoue toujours.
+  private func pontPatient() -> VoixTelephone {
+    let pont = VoixTelephone()
+    pont.patience = 60
+    return pont
+  }
+
   private func dire(_ pont: VoixTelephone, _ voix: String, _ nom: String) throws -> Double {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(nom).caf")
     let fini = expectation(description: nom)
@@ -30,7 +39,7 @@ class VoixTelephoneTests: XCTestCase {
       panne = erreur
       fini.fulfill()
     }
-    wait(for: [fini], timeout: 30)
+    wait(for: [fini], timeout: 90)
     if let panne { throw panne }
     let fichier = try AVAudioFile(forReading: url)
     return Double(fichier.length) / fichier.processingFormat.sampleRate
@@ -39,7 +48,7 @@ class VoixTelephoneTests: XCTestCase {
   func testChaqueVoixFrancaiseParle() throws {
     let voix = VoixTelephone.voixFrancaises().compactMap { $0["id"] as? String }
     try XCTSkipIf(voix.isEmpty, "Aucune voix française sur cet appareil")
-    let pont = VoixTelephone()
+    let pont = pontPatient()
     var parlent = 0
     var pannes: [String] = []
     for (i, id) in voix.enumerated() {
@@ -62,7 +71,7 @@ class VoixTelephoneTests: XCTestCase {
     guard let premiere = AVSpeechSynthesisVoice(language: "fr-FR")?.identifier else {
       throw XCTSkip("Aucune voix française sur cet appareil")
     }
-    let pont = VoixTelephone()
+    let pont = pontPatient()
     pont.arreter()
     let coupee = expectation(description: "coupée")
     pont.ecrire(
