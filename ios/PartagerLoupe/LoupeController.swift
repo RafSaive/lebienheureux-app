@@ -83,8 +83,8 @@ struct LoupeView: View {
   let lire: () async -> [String: Any]
   let fermer: () -> Void
 
-  @Environment(\.colorScheme) private var lumiere
-  @State private var copie: String?
+  @Environment(\.colorScheme) var lumiere
+  @State var copie: String?
 
   var body: some View {
     NavigationStack {

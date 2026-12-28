@@ -133,6 +133,10 @@ class LoupeTests: XCTestCase {
   }
 
   private static func page(_ vue: UIView) -> WKWebView? {
-    vue as? WKWebView ?? vue.subviews.lazy.compactMap(page).first
+    if let page = vue as? WKWebView { return page }
+    for sous in vue.subviews {
+      if let trouvee = Self.page(sous) { return trouvee }
+    }
+    return nil
   }
 }

@@ -90,6 +90,9 @@ cas = groupe.call('RunnerTests').files.find { |f| f.path == '../../test/nettoyeu
       groupe.call('RunnerTests').new_reference('../../test/nettoyeur_cas.json')
 (logique + loupe_ecran + [lecture, palette, cas, reference.call('RunnerTests', 'VoixTelephoneTests.swift'), reference.call('RunnerTests', 'LoupeTests.swift')]).each { |r| ajouter.call(essais, r) }
 
+# Le menu Partager demande iOS 16, ses essais aussi.
+essais.build_configurations.each { |c| c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0' }
+
 # L'espace partagé entre l'app et ses widgets
 { runner => 'Runner/Runner.entitlements', widget => 'UneWidget/UneWidget.entitlements' }.each do |t, droits|
   t.build_configurations.each { |c| c.build_settings['CODE_SIGN_ENTITLEMENTS'] = droits }
