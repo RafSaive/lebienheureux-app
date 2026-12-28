@@ -110,7 +110,7 @@ void main() {
       'CVE-2026-1001 et CVE-2026-1002 touchent Linux.':
           'Ces failles touchent Linux.',
       'CVE-2026-1001, une faille critique, touche Linux.':
-          'Une faille critique, touche Linux.',
+          'Une faille critique touche Linux.',
       'Les failles CVE-2026-1001 et CVE-2026-1002 sont corrigées.':
           'Les failles sont corrigées.',
       'Il existe un correctif pour CVE-2026-1001, CVE-2026-1002 et '

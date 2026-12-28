@@ -43,7 +43,7 @@ void main() {
       expect(texte.dire('Chez OVH, OVHcloud'), 'Chez O V H, OVHcloud');
     });
 
-    test('ni sources, ni légendes, ni renvois, ni tableau récité', () {
+    test('ni sources, ni légendes, ni renvois, ni tableau', () {
       final a = article(
         1,
         titre: 'Une panne',
@@ -63,27 +63,41 @@ void main() {
         'Le réseau tombe. Il revient.',
         'Que faire.',
         'attendre.',
-        'Un tableau est à voir dans l’article.',
       ]);
     });
 
-    test('un tableau dit la phrase que la rédaction lui a préparée', () {
+    test('un tableau, un encadré : rien, ni ce qui les annonce', () {
       const tableau =
+          '<!-- oral: Janvier pour les S22. -->\n'
           '<figure class="wp-block-table"><table><tr><td>42</td></tr></table>'
           '<figcaption>Une légende</figcaption></figure>';
-      final a = article(
-        1,
-        contenu:
-            '<!-- oral: Janvier pour les S22, mars pour l&rsquo;A53. -->\n\n'
-            '$tableau<p>Et ensuite.</p><!-- oral: Perdu --><p>Rien.</p>'
-            '$tableau',
+      const encadre =
+          '<aside class="wp-block-group repere"><p><strong>Repère</strong></p>'
+          '<p>42 % des cas.</p></aside>';
+      List<String> lus(String contenu) =>
+          texte.morceaux(article(1, contenu: contenu)).skip(1).toList();
+
+      expect(
+        lus(
+          '<p>La clé existe en deux tailles. Voici les prix\u00a0:</p>'
+          '$tableau<p>Prix TTC relevés le 3 décembre. Elle se vend bien.</p>'
+          '$encadre<h3>L’avis du Bien Heureux</h3><p>À prendre.</p>',
+        ),
+        [
+          'La clé existe en deux tailles.',
+          'Elle se vend bien.',
+          'L’avis du Bien Heureux.',
+          'À prendre.',
+        ],
       );
-      expect(texte.morceaux(a).skip(1), [
-        'Janvier pour les S22, mars pour l’A53. Le tableau complet est dans '
-            'l’article.',
-        'Et ensuite.',
+      // Un intertitre qui n'a plus rien sous lui saute aussi.
+      expect(lus('<h3>Les prix</h3>$tableau<h3>La suite</h3><p>Rien.</p>'), [
+        'La suite.',
         'Rien.',
-        'Un tableau est à voir dans l’article.',
+      ]);
+      expect(lus('<h3>Les prix</h3>$tableau<p>Ils montent.</p>'), [
+        'Les prix.',
+        'Ils montent.',
       ]);
     });
 

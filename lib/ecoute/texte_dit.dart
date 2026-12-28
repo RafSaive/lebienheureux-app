@@ -80,17 +80,31 @@ abstract final class TexteDit {
       '(?:qui|que|dont|où|une?|deux|trois|via|avec|dans|sur|au|aux|chez|selon|'
       'et|mais|elles?|ils?|on|ce|cette)$_fin)';
   static const _reference =
-      ',?\\s*(?:(?:(?:référenc|numérot|catalogu|identifi)ée?s?|suivies?)'
-      '(?: sous)?(?: (?:la référence|le numéro|le nom))?|'
+      ',?\\s*(?:(?:(?:référenc|numérot|catalogu|identifi|enregistr)ée?s?|'
+      'connues?(?= sous)|suivies?)(?: sous)?'
+      '(?: (?:le numéro|la référence|l’identifiant|les numéros|'
+      'les références))?|'
       'sous (?:la référence|le numéro)|'
       'de son vrai nom|(?:de|du) (?:numéro|type))\\s+$_cve';
+  static const _nature =
+      '(?:(?:nouvelle|nouveau|autre|seconde|troisième) )?'
+      '(?:faille|contournement|fonction|vulnérabilité|bug|défaut)$_fin';
   // Pas entre deux numéros d'une même liste.
   static const _apresMot = '(?<=[\\p{L}\\p{N}_»\\x02])(?<!$_numero)';
 
-  static final _uneFaille = _re(_numero);
-  static bool _seule(Match m) => _uneFaille.allMatches(m[0]!).length == 1;
+  /// « CVE-2026-1001 et -1002 » : deux failles.
+  static final _finDeNumero = _re(r'[-\u2011]\d{3,}(?!\d*[-\u2011])');
+  static String _accord(String numeros, String une, String plusieurs) =>
+      _finDeNumero.allMatches(numeros).length > 1 ? plusieurs : une;
   static String _haut(String s) =>
       s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+  static const _pluriel = {
+    'La': 'Les',
+    'la': 'les',
+    'Cette': 'Ces',
+    'cette': 'ces',
+  };
 
   /// Dans l'ordre : chaque tournure, et ce qu'elle devient.
   static final _failles = <(RegExp, String Function(Match))>[
@@ -112,14 +126,16 @@ abstract final class TexteDit {
       (_) => '',
     ),
     (_re('^$_cve\\s*:\\s*($_m)'), (m) => m[1]!.toUpperCase()),
-    // « la CVE-…, un contournement… » : l'explication suffit.
+    // « CVE-…, une faille critique, touche » : l'explication suffit, et le
+    // verbe la suit sans virgule.
     (
       _re(
-        '(?:$_debut[Ll]a )?$_cve\\s*,\\s*(une? (?:(?:nouvelle|autre) )?'
-        '(?:faille|contournement|fonction|vulnérabilité|bug|défaut)$_fin)',
+        '(^|[.!?…]\\s+)(?:La )?$_cve\\s*,\\s*(une? $_nature[^,.;:!?()]*)'
+        '(,\\s+(?!$_suite))?',
       ),
-      (m) => m.start == 0 ? _haut(m[1]!) : m[1]!,
+      (m) => '${m[1]}${_haut(m[2]!)}${m[3] == null ? '' : ' '}',
     ),
+    (_re('(?:$_debut[Ll]a )?$_cve\\s*,\\s*(?=une? $_nature)'), (_) => ''),
     (_re(',\\s*(?:la )?$_cve\\s*(\\([^()]*\\))\\s*,?\\s*'), (m) => ' ${m[1]} '),
     (
       _re('(?<=[.!?] )(?:Références?|Numéros?)\\s*:\\s*$_cve\\s*[.;]\\s*'),
@@ -135,12 +151,16 @@ abstract final class TexteDit {
     (_re('\\s*·\\s*$_cve'), (_) => ''),
     // « , numérotée CVE-…, corrigée hier », puis sans suite.
     (_re('$_reference\\s*,\\s*(?=$_suite)'), (_) => ', '),
-    (_re('$_reference\\s*,?'), (_) => ''),
+    (
+      _re('$_reference(?:\\s*,)?'),
+      (m) => m[0]!.endsWith(',') && !m[0]!.startsWith(',') ? ',' : '',
+    ),
     // « MobileBackup, CVE-…, WebKit, CVE-… » : la virgule sépare les noms.
     (
       _re(
         '$_apresMot\\s*,\\s*(?:la )?$_cve\\s*,\\s*'
-        '(?=$_suite|\\p{Lu}[^,.;:!?]*,\\s*CVE)',
+        '(?=$_suite|[\\x01\\x04]?\\s*\\p{Lu}|'
+        '[^,.;:!?()]{2,45},\\s*(?:la )?$_numero)',
       ),
       (_) => ', ',
     ),
@@ -155,14 +175,22 @@ abstract final class TexteDit {
       ),
       (m) => m[1]!,
     ),
-    (_re('$_debut([Ll]a|[Cc]ette) $_cve'), (m) => '${m[1]} faille'),
+    (
+      _re('$_debut([Ll]a|[Cc]ette) ($_cve)'),
+      (m) => _accord(m[2]!, '${m[1]} faille', '${_pluriel[m[1]]} failles'),
+    ),
     (_re('$_debut([LlCc]es) $_cve'), (m) => '${m[1]} failles'),
+    // « Deux failles exploitées : CVE-… et CVE-… . »
+    (
+      _re('($_debut[Ff]ailles?$_fin[^.:;!?]*?)\\s*:\\s*$_cve(?=\\s*[.;!?]|\$)'),
+      (m) => m[1]!,
+    ),
     // Sujet ou complément : un mot prend la place du numéro.
     (
-      _re('(^|[.!?…]\\s+)$_cve'),
-      (m) => '${m[1]}${_seule(m) ? 'Cette faille' : 'Ces failles'}',
+      _re('(^|[.!?…]\\s+)($_cve)'),
+      (m) => '${m[1]}${_accord(m[2]!, 'Cette faille', 'Ces failles')}',
     ),
-    (_re(_cve), (m) => _seule(m) ? 'cette faille' : 'ces failles'),
+    (_re(_cve), (m) => _accord(m[0]!, 'cette faille', 'ces failles')),
     (_re(r'\s{2,}'), (_) => ' '),
     (_re('\\s+([,.])(?!$_m)'), (m) => m[1]!),
   ];
@@ -256,6 +284,108 @@ abstract final class TexteDit {
 
   /// « Réglages > Général > Mise à jour » : une étape après l'autre.
   static String _chemins(String texte) => texte
-      .replaceAll(_chevron, ', puis ')
-      .replaceAllMapped(_menu, (m) => m[0]!.replaceAll(_virgule, ', puis '));
+      .replaceAllMapped(_menu, (m) => m[0]!.replaceAll(_virgule, ', puis '))
+      .replaceAll(_chevron, ', puis ');
+
+  // ---------- autour d'un tableau ou d'un encadré ----------
+
+  /// La place d'un tableau, puis celle d'un encadré : rien n'en est dit, mais
+  /// la phrase qui les annonçait n'a plus de sens sans eux.
+  static const tableau = '\x0eT', encadre = '\x0eE';
+
+  static const _noms =
+      '(?:chiffres?|prix|scores?|horaires?|tarifs?|mesures?|relevés?|'
+      'calendrier|extraits?|bilan|résultats?|durées?|parts?|montants?|données|'
+      'conditions|chances|gestes|valeurs?|dates?)';
+  static final _annonceTableau = _re(
+    '^(?:Voici|Voilà)$_fin|$_debut(?:le|ce|un|petit) tableau$_fin|'
+    '${_debut}ci-dessous$_fin|${_debut}modèle par modèle$_fin',
+    casse: false,
+  );
+  static final _commenteTableau = _re(
+    '^(?:(?:Ce|Le) tableau|Cette liste|La liste)$_fin|'
+    '^$_noms$_fin(?=[^.]*$_debut(?:(?:(?:tir|calcul|relev|affich|annonc|publi|'
+    'consult)ée?s?|arrondie?s?|reprise?s?|selon|d’après|TTC|TVA)$_fin|'
+    r'au \d|du \d))'
+    '(?!.*$_debut(?:est|sont|a|ont|reste|restent)$_fin)|'
+    r'^D’après [^.]{3,80}, consultée?s? le [^.]*\.$',
+    casse: false,
+  );
+  static final _versEncadre = _re(
+    '$_debut(?:dans|voir|lire|ouvrez|dépliez) '
+    '(?:l’|les |des |un |cet |ces )encadrés?$_fin',
+    casse: false,
+  );
+  static final _deuxPoints = _re(r'\s*:$');
+
+  /// Les blocs à dire : sans les tableaux et les encadrés, ni ce qui les
+  /// annonçait ou les commentait, ni les intertitres qui n'ont plus rien sous
+  /// eux.
+  static List<String> autour(List<Bloc> blocs) {
+    final b = [
+      for (final x in blocs)
+        if (_versEncadre.hasMatch(x.texte))
+          x.avec(
+            x.texte
+                .split(_finDePhrase)
+                .where((p) => p.length >= 130 || !_versEncadre.hasMatch(p))
+                .join(' '),
+          )
+        else
+          x,
+    ]..removeWhere((x) => x.texte.isEmpty);
+
+    for (var i = 0; i < b.length; i++) {
+      if (!b[i].saute) continue;
+      final avant = b.lastIndexWhere((x) => !x.saute, i);
+      if (avant >= 0 && b[avant].niveau == 0 && b[avant].texte.isNotEmpty) {
+        final texte = b[avant].texte;
+        final phrases = texte.split(_finDePhrase);
+        final fin = phrases.last;
+        if (b[i].texte == encadre) {
+          b[avant] = b[avant].avec(texte.replaceFirst(_deuxPoints, '.'));
+        } else if (fin.endsWith(':') ||
+            fin.length < 170 && _annonceTableau.hasMatch(fin)) {
+          b[avant] = b[avant].avec((phrases..removeLast()).join(' '));
+        }
+      }
+      final apres = b.indexWhere((x) => !x.saute, i);
+      if (b[i].texte == tableau && apres >= 0 && b[apres].paragraphe) {
+        b[apres] = b[apres].avec(
+          b[apres].texte
+              .split(_finDePhrase)
+              .skipWhile(_commenteTableau.hasMatch)
+              .join(' '),
+        );
+      }
+    }
+    b.removeWhere((x) => x.texte.isEmpty);
+
+    return [
+      for (final (i, x) in b.indexed)
+        if (!x.saute && !_resteVide(b, i)) x.texte,
+    ];
+  }
+
+  /// Un intertitre dont tout le contenu a sauté.
+  static bool _resteVide(List<Bloc> b, int i) {
+    if (b[i].niveau == 0 || i + 1 == b.length || !b[i + 1].saute) return false;
+    final suivant = b.indexWhere((x) => !x.saute, i + 1);
+    return suivant < 0 ||
+        b[suivant].niveau > 0 && b[suivant].niveau <= b[i].niveau;
+  }
+}
+
+/// Un paragraphe, une puce ou un intertitre ([niveau] 2 à 4, sinon 0).
+class Bloc {
+  const Bloc(this.texte, {this.niveau = 0, this.puce = false});
+
+  final String texte;
+  final int niveau;
+  final bool puce;
+
+  bool get paragraphe => niveau == 0 && !puce;
+  bool get saute => texte == TexteDit.tableau || texte == TexteDit.encadre;
+
+  Bloc avec(String texte) => Bloc(texte, niveau: niveau, puce: puce);
 }

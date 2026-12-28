@@ -7,10 +7,10 @@ import 'texte_dit.dart';
 
 /// Prépare un article pour la voix : on dit ce qu'un présentateur dirait.
 ///
-/// Les sources, les légendes, les renvois, les encadrés repliés et « En bref »
-/// sautent, un tableau se résume au lieu d'être récité, une commande reste à
-/// lire, et les sigles qui coincent passent par un petit lexique de
-/// prononciation. Mêmes choix que pour Julie, sur le Mac.
+/// Les sources, les légendes, les renvois, les tableaux, les encadrés et « En
+/// bref » sautent, une commande reste à lire, et les sigles qui coincent
+/// passent par un petit lexique de prononciation. Mêmes choix que pour Julie,
+/// sur le Mac.
 class TexteADire {
   const TexteADire({this.prononciation = const {}});
 
@@ -61,9 +61,11 @@ class TexteADire {
   static const fin = 'Et puis c’est fini. Bonne fin de pause !';
 
   List<String> _paragraphes(String html) {
-    final sortie = <String>[];
     var reste = html
-        .replaceAllMapped(_tableau, (m) => _resumer(m[1]))
+        .replaceAll(RegExp('<!--.*?-->', dotAll: true), '')
+        .replaceAll(_tableau, '<p>${TexteDit.tableau}</p>')
+        .replaceAllMapped(_legende, (m) => m[1]!)
+        .replaceAll(_encadre, '<p>${TexteDit.encadre}</p>')
         .replaceAll(_muet, '')
         // « un fichier <code>.zip</code> » : le point ne se dit pas.
         .replaceAllMapped(_extension, (m) => m[1]!);
@@ -79,23 +81,32 @@ class TexteADire {
     // « En bref » redit l'article en trois puces : utile à l'œil, pas à
     // l'oreille. On saute jusqu'à l'intertitre suivant, ou jusqu'au bout.
     reste = TexteDit.borner(reste.replaceAll(_enBref, ''));
-    for (final p in htmlToParagraphs(reste.replaceAll(_enLigne, ''))) {
-      final texte = TexteDit.phrase(p).replaceFirstMapped(
-        _edit,
-        (m) =>
-            'Mise à jour du ${m[1]!.replaceFirst(':', ' h ')}. '
-            '${m[2]!.toUpperCase()}',
-      );
+    reste = reste
+        .replaceAll(_enLigne, '')
+        .replaceAllMapped(_genre, (m) => '${m[0]}\x0f${m[1] ?? 0}');
+    final blocs = <Bloc>[];
+    for (final p in htmlToParagraphs(reste)) {
+      // L'intertitre et la puce gardent leur rang jusqu'au tri.
+      final marque = p.startsWith('\x0f');
+      final rang = marque ? int.parse(p[1]) : 0;
+      final texte = TexteDit.phrase(marque ? p.substring(2) : p)
+          .replaceFirstMapped(
+            _edit,
+            (m) =>
+                'Mise à jour du ${m[1]!.replaceFirst(':', ' h ')}. '
+                '${m[2]!.toUpperCase()}',
+          );
       if (texte.isEmpty) continue;
-      // Un intertitre ou une puce sans point final : la voix a besoin d'une
-      // chute.
-      sortie.add(
+      blocs.add(Bloc(texte, niveau: rang, puce: marque && rang == 0));
+    }
+    return [
+      for (final texte in TexteDit.autour(blocs))
+        // Un intertitre ou une puce sans point final : la voix a besoin d'une
+        // chute.
         RegExp(r'[.!?…:»]$').hasMatch(texte)
             ? texte
             : '${texte.replaceFirst(RegExp(r'\s*[;,]$'), '')}.',
-      );
-    }
-    return sortie;
+    ];
   }
 
   static final _brac = RegExp(
@@ -113,13 +124,13 @@ class TexteADire {
   );
 
   /// Ce que l'oreille n'a pas : images et vidéos, légendes comprises, messages
-  /// intégrés, encadrés repliés (ils le restent), boutons.
+  /// intégrés, boutons.
   static final _muet = RegExp(
-    r'<(script|style|iframe|details|figure|svg|video|audio|button|form)\b'
+    r'<(script|style|iframe|figure|svg|video|audio|button|form)\b'
     r'[^>]*>.*?</\1>|'
     r'<(blockquote|p|div)\b[^>]*\bclass="[^"]*(?<![\w-])'
     r'(?:twitter-tweet|embed-x|lbh-reseaux-article|lbn-apps)(?![\w-])[^>]*>'
-    r'.*?</\2>|<!--.*?-->',
+    r'.*?</\2>',
     dotAll: true,
     caseSensitive: false,
   );
@@ -139,23 +150,31 @@ class TexteADire {
     r'^EDIT(?: \d+)? · (.{4,30}?\d{1,2}(?::| h )\d{2})\s*[:.]?\s*(.)',
   );
 
-  /// Un tableau, et la phrase que la rédaction a pu lui préparer juste avant :
-  /// `<!-- oral: … -->`. Sa légende ne se dit jamais.
+  /// Rien ne se dit d'un tableau ni d'un encadré : trop de chiffres pour
+  /// l'oreille.
   static final _tableau = RegExp(
-    r'(?:<!--\s*oral\s*:((?:(?!-->).)*)-->'
-    r'(?:\s|</p>|<br\s*/?>|<p>\s*</p>)*)?'
-    r'(?:<figure\b[^>]*>\s*(?:<div[^>]*>\s*)?<table\b.*?</table>.*?</figure>|'
-    r'<table\b.*?</table>)',
+    r'<figure\b[^>]*>\s*(?:<div[^>]*>\s*)?<table\b.*?</table>.*?</figure>|'
+    r'<table\b.*?</table>',
+    dotAll: true,
+    caseSensitive: false,
+  );
+  static final _encadre = RegExp(
+    r'<(details|aside)\b[^>]*>.*?</\1>',
     dotAll: true,
     caseSensitive: false,
   );
 
-  static String _resumer(String? oral) {
-    final dit = (oral ?? '').trim();
-    if (dit.isEmpty) return '<p>Un tableau est à voir dans l’article.</p>';
-    final point = dit.contains(RegExp(r'[.!?…]$')) ? '' : '.';
-    return '<p>$dit$point Le tableau complet est dans l’article.</p>';
-  }
+  /// Un paragraphe tout en italique juste sous un tableau : sa légende.
+  static final _legende = RegExp(
+    '(<p>${TexteDit.tableau}</p>\\s*)'
+    r'<p\b[^>]*>\s*<(em|i|small)\b[^>]*>(?:(?!</p>).)*</\2>[.\s]*</p>',
+    dotAll: true,
+    caseSensitive: false,
+  );
+  static final _genre = RegExp(
+    r'<(?:h([2-4])|li)\b[^>]*>',
+    caseSensitive: false,
+  );
 
   /// Le même texte, tel qu'il se prononce.
   String dire(String texte) {

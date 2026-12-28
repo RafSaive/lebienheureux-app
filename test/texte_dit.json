@@ -1,22 +1,151 @@
 [
-{"regle": "CVE seule entre parenthèses", "article": 2954, "html": "<li>NoisyTCP (CVE-2026-99288) peut faire planter à distance certains serveurs Linux, sans authentification.</li>", "dit": "NoisyTCP peut faire planter à distance certains serveurs Linux, sans authentification."},
-{"regle": "CVE et note entre parenthèses, puis source entre parenthèses", "article": 4372, "html": "<p><strong>Dropbear SSH (routeurs OpenWrt).</strong> Dropbear, le serveur d&rsquo;accès à distance d&rsquo;OpenWrt, système libre pour routeurs, laisse deviner sa clé privée en chronométrant ses réponses (CVE-2026-146431, 8,7 sur 10). Mise à jour du micrologiciel dès que le fabricant la publie (<a href=\"https://ccb.belgium.be/advisories/warning-high-severity-vulnerability-dropbear-ssh-allows-extraction-private-keys-patch\">avis du CCB</a>).</p>", "dit": "Dropbear SSH (routeurs OpenWrt). Dropbear, le serveur d'accès à distance d'OpenWrt, système libre pour routeurs, laisse deviner sa clé privée en chronométrant ses réponses (8,7 sur 10). Mise à jour du micrologiciel dès que le fabricant la publie."},
-{"regle": "CVE entre virgules", "article": 1669, "html": "<li>L&rsquo;une d&rsquo;elles, CVE-2026-96951, est déjà exploitée&nbsp;: elle permet à un fichier piégé d&rsquo;échapper aux avertissements de Windows.</li>", "dit": "L'une d'elles est déjà exploitée : elle permet à un fichier piégé d'échapper aux avertissements de Windows."},
-{"regle": "CVE annoncée par « numérotée »", "article": 2954, "html": "<p>Le 15 novembre, le chercheur Hyunwoo Kim a publié NoisyTCP, une faille du traitement TCP dans le noyau Linux, numérotée CVE-2026-99288. Le code fautif date de 2015. Le correctif principal existe depuis le 3 novembre.</p>", "dit": "Le 15 novembre, le chercheur Hyunwoo Kim a publié NoisyTCP, une faille du traitement TCP dans le noyau Linux. Le code fautif date de 2015. Le correctif principal existe depuis le 3 novembre."},
-{"regle": "phrase qui ne donne que le numéro", "article": 2206, "html": "<p>La faille porte le numéro <strong>CVE-2026-98432</strong>. Elle se cache dans la pile TCP du noyau, la partie qui gère les connexions réseau en IPv4, depuis la version 4.4, sortie en 2015.</p>", "dit": "Elle se cache dans la pile TCP du noyau, la partie qui gère les connexions réseau en IPv4, depuis la version 4.4, sortie en 2015."},
-{"regle": "CVE en tête, suivie de deux-points", "article": 3894, "html": "<li>CVE-2026-143532&nbsp;: un programme sans droits peut détourner les connexions d&rsquo;un autre sur le même serveur Linux.</li>", "dit": "Un programme sans droits peut détourner les connexions d'un autre sur le même serveur Linux."},
-{"regle": "CVE sujet de la phrase", "article": 1419, "html": "<li>CVE-2026-73570 touche Zimbra Collaboration avant 10.1.20, si zimbra-snmp est installé et les notifications SNMP activées.</li>", "dit": "Cette faille touche Zimbra Collaboration avant 10.1.20, si zimbra-snmp est installé et les notifications SNMP activées."},
-{"regle": "CVE après « la faille »", "article": 994, "html": "<li>La faille CVE-2026-58704 touche le modem cellulaire des Pixel et se déclenche sans aucune action de l&rsquo;utilisateur.</li>", "dit": "La faille touche le modem cellulaire des Pixel et se déclenche sans aucune action de l'utilisateur."},
-{"regle": "« la CVE » suivie de son explication", "article": 3317, "html": "<p>Check Point a répondu le 25 novembre&nbsp;: les attaquants ont utilisé la CVE-2026-16232, un contournement d&rsquo;authentification de SmartConsole qui permet d&rsquo;obtenir un jeton de connexion et d&rsquo;agir en administrateur. L&rsquo;éditeur l&rsquo;a publiée en juillet 2026 en signalant déjà son exploitation, et un module public de l&rsquo;outil d&rsquo;attaque Metasploit existe.</p>", "dit": "Check Point a répondu le 25 novembre : les attaquants ont utilisé un contournement d'authentification de SmartConsole qui permet d'obtenir un jeton de connexion et d'agir en administrateur. L'éditeur l'a publiée en juillet 2026 en signalant déjà son exploitation, et un module public de l'outil d'attaque Metasploit existe."},
-{"regle": "« Référence : CVE »", "article": 3894, "html": "<p>Référence&nbsp;: CVE-2026-143532, note 7,8 sur 10.</p>", "dit": "Note 7,8 sur 10."},
-{"regle": "chemin de menu", "article": 1724, "html": "<li>Vérifiez votre version dans Fichier &gt; Compte (Windows) ou Word &gt; À propos de Word (Mac).</li>", "dit": "Vérifiez votre version dans Fichier, puis Compte (Windows) ou Word, puis À propos de Word (Mac)."},
-{"regle": "phrase qui ne parle que d'une image", "article": 5321, "html": "<p>Voici le même extrait de huit secondes, batterie, basse et cymbales de synthèse, enregistré de trois façons. Chaque image montre tous les sons présents, du grave en bas à l&rsquo;aigu en haut.</p>", "dit": "Voici le même extrait de huit secondes, batterie, basse et cymbales de synthèse, enregistré de trois façons."},
-{"regle": "renvoi vers un autre article", "article": 5264, "html": "<li>Carte encodée&nbsp;? Appelez Card Stop au 078 170 170, puis votre banque (on en avait parlé&nbsp;: <a href=\"https://lebienheureux.be/2026/12/feuille-frigo-arnaques-numeros-belges/\">les bons numéros belges contre les arnaques</a>).</li>", "dit": "Carte encodée ? Appelez Card Stop au 078 170 170, puis votre banque."},
-{"regle": "renvoi « ICI »", "article": 2210, "html": "<p>Pour dire non aux robots d&rsquo;IA, un site doit pour l&rsquo;instant les nommer un par un dans son fichier robots.txt&nbsp;: GPTBot pour OpenAI, Google-Extended pour Google, ClaudeBot pour Anthropic, et la liste s&rsquo;allonge. Les bibliothèques numériques en savent quelque chose, Gallica la première (on en a parlé <a href=\"https://lebienheureux.be/2026/10/gallica-bnf-robots-ia-moissonnage-ralentissements/\">ICI</a>).</p>", "dit": "Pour dire non aux robots d'IA, un site doit pour l'instant les nommer un par un dans son fichier robots.txt : GPTBot pour OpenAI, Google-Extended pour Google, ClaudeBot pour Anthropic, et la liste s'allonge. Les bibliothèques numériques en savent quelque chose, Gallica la première."},
-{"regle": "tableau sans version dite : phrase neutre", "article": 5303, "html": "<figure class=\"wp-block-table\"><table><thead><tr><th>Micrologiciel</th><th>Clés d&rsquo;accès</th><th>Codes à usage unique</th></tr></thead><tbody><tr><td>5.0 à 5.6</td><td>25</td><td>32</td></tr><tr><td>5.7 et suivants</td><td>100</td><td>64</td></tr></tbody></table></figure>", "dit": "Un tableau est à voir dans l'article."},
-{"regle": "tableau précédé du commentaire oral (commentaire écrit pour l'exemple)", "article": 5303, "html": "<!-- oral: Jusqu'à la version 5.6, la clé garde 25 clés d'accès. Depuis la 5.7, elle en garde 100. --><figure class=\"wp-block-table\"><table><thead><tr><th>Micrologiciel</th><th>Clés d&rsquo;accès</th><th>Codes à usage unique</th></tr></thead><tbody><tr><td>5.0 à 5.6</td><td>25</td><td>32</td></tr><tr><td>5.7 et suivants</td><td>100</td><td>64</td></tr></tbody></table></figure>", "dit": "Jusqu'à la version 5.6, la clé garde 25 clés d'accès. Depuis la 5.7, elle en garde 100. Le tableau complet est dans l'article."},
-{"regle": "encadré replié : jamais lu", "article": 2665, "html": "<details class=\"lexique\"><summary>Pour les curieux&nbsp;: pourquoi «&nbsp;gaussien&nbsp;»</summary><p>Chaque tache suit une gaussienne, la courbe en cloche des statistiques. Elle est dense en son centre, puis sa contribution à l&rsquo;image décroît progressivement vers les bords. D&rsquo;où ces contours doux, sans arêtes.</p></details>", "dit": ""},
-{"regle": "« En bref » et Sources : la lecture s'arrête avant (extrait raccourci)", "article": 5727, "html": "<p>Quant à la story, elle aurait pu donner l&rsquo;adresse du guichet qui marche.</p><h3>En bref</h3><ul><li>Plainte non urgente&nbsp;: Police on Web, le guichet national en ligne.</li></ul><p><em>Sources&nbsp;: story Facebook de la police de Liège (27&nbsp;décembre 2026), <a href=\"https://my.police.be/app/faq\">Police on Web, foire aux questions</a>.</em></p>", "dit": "Quant à la story, elle aurait pu donner l'adresse du guichet qui marche."},
-{"regle": "chapô du bric-à-brac : lu", "article": 5718, "html": {"title": "🗞️ Il est 21h, le bric-à-brac du 27 décembre", "excerpt": "<p>Nagelmackers hors ligne, Blackboard qui prépare son retour, HelloFresh et Mistral qui en disent un peu plus, et une pompe de rechange pour la station spatiale.</p>"}, "dit": ["🗞️ Il est 21h, le bric-à-brac du 27 décembre", "Nagelmackers hors ligne, Blackboard qui prépare son retour, HelloFresh et Mistral qui en disent un peu plus, et une pompe de rechange pour la station spatiale."]},
-{"regle": "chapô d'un article ordinaire : pas lu", "article": 5727, "html": {"title": "🚓 Police de Liège&nbsp;: un certificat expiré bloque le site, voici où porter plainte", "excerpt": "<p>Ni plainte ni rendez-vous sur policeliege.be. Un autre guichet officiel reste ouvert en ligne, et deux adresses vous reçoivent quand cela ne peut pas attendre.</p>"}, "dit": ["🚓 Police de Liège : un certificat expiré bloque le site, voici où porter plainte"]}
+ {
+  "regle": "CVE seule entre parenthèses",
+  "article": 2954,
+  "html": "<li>NoisyTCP (CVE-2026-99288) peut faire planter à distance certains serveurs Linux, sans authentification.</li>",
+  "dit": "NoisyTCP peut faire planter à distance certains serveurs Linux, sans authentification."
+ },
+ {
+  "regle": "CVE et note entre parenthèses, puis source entre parenthèses",
+  "article": 4372,
+  "html": "<p><strong>Dropbear SSH (routeurs OpenWrt).</strong> Dropbear, le serveur d&rsquo;accès à distance d&rsquo;OpenWrt, système libre pour routeurs, laisse deviner sa clé privée en chronométrant ses réponses (CVE-2026-146431, 8,7 sur 10). Mise à jour du micrologiciel dès que le fabricant la publie (<a href=\"https://ccb.belgium.be/advisories/warning-high-severity-vulnerability-dropbear-ssh-allows-extraction-private-keys-patch\">avis du CCB</a>).</p>",
+  "dit": "Dropbear SSH (routeurs OpenWrt). Dropbear, le serveur d'accès à distance d'OpenWrt, système libre pour routeurs, laisse deviner sa clé privée en chronométrant ses réponses (8,7 sur 10). Mise à jour du micrologiciel dès que le fabricant la publie."
+ },
+ {
+  "regle": "CVE entre virgules",
+  "article": 1669,
+  "html": "<li>L&rsquo;une d&rsquo;elles, CVE-2026-96951, est déjà exploitée : elle permet à un fichier piégé d&rsquo;échapper aux avertissements de Windows.</li>",
+  "dit": "L'une d'elles est déjà exploitée : elle permet à un fichier piégé d'échapper aux avertissements de Windows."
+ },
+ {
+  "regle": "CVE annoncée par « numérotée »",
+  "article": 2954,
+  "html": "<p>Le 15 novembre, le chercheur Hyunwoo Kim a publié NoisyTCP, une faille du traitement TCP dans le noyau Linux, numérotée CVE-2026-99288. Le code fautif date de 2015. Le correctif principal existe depuis le 3 novembre.</p>",
+  "dit": "Le 15 novembre, le chercheur Hyunwoo Kim a publié NoisyTCP, une faille du traitement TCP dans le noyau Linux. Le code fautif date de 2015. Le correctif principal existe depuis le 3 novembre."
+ },
+ {
+  "regle": "phrase qui ne donne que le numéro",
+  "article": 2206,
+  "html": "<p>La faille porte le numéro <strong>CVE-2026-98432</strong>. Elle se cache dans la pile TCP du noyau, la partie qui gère les connexions réseau en IPv4, depuis la version 4.4, sortie en 2015.</p>",
+  "dit": "Elle se cache dans la pile TCP du noyau, la partie qui gère les connexions réseau en IPv4, depuis la version 4.4, sortie en 2015."
+ },
+ {
+  "regle": "CVE en tête, suivie de deux-points",
+  "article": 3894,
+  "html": "<li>CVE-2026-143532 : un programme sans droits peut détourner les connexions d&rsquo;un autre sur le même serveur Linux.</li>",
+  "dit": "Un programme sans droits peut détourner les connexions d'un autre sur le même serveur Linux."
+ },
+ {
+  "regle": "CVE sujet de la phrase",
+  "article": 1419,
+  "html": "<li>CVE-2026-73570 touche Zimbra Collaboration avant 10.1.20, si zimbra-snmp est installé et les notifications SNMP activées.</li>",
+  "dit": "Cette faille touche Zimbra Collaboration avant 10.1.20, si zimbra-snmp est installé et les notifications SNMP activées."
+ },
+ {
+  "regle": "CVE après « la faille »",
+  "article": 994,
+  "html": "<li>La faille CVE-2026-58704 touche le modem cellulaire des Pixel et se déclenche sans aucune action de l&rsquo;utilisateur.</li>",
+  "dit": "La faille touche le modem cellulaire des Pixel et se déclenche sans aucune action de l'utilisateur."
+ },
+ {
+  "regle": "« la CVE » suivie de son explication",
+  "article": 3317,
+  "html": "<p>Check Point a répondu le 25 novembre : les attaquants ont utilisé la CVE-2026-16232, un contournement d&rsquo;authentification de SmartConsole qui permet d&rsquo;obtenir un jeton de connexion et d&rsquo;agir en administrateur. L&rsquo;éditeur l&rsquo;a publiée en juillet 2026 en signalant déjà son exploitation, et un module public de l&rsquo;outil d&rsquo;attaque Metasploit existe.</p>",
+  "dit": "Check Point a répondu le 25 novembre : les attaquants ont utilisé un contournement d'authentification de SmartConsole qui permet d'obtenir un jeton de connexion et d'agir en administrateur. L'éditeur l'a publiée en juillet 2026 en signalant déjà son exploitation, et un module public de l'outil d'attaque Metasploit existe."
+ },
+ {
+  "regle": "« Référence : CVE »",
+  "article": 3894,
+  "html": "<p>Référence : CVE-2026-143532, note 7,8 sur 10.</p>",
+  "dit": "Note 7,8 sur 10."
+ },
+ {
+  "regle": "chemin de menu",
+  "article": 1724,
+  "html": "<li>Vérifiez votre version dans Fichier &gt; Compte (Windows) ou Word &gt; À propos de Word (Mac).</li>",
+  "dit": "Vérifiez votre version dans Fichier, puis Compte (Windows) ou Word, puis À propos de Word (Mac)."
+ },
+ {
+  "regle": "renvoi vers un autre article",
+  "article": 5264,
+  "html": "<li>Carte encodée ? Appelez Card Stop au 078 170 170, puis votre banque (on en avait parlé : <a href=\"https://lebienheureux.be/2026/12/feuille-frigo-arnaques-numeros-belges/\">les bons numéros belges contre les arnaques</a>).</li>",
+  "dit": "Carte encodée ? Appelez Card Stop au 078 170 170, puis votre banque."
+ },
+ {
+  "regle": "renvoi « ICI »",
+  "article": 2210,
+  "html": "<p>Pour dire non aux robots d&rsquo;IA, un site doit pour l&rsquo;instant les nommer un par un dans son fichier robots.txt : GPTBot pour OpenAI, Google-Extended pour Google, ClaudeBot pour Anthropic, et la liste s&rsquo;allonge. Les bibliothèques numériques en savent quelque chose, Gallica la première (on en a parlé <a href=\"https://lebienheureux.be/2026/10/gallica-bnf-robots-ia-moissonnage-ralentissements/\">ICI</a>).</p>",
+  "dit": "Pour dire non aux robots d'IA, un site doit pour l'instant les nommer un par un dans son fichier robots.txt : GPTBot pour OpenAI, Google-Extended pour Google, ClaudeBot pour Anthropic, et la liste s'allonge. Les bibliothèques numériques en savent quelque chose, Gallica la première."
+ },
+ {
+  "regle": "tableau : rien n'est dit",
+  "article": 5303,
+  "html": "<figure class=\"wp-block-table\"><table><thead><tr><th>Micrologiciel</th><th>Clés d&rsquo;accès</th><th>Codes à usage unique</th></tr></thead><tbody><tr><td>5.0 à 5.6</td><td>25</td><td>32</td></tr><tr><td>5.7 et suivants</td><td>100</td><td>64</td></tr></tbody></table></figure>",
+  "dit": ""
+ },
+ {
+  "regle": "tableau précédé d'un ancien commentaire oral : rien n'est dit non plus",
+  "article": 5303,
+  "html": "<!-- oral: Jusqu'à la version 5.6, la clé garde 25 clés d'accès. Depuis la 5.7, elle en garde 100. --><figure class=\"wp-block-table\"><table><thead><tr><th>Micrologiciel</th><th>Clés d&rsquo;accès</th><th>Codes à usage unique</th></tr></thead><tbody><tr><td>5.0 à 5.6</td><td>25</td><td>32</td></tr><tr><td>5.7 et suivants</td><td>100</td><td>64</td></tr></tbody></table></figure>",
+  "dit": ""
+ },
+ {
+  "regle": "ancien tableau : la synthèse de la nuit ne sert plus",
+  "article": 4509,
+  "html": "<figure class=\"wp-block-table\"><table><thead><tr><th>Public</th><th>Victimes en deux ans</th></tr></thead><tbody><tr><td>Actifs de moins de 30 ans</td><td>62 %</td></tr><tr><td>Plus de 60 ans, diplôme faible ou moyen</td><td>34 %</td></tr></tbody></table></figure>",
+  "dit": ""
+ },
+ {
+  "regle": "encadré replié : jamais lu",
+  "article": 2665,
+  "html": "<details class=\"lexique\"><summary>Pour les curieux : pourquoi « gaussien »</summary><p>Chaque tache suit une gaussienne, la courbe en cloche des statistiques. Elle est dense en son centre, puis sa contribution à l&rsquo;image décroît progressivement vers les bords. D&rsquo;où ces contours doux, sans arêtes.</p></details>",
+  "dit": ""
+ },
+ {
+  "regle": "« En bref » et Sources : la lecture s'arrête avant (extrait raccourci)",
+  "article": 5727,
+  "html": "<p>Depuis mars 2026, un nouveau certificat dure 200&nbsp;jours au plus, et ce sera 100 dès mars 2027. Le prochain expirera donc au plus tard à la mi-juillet, en pleines vacances : mieux vaut confier son renouvellement à un automate. Quant à la story, elle aurait pu donner l&rsquo;adresse du guichet qui marche.</p><h3>En bref</h3><ul><li>Le dimanche 27&nbsp;décembre 2026 au soir, le site de la police de Liège ne s&rsquo;ouvrait plus. Son certificat de sécurité avait expiré.</li></ul><p><em>Sources : story Facebook de la police de Liège (27&nbsp;décembre 2026), <a href=\"https://www.sslshopper.com/ssl-checker.html#hostname=www.policeliege.be\">SSL Shopper, dates du certificat</a>, <a href=\"https://my.police.be/app/faq\">Police on Web, foire aux questions</a>, <a href=\"https://www.todayinliege.be/plaintes-non-urgentes-a-la-police-la-prise-de-rendez-vous-en-ligne-devient-la-norme-a-liege/\">Today in Liège</a>, <a href=\"https://knowledge.digicert.com/alerts/public-tls-certificates-199-day-validity\">DigiCert, durée des certificats</a>.</em></p>",
+  "dit": "Depuis mars 2026, un nouveau certificat dure 200 jours au plus, et ce sera 100 dès mars 2027. Le prochain expirera donc au plus tard à la mi-juillet, en pleines vacances : mieux vaut confier son renouvellement à un automate. Quant à la story, elle aurait pu donner l'adresse du guichet qui marche."
+ },
+ {
+  "regle": "chapô du bric-à-brac : lu",
+  "article": 5718,
+  "html": {
+   "title": "🗞️ Il est 21h, le bric-à-brac du 27 décembre",
+   "excerpt": "<p>Nagelmackers hors ligne, Blackboard qui prépare son retour, HelloFresh et Mistral qui en disent un peu plus, et une pompe de rechange pour la station spatiale.</p>"
+  },
+  "dit": [
+   "🗞️ Il est 21h, le bric-à-brac du 27 décembre",
+   "Nagelmackers hors ligne, Blackboard qui prépare son retour, HelloFresh et Mistral qui en disent un peu plus, et une pompe de rechange pour la station spatiale."
+  ]
+ },
+ {
+  "regle": "chapô d'un article ordinaire : pas lu",
+  "article": 5727,
+  "html": {
+   "title": "🚓 Police de Liège : un certificat expiré bloque le site, voici où porter plainte",
+   "excerpt": "<p>Ni plainte ni rendez-vous sur policeliege.be. Un autre guichet officiel reste ouvert en ligne, et deux adresses vous reçoivent quand cela ne peut pas attendre.</p>"
+  },
+  "dit": [
+   "🚓 Police de Liège : un certificat expiré bloque le site, voici où porter plainte"
+  ]
+ },
+ {
+  "regle": "intertitre qui n'a que son tableau sous lui : retiré (exemple écrit)",
+  "article": 0,
+  "html": "<h3>Les prix</h3><figure class=\"wp-block-table\"><table><thead><tr><th>Micrologiciel</th><th>Clés d&rsquo;accès</th><th>Codes à usage unique</th></tr></thead><tbody><tr><td>5.0 à 5.6</td><td>25</td><td>32</td></tr><tr><td>5.7 et suivants</td><td>100</td><td>64</td></tr></tbody></table></figure><h3>La suite</h3><p>Le texte reprend ici.</p>",
+  "dit": "La suite. Le texte reprend ici."
+ },
+ {
+  "regle": "phrase qui annonce le tableau : retirée (exemple écrit)",
+  "article": 0,
+  "html": "<p>La clé existe en deux tailles. Voici les prix :</p><figure class=\"wp-block-table\"><table><thead><tr><th>Micrologiciel</th><th>Clés d&rsquo;accès</th><th>Codes à usage unique</th></tr></thead><tbody><tr><td>5.0 à 5.6</td><td>25</td><td>32</td></tr><tr><td>5.7 et suivants</td><td>100</td><td>64</td></tr></tbody></table></figure><p>Le texte reprend ici.</p>",
+  "dit": "La clé existe en deux tailles. Le texte reprend ici."
+ },
+ {
+  "regle": "encadré aside : rien n'est dit (exemple écrit)",
+  "article": 0,
+  "html": "<p>Avant.</p><aside><p>Un détail chiffré.</p></aside><p>Après.</p>",
+  "dit": "Avant. Après."
+ }
 ]
