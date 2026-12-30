@@ -40,7 +40,7 @@ class DetailCompteur extends StatelessWidget {
         'recherche a trouvé quelque chose',
     'Si l’on arrive par un widget, une notification, un lien ou le menu '
         'Partager',
-    'iPhone ou Android, la version de l’app, le grand confort et les '
+    'Le système du téléphone, la version de l’app, le grand confort et les '
         'notifications allumés ou non, et l’ancienneté de l’app sur ce '
         'téléphone, par tranches',
   ];

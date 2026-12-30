@@ -98,7 +98,7 @@ class _LoupeScreenState extends State<LoupeScreen> {
   }
 
   Future<bool> _suivre(String url) async =>
-      mounted && await ouvrirLien(context, url);
+      mounted && await ouvrirLien(context, url, deLui: true);
 
   Future<bool> _partager(String objet, String texte) async {
     final parametres = ShareParams(subject: objet, text: texte);

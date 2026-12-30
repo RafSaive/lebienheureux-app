@@ -1,7 +1,14 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/screens/article_reader.dart';
+import 'package:lebienheureux/screens/home_shell.dart';
+import 'package:lebienheureux/screens/labo_screen.dart';
+import 'package:lebienheureux/screens/page_screen.dart';
+import 'package:lebienheureux/screens/reglages_screen.dart';
 import 'package:lebienheureux/services/liens.dart';
 
 import 'fixtures.dart';
@@ -9,6 +16,10 @@ import 'fixtures.dart';
 void main() {
   const articles = 'https://lebienheureux.be/2026/10';
   final dehors = <String>[];
+
+  /// Vrai si le dernier lien s'est ouvert dans l'app, faux si c'est dans le
+  /// navigateur du téléphone.
+  bool? dansLApp;
 
   setUpAll(() async {
     await initializeDateFormatting('fr_FR');
@@ -22,7 +33,9 @@ void main() {
           const MethodChannel('plugins.flutter.io/url_launcher'),
           (appel) async {
             if (appel.method == 'launch') {
-              dehors.add((appel.arguments as Map)['url'] as String);
+              final demande = appel.arguments as Map;
+              dehors.add(demande['url'] as String);
+              dansLApp = demande['useSafariVC'] as bool;
             }
             return true;
           },
@@ -66,7 +79,56 @@ void main() {
     await lireLeSondage(t);
     await suivre(t, 'Voter ici');
     expect(dehors, ['$articles/article-1/#sondage']);
+    expect(dansLApp, isTrue);
     expect(find.byType(ArticleReader), findsOne);
+  });
+
+  testWidgets('un lien apporté au Labo part dans le vrai navigateur', (
+    t,
+  ) async {
+    await lancer(
+      t,
+      client: fakeWordPress([
+        [wpPost(id: 1, title: 'La une')],
+      ]),
+    );
+    ouvrirLabo(
+      t.element(find.byType(HomeShell)),
+      OutilLabo.lien,
+      texte: 'https://exemple.be/?utm_source=x',
+    );
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Ouvrir'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Ouvrir'));
+    await t.pumpAndSettle();
+    expect(dehors, ['https://exemple.be/']);
+    expect(dansLApp, isFalse);
+  });
+
+  testWidgets('la vie privée se trouve dans les réglages', (t) async {
+    await lancer(
+      t,
+      client: fakeWordPress([
+        [wpPost(id: 1, title: 'La une')],
+      ]),
+    );
+    unawaited(
+      Navigator.of(
+        t.element(find.byType(HomeShell)),
+      ).push(MaterialPageRoute<void>(builder: (_) => const ReglagesScreen())),
+    );
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(
+      find.text('Vie privée'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('Vie privée'));
+    await t.pumpAndSettle();
+    final page = t.widget<PageScreen>(find.byType(PageScreen));
+    expect(page.slug, 'mentions-legales');
   });
 
   testWidgets('une adresse en ?p= aussi', (t) async {

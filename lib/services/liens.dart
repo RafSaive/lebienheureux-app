@@ -15,8 +15,14 @@ import 'wp_api.dart';
 
 /// Ouvre un lien touché dans l'app : un mot du lexique, un article ou un
 /// dossier du journal restent ici, tout le reste part dans un navigateur
-/// intégré.
-Future<bool> ouvrirLien(BuildContext context, String url) async {
+/// intégré. Une adresse apportée par le lecteur ([deLui]) part dans son vrai
+/// navigateur : le nom du site y reste bien en vue, et l'app n'ouvre chez elle
+/// que les liens choisis par la rédaction.
+Future<bool> ouvrirLien(
+  BuildContext context,
+  String url, {
+  bool deLui = false,
+}) async {
   final uri = Uri.tryParse(url);
   if (uri == null) return false;
   if (uri.scheme == 'mot') {
@@ -33,14 +39,16 @@ Future<bool> ouvrirLien(BuildContext context, String url) async {
     return ouvrirDehors(uri);
   }
   if (cible != null && await _ouvrirDansLApp(context, cible)) return true;
-  return ouvrirDehors(uri);
+  return ouvrirDehors(uri, dansLApp: !deLui);
 }
 
-Future<bool> ouvrirDehors(Uri uri) {
+Future<bool> ouvrirDehors(Uri uri, {bool dansLApp = true}) {
   final web = uri.scheme == 'http' || uri.scheme == 'https';
   return launchUrl(
     uri,
-    mode: web ? LaunchMode.inAppBrowserView : LaunchMode.externalApplication,
+    mode: web && dansLApp
+        ? LaunchMode.inAppBrowserView
+        : LaunchMode.externalApplication,
   );
 }
 

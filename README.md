@@ -154,9 +154,14 @@ L'identifiant ne peut plus changer après la première publication : à valider 
 
 Les textes à coller sont dans [`stores/app-store.md`](stores/app-store.md) et [`stores/google-play.md`](stores/google-play.md). Chaque fiche cite le pliant de son propre système : la règle 2.3.10 d'Apple interdit de nommer un autre système mobile.
 
+### Les captures
+
+`tool/captures.sh "iPhone 18 Pro Max" ~/captures/pro-max` lance l'app dans un simulateur, la promène dans neuf écrans avec le vrai journal et photographie chacun. Le son est muet. Un numéro d'article en plus choisit celui qui est montré ouvert. Apple demande un iPhone et un iPad de 13 pouces.
+
 ### Ce qu'il faut déclarer sur la confidentialité
 
-- **App Store** : « Données d'utilisation, interactions avec le produit » et « Position approximative » (le pays et la ville qu'Umami déduit de l'adresse de connexion). Usage : analyse. Non liées à l'identité, aucun suivi. Même contenu que `ios/Runner/PrivacyInfo.xcprivacy`. Les temps de lecture et d'écoute sont des interactions avec le produit : rien à ajouter. Ne pas cocher « Historique de recherche », les mots ne partent pas.
+- **App Store** : « Données d'utilisation, interactions avec le produit » et « Position approximative » (le pays et la ville qu'Umami déduit de l'adresse de connexion). Usage : analyse. Non liées à l'identité, aucun suivi. Même contenu que `ios/Runner/PrivacyInfo.xcprivacy`. Les temps de lecture et d'écoute sont des interactions avec le produit : rien à ajouter. Ne pas cocher « Historique de recherche », les mots ne partent pas. La politique de confidentialité est la page [Mentions légales et vie privée](https://lebienheureux.be/mentions-legales/), ouverte depuis les réglages de l'app.
+- **Accès au web sans limite** (classification par âge) : non. L'app n'ouvre chez elle que les liens choisis par la rédaction ; une adresse apportée au Labo part dans le navigateur du téléphone.
 - **La loupe anti-arnaque** : rien à déclarer. Les captures d'écran sont lues sur le téléphone (Vision sur iPhone, Tesseract sur Android) et la page n'appelle jamais le réseau. ML Kit a été écarté : il envoie des mesures d'usage à Google.
 - **Google Play** : « Activité dans les applis, interactions » et « Position approximative », collectées, non partagées, facultatives (l'interrupteur est dans l'app), pour l'analyse. Chiffrées pendant le transfert.
 

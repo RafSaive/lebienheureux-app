@@ -26,8 +26,15 @@ abstract final class AppConfig {
   static const pages = [
     ('le-bien-heureux', 'Le Bien Heureux ?'),
     ('a-propos', 'À propos'),
-    ('mentions-legales', 'Mentions légales'),
+    pageViePrivee,
   ];
+
+  /// La politique de confidentialité, celle du site et de l'app. Apple et
+  /// Google demandent qu'elle se trouve facilement dans l'app.
+  static const pageViePrivee = (
+    'mentions-legales',
+    'Mentions légales et vie privée',
+  );
 
   /// Page où la rédaction peut tenir la liste « À faire avant le… » (voir
   /// `Echeance.lirePage`). Tant qu'elle n'existe pas, l'app utilise sa propre

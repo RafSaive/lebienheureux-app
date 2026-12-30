@@ -225,7 +225,7 @@ class _ResultatLienState extends State<ResultatLien> {
             const SizedBox(width: 10),
             Expanded(
               child: OutlinedButton(
-                onPressed: () => ouvrirLien(context, propre),
+                onPressed: () => ouvrirLien(context, propre, deLui: true),
                 child: const Text('Ouvrir'),
               ),
             ),

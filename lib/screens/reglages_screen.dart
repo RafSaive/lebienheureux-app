@@ -14,6 +14,7 @@ import '../widgets/journal_bits.dart';
 import '../widgets/notification_polie.dart';
 import 'a_faire_view.dart';
 import 'accueil_screen.dart';
+import 'page_screen.dart';
 import 'secours_view.dart';
 
 /// Tous les réglages, dans l'ordre où l'on en a besoin.
@@ -101,6 +102,18 @@ class ReglagesScreen extends StatelessWidget {
               ? 'Des totaux, jamais qui lit'
               : 'Coupé sur ce téléphone',
           onTap: () => page('Le compteur', const [DetailCompteur()]),
+        ),
+        LigneLien(
+          titre: 'Vie privée',
+          texte: 'Ce que deviennent vos données, et vos droits',
+          onTap: () {
+            final (slug, titre) = AppConfig.pageViePrivee;
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => PageScreen(slug: slug, title: titre),
+              ),
+            );
+          },
         ),
         LigneLien(
           titre: 'Oublier mes lectures',
