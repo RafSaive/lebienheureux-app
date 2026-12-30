@@ -156,7 +156,9 @@ Les textes à coller sont dans [`stores/app-store.md`](stores/app-store.md) et [
 
 ### Les captures
 
-`tool/captures.sh "iPhone 18 Pro Max" ~/captures/pro-max` lance l'app dans un simulateur, la promène dans neuf écrans avec le vrai journal et photographie chacun. Le son est muet. Un numéro d'article en plus choisit celui qui est montré ouvert. Apple demande un iPhone et un iPad de 13 pouces.
+`tool/captures.sh "iPhone 18 Pro Max" ~/captures/pro-max` lance l'app dans un simulateur, la promène dans neuf écrans avec le vrai journal et photographie chacun. Le son est muet. Trois arguments de plus choisissent l'article ouvert, celui qui est lu à voix haute et ceux à laisser de côté : une fiche de store ne montre ni visage reconnaissable ni photo de presse. Apple demande un iPhone et un iPad de 13 pouces.
+
+`node tool/affiches.js <captures> <sortie> <largeur> <hauteur> [tablette]` les met ensuite dans un cadre, sous un titre. Les images de la fiche sont dans `stores/captures/`.
 
 ### Ce qu'il faut déclarer sur la confidentialité
 

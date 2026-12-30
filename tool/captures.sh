@@ -34,6 +34,9 @@ xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged \
 
 # Sans « flutter run », dont le journal se fige parfois : l'app écrit
 # directement dans le nôtre.
+# On repart d'une app vide : elle ressortirait sinon le journal de la fois
+# d'avant, avec les articles qu'on voulait laisser de côté.
+xcrun simctl uninstall "$id" $app || true
 xcrun simctl install "$id" "$BINAIRE"
 for essai in 1 2 3 4; do
   # Un simulateur tout juste démarré refuse parfois l'app qu'il installe.
