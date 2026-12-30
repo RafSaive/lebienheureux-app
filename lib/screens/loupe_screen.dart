@@ -153,7 +153,13 @@ class _LoupeScreenState extends State<LoupeScreen> {
       fit: StackFit.expand,
       children: [
         WebViewWidget(controller: _web),
-        if (!_prete) ColoredBox(color: context.encres.papier),
+        if (!_prete)
+          ColoredBox(
+            color: context.encres.papier,
+            child: Center(
+              child: Text('La loupe s’ouvre…', style: context.typo.note),
+            ),
+          ),
       ],
     ),
   );

@@ -131,7 +131,7 @@ class CarteCardStop extends StatelessWidget {
     final typo = context.typo;
     return Semantics(
       button: true,
-      label: 'Appeler Card Stop, $cardStopAffiche',
+      label: 'Appeler Fraudstop ou Card Stop, $cardStopAffiche',
       excludeSemantics: true,
       onTap: () => appeler(context, cardStopNumero, cardStopAffiche),
       child: Material(
@@ -146,7 +146,7 @@ class CarteCardStop extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Appeler Card Stop',
+                  'Appeler Fraudstop ou Card Stop',
                   style: typo.bouton.copyWith(color: encre, fontSize: 17),
                 ),
                 const SizedBox(height: 4),
@@ -159,7 +159,8 @@ class CarteCardStop extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Bloque les cartes des banques belges, jour et nuit',
+                  'Le même numéro pour les banques belges, jour et nuit : bloquer '
+                  'une carte, ou l’accès à votre banque',
                   style: typo.note.copyWith(color: encre),
                 ),
               ],
@@ -416,7 +417,7 @@ class _FormulaireProcheState extends State<FormulaireProche> {
           'Le proche à appeler',
           note:
               'Quelqu’un à qui parler avant de payer, ou quand on panique. Le '
-              'numéro reste sur ce téléphone.',
+              'numéro reste sur cet appareil.',
         ),
       ],
       suite: [

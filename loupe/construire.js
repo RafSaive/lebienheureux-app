@@ -29,8 +29,8 @@ var polices = [['Crimson Text', 600, 'CrimsonText-SemiBold'], ['Open Sans', 400,
 }).join('\n');
 var corpsApp = corps.replace(/<p class="lp-prive lp-app"[\s\S]*?<\/p>/, '');
 corpsApp = changer(corpsApp, '<div id="loupe">', '<div id="loupe"><h1>Arnaque ou pas&nbsp;?</h1>');
-corpsApp = changer(corpsApp, 'Rien ne quitte votre appareil.', 'Rien ne quitte ce téléphone.');
-corpsApp = changer(corpsApp, "L'examen se fait dans votre navigateur", "L'examen se fait sur ce téléphone");
+corpsApp = changer(corpsApp, 'Rien ne quitte votre appareil.', 'Rien ne quitte cet appareil.');
+corpsApp = changer(corpsApp, "L'examen se fait dans votre navigateur", "L'examen se fait sur cet appareil");
 corpsApp = changer(corpsApp, 'id="lp-efface" hidden>Effacer</button>', 'id="lp-efface" hidden>Effacer</button><button class="lp-b lp-second" type="button" id="lp-capture"><svg class="lp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 10h8M8 14h5"/></svg>Lire une capture</button>');
 corpsApp = corpsApp.replace(/(>[^<]*)'(?=[^<]*<)/g, '$1’').replace(/(>[^<]*)'(?=[^<]*<)/g, '$1’');
 var page = '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>La loupe anti-arnaque</title>\n<!-- Fabriqué par loupe/construire.js : ne pas modifier à la main. -->\n<style>\n' + polices + '\n' + lire('style.css') + lire('app.css') + '</style>\n</head>\n<body>\n' + corpsApp + "\n<script>\n(function () { 'use strict';\n" + moteur + '\n' + lire('interface.js') + '\n' + lire('capture.js') + '\n' + lire('app.js') + '})();\n</script>\n</body>\n</html>\n';

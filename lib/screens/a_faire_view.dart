@@ -34,7 +34,7 @@ class AFaireView extends StatelessWidget {
             'À faire avant le…',
             note:
                 'Les dates annoncées dans nos articles. Le rappel est programmé '
-                'par votre téléphone, trois jours avant.',
+                'par votre appareil, trois jours avant.',
           ),
           if (echeances.isEmpty)
             Text(
@@ -347,8 +347,8 @@ class _MesAppareilsState extends State<MesAppareils> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Cochez ce que vous avez à la maison. La liste reste sur ce '
-          'téléphone.',
+          'Cochez ce que vous avez à la maison. La liste reste sur cet '
+          'appareil.',
           style: context.typo.note,
         ),
         for (final famille in {for (final a in appareils) a.famille}) ...[

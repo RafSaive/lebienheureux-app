@@ -7,8 +7,8 @@ enum EditionDeNuit {
   jamais('Jamais'),
 
   /// Le soir, et quand le téléphone est en mode sombre.
-  auto('Le soir, et quand le téléphone est en mode sombre'),
-  telephone('Comme le téléphone'),
+  auto('Le soir, et quand l’appareil est en mode sombre'),
+  telephone('Comme l’appareil'),
   toujours('Toujours');
 
   const EditionDeNuit(this.libelle);

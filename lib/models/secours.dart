@@ -60,7 +60,9 @@ const fichesSecours = [
       EtapeSecours(
         'Appelez Card Stop maintenant',
         'Le 078 170 170 bloque les cartes de toutes les banques belges. '
-            'Dites que vous avez donné votre code ou votre numéro de carte.',
+            'Dites que vous avez donné votre code ou votre numéro de carte. '
+            'C’est aussi le numéro de Fraudstop, qui aide à fermer l’accès à '
+            'votre banque en ligne.',
         geste: GesteSecours.cardStop,
       ),
       EtapeSecours(

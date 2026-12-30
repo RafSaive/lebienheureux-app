@@ -90,7 +90,7 @@ class ReglagesScreen extends StatelessWidget {
           onTap: () => remplirProche(context),
         ),
         LigneLien(
-          titre: 'La voix du téléphone',
+          titre: 'La voix de l’appareil',
           texte: r.voixSecours
               ? 'Quand celle du journal n’a pas encore lu un article'
               : 'Seulement quand vous la demandez',
@@ -100,7 +100,7 @@ class ReglagesScreen extends StatelessWidget {
           titre: 'Ce que le journal compte',
           texte: r.compter
               ? 'Des totaux, jamais qui lit'
-              : 'Coupé sur ce téléphone',
+              : 'Coupé sur cet appareil',
           onTap: () => page('Le compteur', const [DetailCompteur()]),
         ),
         LigneLien(
@@ -117,7 +117,7 @@ class ReglagesScreen extends StatelessWidget {
         ),
         LigneLien(
           titre: 'Oublier mes lectures',
-          texte: 'Efface la liste des articles ouverts sur ce téléphone',
+          texte: 'Efface la liste des articles ouverts sur cet appareil',
           onTap: () => _oublier(context),
         ),
         LigneLien(

@@ -42,7 +42,7 @@ class Pause {
       'bric-à-brac de 21 h. Ensuite ce qui touche vos appareils et les '
       'dossiers que vous suivez. Enfin le plus récent que vous n’avez pas '
       'encore ouvert. Personne ne calcule votre profil : tout se décide sur '
-      'ce téléphone.';
+      'cet appareil.';
 }
 
 /// Compose la pause à partir des articles récents.

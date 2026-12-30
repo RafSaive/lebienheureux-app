@@ -291,7 +291,7 @@ class _Avis extends StatelessWidget {
         'Les notifications de votre choix',
         note:
             'Tout est éteint au départ, et le journal marche très bien sans. '
-            'Si vous en voulez, choisissez lesquelles : votre téléphone vous '
+            'Si vous en voulez, choisissez lesquelles : votre appareil vous '
             'demandera alors son autorisation.',
       ),
     ],

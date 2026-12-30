@@ -63,7 +63,7 @@ class _ChoixAvisState extends State<ChoixAvis> {
           ),
         const SizedBox(height: 14),
         Text(
-          '$regleAvis Votre téléphone fabrique ces notifications lui-même : '
+          '$regleAvis Votre appareil fabrique ces notifications lui-même : '
           'aucun serveur, aucun identifiant.',
           style: typo.note,
         ),

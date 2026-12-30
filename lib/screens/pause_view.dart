@@ -533,7 +533,7 @@ class _CommentChoisiState extends State<_CommentChoisi> {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text(
-              'Journal rangé dans ce téléphone '
+              'Journal rangé dans cet appareil '
               '${jourRelatif(date, maintenant)} à ${heure(date)} : '
               '${emporteur.articles} articles s’ouvrent sans réseau.',
               style: typo.note,

@@ -114,7 +114,7 @@ void main() {
       expect(nuit(), isTrue);
       await toucher(t, 'Jamais');
       expect(nuit(), isFalse);
-      await toucher(t, 'Comme le téléphone');
+      await toucher(t, 'Comme l’appareil');
       expect(nuit(), isTrue);
       expect(prefs.getString('edition_nuit'), 'telephone');
     });
@@ -269,7 +269,7 @@ void main() {
         await t.pumpAndSettle();
         expect(find.textContaining('Julie n’a pas encore lu'), findsOne);
 
-        await t.tap(find.text('Écouter la voix du téléphone'));
+        await t.tap(find.text('Écouter la voix de l’appareil'));
         await t.pumpAndSettle();
         expect(find.textContaining('Julie n’a pas encore lu'), findsNothing);
         expect(find.byTooltip('Pause'), findsOne);
@@ -296,7 +296,7 @@ void main() {
         await t.tap(bouton);
         await t.pumpAndSettle();
         expect(find.byTooltip('Pause'), findsWidgets);
-        expect(find.text('Voix du téléphone, en attendant Julie'), findsOne);
+        expect(find.text('Voix de l’appareil, en attendant Julie'), findsOne);
       });
 
       testWidgets('dans un article, le message reste une barre en bas'

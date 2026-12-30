@@ -40,13 +40,13 @@ class DetailCompteur extends StatelessWidget {
         'recherche a trouvé quelque chose',
     'Si l’on arrive par un widget, une notification, un lien ou le menu '
         'Partager',
-    'Le système du téléphone, la version de l’app, le grand confort et les '
-        'notifications allumés ou non, et l’ancienneté de l’app sur ce '
-        'téléphone, par tranches',
+    'Le système de l’appareil, la version de l’app, le grand confort et les '
+        'notifications allumés ou non, et l’ancienneté de l’app sur cet '
+        'appareil, par tranches',
   ];
 
   static const _jamais = [
-    'Votre nom, votre numéro, ou un identifiant de téléphone',
+    'Votre nom, votre numéro, ou un identifiant d’appareil',
     'Vos appareils, vos dossiers suivis, vos favoris, et les mots que vous '
         'cherchez',
     'Le proche à appeler et les fiches de secours que vous ouvrez',

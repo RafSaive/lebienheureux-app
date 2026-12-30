@@ -83,7 +83,7 @@ class _LienScreenState extends State<LienScreen> {
         'Nettoyer un lien',
         note:
             'Collez un lien : le Labo montre où il mène et retire ce qui sert '
-            'à vous suivre. Tout se passe sur ce téléphone.',
+            'à vous suivre. Tout se passe sur cet appareil.',
       ),
       TextField(
         key: _saisie,
@@ -387,8 +387,8 @@ class _QrScreenState extends State<QrScreen> {
                         erreur.errorCode ==
                                 MobileScannerErrorCode.permissionDenied
                             ? 'L’appareil photo est fermé pour cette app. Vous '
-                                  'pouvez l’autoriser dans les réglages du '
-                                  'téléphone, ou choisir une image.'
+                                  'pouvez l’autoriser dans les réglages de '
+                                  'l’appareil, ou choisir une image.'
                             : 'L’appareil photo n’est pas disponible. '
                                   'Choisissez une image.',
                         textAlign: TextAlign.center,
@@ -534,7 +534,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
               'modèle de l’appareil et ses réglages. Publiée telle quelle, '
               'elle peut donner votre adresse. Le Labo efface toutes ces notes '
               'de la copie à partager, et ne garde que le sens de l’image. '
-              'L’original ne bouge pas, et rien ne quitte ce téléphone.',
+              'L’original ne bouge pas, et rien ne quitte cet appareil.',
         ),
         if (_travaille)
           const Padding(

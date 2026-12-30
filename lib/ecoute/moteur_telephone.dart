@@ -84,7 +84,7 @@ class MoteurTelephone implements MoteurVocal {
   int _arrets = 0;
 
   @override
-  String get nom => _voix?.libelle ?? 'Voix du téléphone';
+  String get nom => _voix?.libelle ?? 'Voix de l’appareil';
 
   static Future<List<VoixTelephone>> voixDisponibles() async {
     try {
@@ -129,7 +129,7 @@ class MoteurTelephone implements MoteurVocal {
       if (arrets != _arrets) break;
     }
     throw const VoixIndisponible(
-      'Votre téléphone n’a pas réussi à lire ce passage.',
+      'Votre appareil n’a pas réussi à lire ce passage.',
     );
   }
 

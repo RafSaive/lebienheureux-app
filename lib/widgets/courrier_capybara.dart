@@ -81,7 +81,7 @@ class _FeuilleCourrierState extends State<_FeuilleCourrier> {
     messager.showSnackBar(
       const SnackBar(
         content: Text(
-          'Aucune messagerie sur ce téléphone. L’adresse '
+          'Aucune messagerie sur cet appareil. L’adresse '
           '${AppConfig.adresseCapybara} est copiée.',
         ),
       ),
@@ -98,7 +98,7 @@ class _FeuilleCourrierState extends State<_FeuilleCourrier> {
         children: [
           TitrePage(widget.motif.titre, note: widget.motif.explication),
           LigneInterrupteur(
-            titre: 'Ajouter le modèle de mon téléphone',
+            titre: 'Ajouter le modèle de mon appareil',
             texte: 'Utile si quelque chose ne marche pas chez vous.',
             valeur: _telephone,
             onChanged: (v) => setState(() => _telephone = v),

@@ -196,7 +196,7 @@ class EcouteController extends ChangeNotifier {
     if (!_toutEnregistre && !await _moteur.preparer()) {
       if (generation != _generation) return;
       _echec(
-        'Aucune voix française n’est installée sur ce téléphone. Vous pouvez '
+        'Aucune voix française n’est installée sur cet appareil. Vous pouvez '
         'en ajouter une dans ses réglages.',
       );
       return;

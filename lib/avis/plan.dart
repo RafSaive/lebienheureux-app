@@ -30,7 +30,7 @@ const regleAvis =
 
 /// Ce que le lecteur lit quand son téléphone refuse les notifications.
 const avisRefuses =
-    'Votre téléphone bloque les notifications de cette app. Vous pouvez les '
+    'Votre appareil bloque les notifications de cette app. Vous pouvez les '
     'autoriser dans ses réglages.';
 
 /// Quand l'app elle-même n'a pas pu se préparer à notifier.
@@ -56,7 +56,7 @@ const explicationsAvis = {
   Avis.dossiers: (
     'Un dossier que vous suivez',
     'Quand un nouvel épisode paraît. L’app regarde quelques fois par jour, '
-        'quand le téléphone le permet.',
+        'quand l’appareil le permet.',
     '📂 GTA VI : un nouvel épisode.',
   ),
   Avis.failles: (
@@ -68,7 +68,7 @@ const explicationsAvis = {
   Avis.publications: (
     'Chaque nouvel article',
     'Son titre, sans bruit, à chaque parution : il y en a plusieurs par jour. '
-        'L’app va voir sur le site quand le téléphone le permet, donc quelques '
+        'L’app va voir sur le site quand l’appareil le permet, donc quelques '
         'minutes ou quelques heures après l’article.',
     '📰 Nouvel article : GTA VI, un mois après.',
   ),

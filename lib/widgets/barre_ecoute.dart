@@ -52,7 +52,7 @@ class BarreEcoute extends StatelessWidget {
                           foregroundColor: e.rouge,
                         ),
                         onPressed: ecoute.avecLeTelephone,
-                        child: const Text('Écouter la voix du téléphone'),
+                        child: const Text('Écouter la voix de l’appareil'),
                       ),
                   ],
                 ),
@@ -136,8 +136,8 @@ class BarreEcoute extends StatelessWidget {
     if (!c.enLecture) return '$place, en pause';
     if (c.voixDuJournal) return place;
     return c.file.length > 1
-        ? '$place, voix du téléphone'
-        : 'Voix du téléphone, en attendant Julie';
+        ? '$place, voix de l’appareil'
+        : 'Voix de l’appareil, en attendant Julie';
   }
 }
 
@@ -315,12 +315,12 @@ class _FeuilleEcoute extends StatelessWidget {
                 '${voix.nom} lit cet article pour le journal. Une voix de '
                     'synthèse ${voix.credit}.',
               null =>
-                '${ecoute.moteur.nom}. C’est la voix de votre téléphone : '
+                '${ecoute.moteur.nom}. C’est la voix de votre appareil : '
                     'Julie, celle du journal, n’a pas encore lu cet article.',
             }, style: typo.note),
             const SizedBox(height: 8),
             LigneLien(
-              titre: 'Choisir la voix du téléphone',
+              titre: 'Choisir la voix de l’appareil',
               onTap: () => montrerVoix(context),
             ),
           ],
@@ -363,10 +363,10 @@ class _FeuilleVoixState extends State<_FeuilleVoix> {
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
             children: [
               TitrePage(
-                'La voix du téléphone',
+                'La voix de l’appareil',
                 note:
                     'Julie, la voix du journal, passe toujours en premier. '
-                    'Celle du téléphone dépanne quand un article n’est pas '
+                    'Celle de l’appareil dépanne quand un article n’est pas '
                     'encore lu, ou quand le réseau manque.',
               ),
               LigneInterrupteur(

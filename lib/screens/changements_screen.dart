@@ -33,7 +33,7 @@ class ChangementsScreen extends StatelessWidget {
         ],
         const Filet(margin: 24),
         Text(
-          'Cette mémoire de lecture reste sur votre téléphone. Le journal ne '
+          'Cette mémoire de lecture reste sur votre appareil. Le journal ne '
           'la voit pas.',
           style: context.typo.note,
         ),

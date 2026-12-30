@@ -85,7 +85,7 @@
 			<string>fr</string>
 		</array>
 		<key>NSCameraUsageDescription</key>
-		<string>Pour lire un QR code et vous dire où il mène avant de l’ouvrir. L’image ne quitte pas ce téléphone.</string>
+		<string>Pour lire un QR code et vous dire où il mène avant de l’ouvrir. L’image ne quitte pas cet appareil.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>Pour retirer le lieu d’une photo, ou joindre une capture d’écran à votre e-mail.</string>
 		<key>NSPhotoLibraryAddUsageDescription</key>

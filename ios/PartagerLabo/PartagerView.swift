@@ -126,8 +126,8 @@ struct PartagerView: View {
     .controlSize(.large)
     note(
       "Le Labo efface les données EXIF de la copie : ces notes invisibles disent où, quand et "
-        + "avec quoi une photo a été prise. L’original ne bouge pas, et rien ne quitte ce "
-        + "téléphone.")
+        + "avec quoi une photo a été prise. L’original ne bouge pas, et rien ne quitte cet "
+        + "appareil.")
   }
 
   // MARK: Morceaux
