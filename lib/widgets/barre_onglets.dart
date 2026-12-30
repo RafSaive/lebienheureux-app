@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -29,18 +31,40 @@ class BarreOnglets extends StatelessWidget {
   /// Le côté où les ranger, l'un sous l'autre ; null en bas.
   final Cote? cote;
 
-  @override
-  Widget build(BuildContext context) {
-    final e = context.encres;
-    // Au-delà, quatre noms ne tiennent plus côte à côte.
-    final echelle = MediaQuery.textScalerOf(context)
-        .clamp(maxScaleFactor: grands ? 1.5 : 1.3);
-    final boutons = [
+  /// L'agrandissement qui laisse chaque nom entier dans [place], le même pour
+  /// tous : jusqu'à cinq noms côte à côte, sur un petit téléphone aussi.
+  TextScaler _echelle(BuildContext context, TextStyle style, double place) {
+    var largeur = 0.0;
+    for (final o in onglets) {
+      final nom = TextPainter(
+        text: TextSpan(text: o.nom, style: style),
+        textDirection: Directionality.of(context),
+        maxLines: 1,
+      )..layout();
+      largeur = math.max(largeur, nom.width);
+      nom.dispose();
+    }
+    return MediaQuery.textScalerOf(context).clamp(
+      maxScaleFactor: math.min(
+        grands ? 1.5 : 1.3,
+        math.max(0.5, (place - 2 * _blanc) / largeur),
+      ),
+    );
+  }
+
+  /// De chaque côté d'un nom.
+  static const double _blanc = 3;
+
+  List<Widget> _boutons(BuildContext context, double place) {
+    final style = context.typo.bouton.copyWith(fontSize: grands ? 14.5 : 12.5);
+    final echelle = _echelle(context, style, place);
+    return [
       for (final o in onglets)
         _Bouton(
           onglet: o,
           actif: o.cle == choisi,
           grand: grands,
+          style: style,
           echelle: echelle,
           onTap: () {
             HapticFeedback.selectionClick();
@@ -48,8 +72,18 @@ class BarreOnglets extends StatelessWidget {
           },
         ),
     ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
     if (cote case final cote?) {
-      return ColonneCommandes(cote: cote, bas: boutons);
+      return LayoutBuilder(
+        builder: (context, c) => ColonneCommandes(
+          cote: cote,
+          bas: _boutons(context, c.maxWidth - ColonneCommandes.ecartDuBord),
+        ),
+      );
     }
     return Material(
       color: e.papier,
@@ -59,7 +93,14 @@ class BarreOnglets extends StatelessWidget {
         ),
         child: SafeArea(
           top: false,
-          child: Row(children: [for (final b in boutons) Expanded(child: b)]),
+          child: LayoutBuilder(
+            builder: (context, c) => Row(
+              children: [
+                for (final b in _boutons(context, c.maxWidth / onglets.length))
+                  Expanded(child: b),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -71,6 +112,7 @@ class _Bouton extends StatelessWidget {
     required this.onglet,
     required this.actif,
     required this.grand,
+    required this.style,
     required this.echelle,
     required this.onTap,
   });
@@ -78,6 +120,7 @@ class _Bouton extends StatelessWidget {
   final Onglet onglet;
   final bool actif;
   final bool grand;
+  final TextStyle style;
   final TextScaler echelle;
   final VoidCallback onTap;
 
@@ -112,10 +155,7 @@ class _Bouton extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textScaler: echelle,
-                style: context.typo.bouton.copyWith(
-                  fontSize: grand ? 14.5 : 12.5,
-                  color: couleur,
-                ),
+                style: style.copyWith(color: couleur),
               ),
             ],
           ),

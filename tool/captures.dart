@@ -77,7 +77,7 @@ Future<void> _promenade() async {
 
   await _photo('01-pause');
 
-  _toucher('À la une');
+  _toucher('Le Journal');
   await _attendre(4);
   await _photo('02-journal');
 

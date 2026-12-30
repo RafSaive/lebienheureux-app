@@ -55,7 +55,7 @@ void main() {
   }
 
   Future<void> aLaUne(WidgetTester tester) async {
-    await tester.tap(find.text('À LA UNE'));
+    await tester.tap(find.text('Le Journal'));
     await tester.pumpAndSettle();
   }
 
@@ -174,6 +174,7 @@ void main() {
 
   testWidgets('une rubrique s\'ouvre depuis le bandeau', (tester) async {
     await launch(tester);
+    await aLaUne(tester);
 
     await tester.tap(await dansLeBandeau(tester, 'BIEN EXPLIQUÉ'));
     await tester.pumpAndSettle();

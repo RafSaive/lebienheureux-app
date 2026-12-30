@@ -291,12 +291,12 @@ class ColonneCommandes extends StatelessWidget {
 
   /// L'heure n'est pas au milieu de la colonne, elle s'écarte du bord de
   /// l'écran : les commandes s'alignent sur elle.
-  static const double _ecartDuBord = 12;
+  static const double ecartDuBord = 12;
 
   @override
   Widget build(BuildContext context) {
     final trait = BorderSide(color: context.encres.filet);
-    final bord = colonneDuSysteme(context) == null ? 0.0 : _ecartDuBord;
+    final bord = colonneDuSysteme(context) == null ? 0.0 : ecartDuBord;
     return Material(
       color: context.encres.papier,
       shape: Border(

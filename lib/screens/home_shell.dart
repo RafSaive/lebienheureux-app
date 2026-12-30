@@ -32,6 +32,7 @@ import 'secours_view.dart';
 import 'une_view.dart';
 
 const _pause = 'pause';
+const _journal = 'journal';
 const _dossiers = 'dossiers';
 const _aFaire = 'a-faire';
 const _secours = 'secours';
@@ -43,6 +44,12 @@ const List<Onglet> _onglets = [
     nom: 'La pause',
     icone: Icons.free_breakfast_outlined,
     choisi: Icons.free_breakfast,
+  ),
+  (
+    cle: _journal,
+    nom: 'Le Journal',
+    icone: Icons.newspaper_outlined,
+    choisi: Icons.newspaper,
   ),
   (
     cle: _dossiers,
@@ -84,8 +91,8 @@ const Onglet _ongletSecours = (
   choisi: Icons.support,
 );
 
-/// L'écran principal : la manchette, quatre onglets et, dans le premier, la
-/// pause puis les rubriques.
+/// L'écran principal : la manchette, cinq onglets et, dans « Le Journal », la
+/// une puis les rubriques.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -103,8 +110,8 @@ class _HomeShellState extends State<HomeShell> {
   /// Null = le premier onglet de la présentation choisie.
   String? _onglet;
 
-  /// Dans le premier onglet : la pause, la une ou une rubrique.
-  String _page = _pause;
+  /// Dans « Le Journal » : la une ou une rubrique.
+  String _page = _une;
 
   /// Dernier écran compté.
   String? _compte;
@@ -187,10 +194,11 @@ class _HomeShellState extends State<HomeShell> {
 
   bool get _confort => context.read<Reglages>().grandConfort;
 
-  void _montrer(String? onglet, String page) {
+  /// Sans [page], « Le Journal » rouvre là où on l'avait laissé.
+  void _montrer(String? onglet, [String? page]) {
     setState(() {
       _onglet = onglet;
-      _page = page;
+      _page = page ?? _page;
     });
     _compter();
   }
@@ -199,7 +207,7 @@ class _HomeShellState extends State<HomeShell> {
   void _compter() {
     final onglets = _confort ? _ongletsConfort : _onglets;
     final onglet = _onglet ?? onglets.first.cle;
-    final ecran = onglet == _pause && !_confort ? _page : onglet;
+    final ecran = onglet == _journal ? _page : onglet;
     if (ecran == _compte) return;
     _compte = ecran;
     context.read<Compteur>().ecran(ecran);
@@ -209,7 +217,7 @@ class _HomeShellState extends State<HomeShell> {
   void _aller(String cle) {
     final presents = _confort ? _ongletsConfort : _onglets;
     if (presents.any((o) => o.cle == cle)) {
-      _montrer(cle, cle == _pause ? _pause : _page);
+      _montrer(cle);
       return;
     }
     context.read<Compteur>().ecran(cle);
@@ -228,7 +236,7 @@ class _HomeShellState extends State<HomeShell> {
   void _ouvrirRubrique(String slug) {
     if (slug == DossiersController.slugRacine) return _aller(_dossiers);
     if (!_confort && AppConfig.navRubriques.contains(slug)) {
-      _montrer(_pause, slug);
+      _montrer(_journal, slug);
       return;
     }
     final category = context.read<JournalController>().bySlug(slug);
@@ -246,7 +254,7 @@ class _HomeShellState extends State<HomeShell> {
     if (_confort) {
       _pousser('Tout le journal', UneView(onRubrique: _ouvrirRubrique));
     } else {
-      _montrer(_pause, _une);
+      _montrer(_journal, _une);
     }
   }
 
@@ -273,7 +281,7 @@ class _HomeShellState extends State<HomeShell> {
     final onglet = onglets.any((o) => o.cle == _onglet)
         ? _onglet!
         : onglets.first.cle;
-    final accueil = onglet == onglets.first.cle && (confort || _page == _pause);
+    final accueil = onglet == onglets.first.cle;
 
     final cote = coteDesOnglets(context);
     final barre = BarreOnglets(
@@ -281,18 +289,16 @@ class _HomeShellState extends State<HomeShell> {
       choisi: onglet,
       grands: confort,
       cote: cote,
-      onChoix: (cle) => _montrer(
-        cle,
-        // Retoucher l'onglet ramène à la pause.
-        cle == _pause && onglet == _pause ? _pause : _page,
-      ),
+      // Retoucher « Le Journal » ramène à la une.
+      onChoix: (cle) =>
+          _montrer(cle, cle == _journal && onglet == _journal ? _une : null),
     );
 
     return PopScope(
       canPop: accueil,
       onPopInvokedWithResult: (parti, _) {
         if (parti) return;
-        _montrer(null, _pause);
+        _montrer(null);
       },
       child: Scaffold(
         key: _scaffold,
@@ -319,11 +325,8 @@ class _HomeShellState extends State<HomeShell> {
                 _aFaire => const AFaireView(),
                 _secours => const SecoursView(),
                 _ecouter => EcouterView(onRefresh: _rafraichir),
-                _ when confort => PauseView(
-                  onTout: _toutLeJournal,
-                  onRefresh: _rafraichir,
-                ),
-                _ => _journal(),
+                _journal => _leJournal(),
+                _ => PauseView(onTout: _toutLeJournal, onRefresh: _rafraichir),
               },
             ),
           ),
@@ -339,24 +342,21 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  /// Le premier onglet : le bandeau, puis la pause, la une ou une rubrique.
-  Widget _journal() {
+  /// « Le Journal » : le bandeau, puis la une ou une rubrique.
+  Widget _leJournal() {
     final journal = context.watch<JournalController>();
-    final category = _page == _pause || _page == _une
-        ? null
-        : journal.bySlug(_page);
-    final page = category == null && _page != _une ? _pause : _page;
+    final category = _page == _une ? null : journal.bySlug(_page);
+    final page = category == null ? _une : _page;
     return Column(
       children: [
         NavStrip(
           items: [
-            (_pause, 'La pause'),
             (_une, 'À la une'),
             for (final slug in AppConfig.navRubriques)
               if (journal.bySlug(slug) case final c?) (slug, c.name),
           ],
           selected: page,
-          onSelect: (cle) => _montrer(_onglet, cle),
+          onSelect: (cle) => _montrer(_journal, cle),
         ),
         Expanded(
           child: AnimatedSwitcher(
@@ -369,9 +369,7 @@ class _HomeShellState extends State<HomeShell> {
                       value: _feedFor(category.id),
                       child: RubriqueView(title: category.name),
                     )
-                  : page == _une
-                  ? UneView(onRubrique: _ouvrirRubrique)
-                  : PauseView(onTout: _toutLeJournal, onRefresh: _rafraichir),
+                  : UneView(onRubrique: _ouvrirRubrique),
             ),
           ),
         ),

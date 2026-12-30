@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/avis/plan.dart';
+import 'package:lebienheureux/screens/pause_view.dart';
+import 'package:lebienheureux/screens/une_view.dart';
 import 'package:lebienheureux/state/reglages.dart';
 import 'package:lebienheureux/widgets/barre_ecoute.dart';
+import 'package:lebienheureux/widgets/barre_onglets.dart';
+import 'package:lebienheureux/widgets/nav_strip.dart';
 
 import 'fixtures.dart';
 
@@ -352,6 +357,81 @@ void main() {
     expect(find.textContaining('Collez un lien'), findsOneWidget);
   });
 
+  group('les cinq onglets du bas', () {
+    const noms = ['La pause', 'Le Journal', 'Dossiers', 'À faire', 'Secours'];
+    Finder onglet(String nom) => find.descendant(
+      of: find.byType(BarreOnglets),
+      matching: find.text(nom),
+    );
+    final site = fakeWordPress([
+      [for (var i = 1; i <= 3; i++) wpPost(id: i, title: 'Article $i')],
+    ]);
+
+    /// Le geste de retour mène à la pause, au lieu de quitter l'app.
+    bool retourPossible(WidgetTester t) => !t
+        .widget<PopScope>(
+          find
+              .ancestor(
+                of: find.byType(BarreOnglets),
+                matching: find.byWidgetPredicate((w) => w is PopScope),
+              )
+              .first,
+        )
+        .canPop;
+
+    testWidgets('Le Journal garde la une et les rubriques', (t) async {
+      await lancer(t, client: site);
+      final places = [for (final n in noms) t.getCenter(onglet(n)).dx];
+      expect(places, [...places]..sort());
+      expect(find.byType(NavStrip), findsNothing);
+      expect(retourPossible(t), isFalse);
+
+      await t.tap(onglet('Le Journal'));
+      await t.pumpAndSettle();
+      NavStrip bandeau() => t.widget(find.byType(NavStrip));
+      expect(bandeau().selected, 'une');
+      expect(find.byType(UneView), findsOne);
+
+      // Une rubrique attend qu'on y revienne ; retoucher l'onglet la referme.
+      await toucher(t, 'ACTUALITÉS');
+      expect(bandeau().selected, 'actualites');
+      await t.tap(onglet('Dossiers'));
+      await t.pumpAndSettle();
+      await t.tap(onglet('Le Journal'));
+      await t.pumpAndSettle();
+      expect(bandeau().selected, 'actualites');
+      await t.tap(onglet('Le Journal'));
+      await t.pumpAndSettle();
+      expect(bandeau().selected, 'une');
+
+      expect(retourPossible(t), isTrue);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(find.byType(PauseView), findsOne);
+      expect(find.byType(NavStrip), findsNothing);
+    });
+
+    for (final (largeur, echelle) in [
+      (320.0, 1.0),
+      (320.0, 2.0),
+      (402.0, 2.0),
+    ]) {
+      testWidgets('$largeur points, texte × $echelle : noms entiers', (
+        t,
+      ) async {
+        t.platformDispatcher.textScaleFactorTestValue = echelle;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        await lancer(t, client: site, taille: Size(largeur, 800));
+        for (final nom in noms) {
+          final texte = t.renderObject<RenderParagraph>(
+            find.descendant(of: onglet(nom), matching: find.byType(RichText)),
+          );
+          expect(texte.didExceedMaxLines, isFalse, reason: nom);
+        }
+      });
+    }
+  });
+
   group('rien ne déborde', () {
     for (final (nom, taille, echelle) in const [
       ('petit téléphone', Size(320, 568), 1.0),
@@ -406,7 +486,7 @@ void main() {
                 },
               );
               // Toute la une, et la journée d'avant.
-              await toucher(t, confort ? 'Lire' : 'À LA UNE');
+              await toucher(t, confort ? 'Lire' : 'Le Journal');
               if (confort) {
                 await t.scrollUntilVisible(
                   find.text('Ouvrir le journal ›'),

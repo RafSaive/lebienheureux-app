@@ -109,7 +109,7 @@ void main() {
 
   testWidgets('le journal défile jusqu’au premier numéro', (t) async {
     await ouvrir(t);
-    await t.tap(find.text('À LA UNE'));
+    await t.tap(find.text('Le Journal'));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(
       find.textContaining('Fin du rouleau'),
@@ -141,7 +141,7 @@ void main() {
         );
       }),
     );
-    await t.tap(find.text('À LA UNE'));
+    await t.tap(find.text('Le Journal'));
     await t.pumpAndSettle();
     await descendre(t);
     panne = true;

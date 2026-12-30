@@ -168,24 +168,28 @@ void main() {
 
   /// Le premier article, trop long pour la pause : on l'ouvre depuis la une.
   Future<void> lireLeLong(WidgetTester t) async {
-    await toucher(t, 'À LA UNE');
+    await toucher(t, 'Le Journal');
     await t.tap(find.textContaining('Article 0,').hitTestable().first);
     await t.pumpAndSettle();
   }
 
   /// Ce qui est écrit à l'abscisse [x], sous [haut].
+  ///
+  /// La barre du bas ne compte pas : de ses cinq onglets, celui du milieu est
+  /// forcément au milieu.
   List<String> ecritSur(WidgetTester t, double x, {double haut = 0}) => [
     for (final e in find.byType(RichText).hitTestable().evaluate())
-      if (e.renderObject case final RenderParagraph p)
-        for (final b in p.getBoxesForSelection(
-          TextSelection(
-            baseOffset: 0,
-            extentOffset: p.text.toPlainText().length,
-          ),
-        ))
-          if (p.localToGlobal(b.toRect().topLeft) case final o)
-            if (o.dy > haut && o.dx < x && o.dx + b.right - b.left > x)
-              p.text.toPlainText(),
+      if (e.findAncestorWidgetOfExactType<BarreOnglets>() == null)
+        if (e.renderObject case final RenderParagraph p)
+          for (final b in p.getBoxesForSelection(
+            TextSelection(
+              baseOffset: 0,
+              extentOffset: p.text.toPlainText().length,
+            ),
+          ))
+            if (p.localToGlobal(b.toRect().topLeft) case final o)
+              if (o.dy > haut && o.dx < x && o.dx + b.right - b.left > x)
+                p.text.toPlainText(),
   ];
 
   for (final f in Forme.toutes) {
@@ -196,7 +200,7 @@ void main() {
         await t.drag(find.byType(ListView).last, const Offset(0, -500));
         await t.pumpAndSettle();
       }
-      for (final page in ['À LA UNE', 'ACTUALITÉS']) {
+      for (final page in ['Le Journal', 'ACTUALITÉS']) {
         await toucher(t, page);
         for (var i = 0; i < 4; i++) {
           await t.drag(find.byType(ListView).last, const Offset(0, -600));
@@ -211,13 +215,14 @@ void main() {
       testWidgets('${f.nom} : rien d’écrit sous le pli', (t) async {
         final pli = f.taille.width / 2;
         await ouvrir(t, f);
-        // Sous la manchette et le bandeau des rubriques.
+        // Sous la manchette, puis sous le bandeau des rubriques.
+        final page = f.bords.top + 60;
         final haut = f.bords.top + 110;
         final une = find.textContaining('Article 1,');
         final suivant = find.textContaining('Article 2,');
         expect(t.getTopRight(une).dx, lessThan(pli - 15));
         expect(t.getTopLeft(suivant).dx, greaterThan(pli + 15));
-        expect(ecritSur(t, pli, haut: haut), isEmpty);
+        expect(ecritSur(t, pli, haut: page), isEmpty);
 
         await lireLeLong(t);
         final texte = find.textContaining('Paragraphe 0.', findRichText: true);
@@ -342,7 +347,13 @@ void main() {
       for (final f in [Forme.duoFerme, Forme.duoOuvert]) {
         await ouvrir(t, f);
         final bord = f.taille.width - f.bords.right;
-        for (final nom in ['La pause', 'Dossiers', 'À faire', 'Secours']) {
+        for (final nom in [
+          'La pause',
+          'Le Journal',
+          'Dossiers',
+          'À faire',
+          'Secours',
+        ]) {
           final onglet = find.descendant(
             of: find.byType(BarreOnglets),
             matching: find.text(nom),
@@ -423,7 +434,7 @@ void main() {
 
       testWidgets('dans le journal, ${ferme.nom}', (t) async {
         await ouvrir(t, ferme);
-        await toucher(t, 'À LA UNE');
+        await toucher(t, 'Le Journal');
         final liste = find.byType(ListView).last;
         for (var i = 0; i < 14; i++) {
           await t.drag(liste, const Offset(0, -500));
@@ -490,7 +501,7 @@ void main() {
         t,
       ) async {
         await ouvrir(t, ferme);
-        await toucher(t, 'À LA UNE');
+        await toucher(t, 'Le Journal');
         final titre = find.textContaining('Article 5,');
         while (titre.hitTestable().evaluate().isEmpty) {
           await t.drag(find.byType(ListView).last, const Offset(0, -100));
@@ -513,7 +524,7 @@ void main() {
         testWidgets('on retrouve l’article touché, ${ferme.nom}, '
             '$gestes gestes, titre ${rang + 1}', (t) async {
           await ouvrir(t, ferme);
-          await toucher(t, 'À LA UNE');
+          await toucher(t, 'Le Journal');
           for (var i = 0; i < gestes; i++) {
             await t.drag(find.byType(ListView).last, const Offset(0, -500));
             await t.pumpAndSettle();
