@@ -3,12 +3,14 @@
 // qui prend la photo. À lancer dans un simulateur, jamais sur un téléphone :
 // les réglages de l'app y sont remplacés.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/app.dart';
+import 'package:lebienheureux/config.dart';
 import 'package:lebienheureux/ecoute/ecoute_controller.dart';
 import 'package:lebienheureux/ecoute/lecteur.dart';
 import 'package:lebienheureux/screens/article_reader.dart';
@@ -22,8 +24,15 @@ import 'package:lebienheureux/telephone.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// L'article montré ouvert : `--dart-define=ARTICLE=6527`.
+/// L'article montré ouvert : `--dart-define=ARTICLE=5877`.
 const _article = int.fromEnvironment('ARTICLE');
+
+/// Celui que l'app lit à voix haute ; à défaut, le même.
+const _ecoute = int.fromEnvironment('ECOUTE');
+
+/// Les articles à laisser de côté, séparés par des virgules. Une fiche de store
+/// est une affiche : pas de visage, ni de photo de presse prêtée pour un article.
+const _sans = String.fromEnvironment('SANS');
 
 /// Un message inventé, sans marque : une fiche de store n'accuse personne.
 const _sms =
@@ -49,7 +58,7 @@ Future<void> main() async {
     prononciation: t.prononciation,
     liaisons: t.liaisons,
   );
-  runApp(LebienheureuxApp(api: WpApi(), prefs: prefs, telephone: telephone));
+  runApp(LebienheureuxApp(api: _Tri(), prefs: prefs, telephone: telephone));
   try {
     await _promenade();
   } on Object catch (e, pile) {
@@ -59,7 +68,7 @@ Future<void> main() async {
 }
 
 Future<void> _promenade() async {
-  await _attendre(12);
+  await _attendre(25);
   final accueil = _element((w) => w is HomeShell)!;
   final reglages = accueil.read<Reglages>();
   final articles = accueil.read<FeedController>().articles;
@@ -76,6 +85,12 @@ Future<void> _promenade() async {
   await _attendre(5);
   await _photo('03-article');
 
+  if (_ecoute != 0) {
+    retour();
+    await _attendre(1);
+    await ouvrirArticleParId(accueil, _ecoute, connus: [articles]);
+    await _attendre(5);
+  }
   final lu = _element((w) => w is ArticleView)!.widget as ArticleView;
   await accueil.read<EcouteController>().ecouter([lu.article]);
   await _attendre(5);
@@ -85,7 +100,7 @@ Future<void> _promenade() async {
   await _attendre(1);
 
   ouvrirLabo(accueil, OutilLabo.loupe, texte: _sms);
-  await _attendre(6);
+  await _attendre(25);
   await _photo('05-loupe');
   retour();
   await _attendre(1);
@@ -101,6 +116,7 @@ Future<void> _promenade() async {
   }
 
   await reglages.setGrandConfort(true);
+  await _attendre(2);
   _toucher('Écouter');
   await _attendre(3);
   await _photo('09-grand-confort');
@@ -109,10 +125,15 @@ Future<void> _promenade() async {
 Future<void> _attendre(int secondes) =>
     Future<void>.delayed(Duration(seconds: secondes));
 
-/// Laisse à la photo le temps de se prendre.
+/// Reste sur l'écran tant que la photo n'est pas prise : dans un simulateur
+/// lent, elle peut demander dix secondes. captures.sh prévient par un fichier.
 Future<void> _photo(String nom) async {
+  final prise = File('${Directory.systemTemp.path}/photo-$nom');
+  if (prise.existsSync()) prise.deleteSync();
   debugPrint('CAPTURE:$nom');
-  await _attendre(5);
+  for (var i = 0; i < 90 && !prise.existsSync(); i++) {
+    await _attendre(1);
+  }
 }
 
 /// Le dernier élément à l'écran qui convient : le plus récent est au-dessus.
@@ -128,7 +149,10 @@ Element? _element(bool Function(Widget) convient) {
 }
 
 void _toucher(String texte) {
-  final cible = _element((w) => w is Text && w.data == texte);
+  // Le bandeau des rubriques écrit en capitales.
+  final cible =
+      _element((w) => w is Text && w.data == texte) ??
+      _element((w) => w is Text && w.data == texte.toUpperCase());
   if (cible == null) throw StateError('Rien à toucher : « $texte »');
   final boite = cible.renderObject! as RenderBox;
   final ou = boite.localToGlobal(boite.size.center(Offset.zero));
@@ -137,6 +161,34 @@ void _toucher(String texte) {
     PointerUpEvent(pointer: 1, position: ou),
   ]) {
     GestureBinding.instance.handlePointerEvent(e);
+  }
+}
+
+/// Le vrai journal, moins les articles de [_sans].
+class _Tri extends WpApi {
+  static final _ids = {for (final id in _sans.split(',')) int.tryParse(id)};
+
+  @override
+  Future<ArticlePage> fetchPosts({
+    int page = 1,
+    int perPage = AppConfig.perPage,
+    int? categoryId,
+    String? search,
+    DateTime? jour,
+    List<int>? ids,
+  }) async {
+    final recu = await super.fetchPosts(
+      page: page,
+      perPage: perPage,
+      categoryId: categoryId,
+      search: search,
+      jour: jour,
+      ids: ids,
+    );
+    return ArticlePage([
+      for (final a in recu.items)
+        if (!_ids.contains(a.id)) a,
+    ], recu.totalPages);
   }
 }
 
