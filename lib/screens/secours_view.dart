@@ -9,10 +9,11 @@ import '../theme.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/mise_en_page.dart';
+import '../widgets/touche.dart';
 import 'labo_screen.dart';
 
-/// L'onglet « Secours » : « Que s'est-il passé ? », puis le Labo. Tout est
-/// dans l'app, donc tout s'ouvre sans internet.
+/// L'onglet « Secours » : les outils du Labo en icônes, puis « Que s'est-il
+/// passé ? ». Tout est dans l'app, donc tout s'ouvre sans internet.
 class SecoursView extends StatelessWidget {
   const SecoursView({super.key});
 
@@ -21,6 +22,8 @@ class SecoursView extends StatelessWidget {
     return DoublePage(
       nom: 'secours',
       debut: [
+        const OutilsDuLabo(),
+        const SizedBox(height: 24),
         const TitrePage(
           'Que s’est-il passé ?',
           note: 'Respirez. Cette page s’ouvre même sans internet.',
@@ -51,40 +54,83 @@ class SecoursView extends StatelessWidget {
             child: const Text('La feuille à coller sur le frigo ›'),
           ),
         ),
-        const Etiquette(label: 'Le Labo'),
-        LigneLien(
-          icone: Icons.search_rounded,
-          titre: 'Arnaque ou pas ?',
-          texte: 'Passer un e-mail, un SMS ou une capture d’écran à la loupe',
-          onTap: () => ouvrirLabo(context, OutilLabo.loupe),
-        ),
-        LigneLien(
-          icone: Icons.link_rounded,
-          titre: 'Nettoyer un lien',
-          texte: 'Voir où il mène et retirer ses mouchards',
-          onTap: () => ouvrirLabo(context, OutilLabo.lien),
-        ),
-        LigneLien(
-          icone: Icons.qr_code_scanner_rounded,
-          titre: 'Lire un QR code',
-          texte: 'La vraie adresse s’affiche avant d’ouvrir quoi que ce soit',
-          onTap: () => ouvrirLabo(context, OutilLabo.qr),
-        ),
-        LigneLien(
-          icone: Icons.no_photography_outlined,
-          titre: 'Retirer le lieu d’une photo',
-          texte:
-              'Effacer ses données EXIF : où, quand et avec quoi elle a été '
-              'prise. Utile avant de la publier ou de la mettre en vente',
-          onTap: () => ouvrirLabo(context, OutilLabo.photo),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         Text(
-          'Plus rapide encore : depuis n’importe quelle app, touchez Partager, '
-          'puis Le Bien Heureux.',
+          'Un message, un lien ou une photo à vérifier ? Depuis n’importe '
+          'quelle app, touchez Partager, puis Le Bien Heureux.',
           style: context.typo.note,
         ),
       ],
+    );
+  }
+}
+
+/// Les quatre outils du Labo, comme des apps : une icône, un nom court. Sur un
+/// petit écran ou en grands caractères, deux par ligne, puis un seul.
+class OutilsDuLabo extends StatelessWidget {
+  const OutilsDuLabo({super.key});
+
+  static const _outils = [
+    (OutilLabo.loupe, Icons.policy_outlined, 'Arnaque ou pas ?'),
+    (OutilLabo.lien, Icons.link_rounded, 'Nettoyer un lien'),
+    (OutilLabo.qr, Icons.qr_code_scanner_rounded, 'Lire un QR code'),
+    (OutilLabo.photo, Icons.no_photography_outlined, 'Photo sans lieu'),
+  ];
+
+  static const _blanc = 8.0;
+
+  @override
+  Widget build(BuildContext context) {
+    // La place du mot le plus long, « Nettoyer ».
+    final mot = MediaQuery.textScalerOf(context).scale(60) + 4;
+    return LayoutBuilder(
+      builder: (context, place) {
+        final parLigne = [4, 2, 1].firstWhere(
+          (n) => (place.maxWidth - _blanc * (n - 1)) / n >= mot,
+          orElse: () => 1,
+        );
+        final cote = (place.maxWidth - _blanc * (parLigne - 1)) / parLigne;
+        return Wrap(
+          spacing: _blanc,
+          runSpacing: 14,
+          children: [
+            for (final (outil, icone, nom) in _outils)
+              SizedBox(
+                width: cote - .01,
+                child: Touche(
+                  onTap: () => ouvrirLabo(context, outil),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: context.encres.plein,
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: Icon(
+                          icone,
+                          size: 31,
+                          color: context.encres.surPlein,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        nom,
+                        textAlign: TextAlign.center,
+                        style: context.typo.bouton.copyWith(
+                          fontSize: 13,
+                          height: 1.2,
+                          color: context.encres.encreDoux,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

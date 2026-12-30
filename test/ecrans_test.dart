@@ -329,6 +329,29 @@ void main() {
     }
   });
 
+  testWidgets('les outils du Labo ouvrent la page Secours, en icônes', (
+    t,
+  ) async {
+    await lancer(
+      t,
+      client: site,
+      telephone: faux(maintenant: noel),
+    );
+    await toucher(t, 'Secours');
+    final titre = t.getTopLeft(find.textContaining('Que s’est-il passé')).dy;
+    const outils = [
+      'Arnaque ou\u00a0pas\u00a0?',
+      'Nettoyer un\u00a0lien',
+      'Lire un QR\u00a0code',
+      'Photo sans\u00a0lieu',
+    ];
+    // Une seule rangée, au-dessus du reste.
+    expect({for (final o in outils) t.getTopLeft(find.text(o)).dy}.length, 1);
+    expect(t.getBottomLeft(find.text(outils.first)).dy, lessThan(titre));
+    await toucher(t, outils[1]);
+    expect(find.textContaining('Collez un lien'), findsOneWidget);
+  });
+
   group('rien ne déborde', () {
     for (final (nom, taille, echelle) in const [
       ('petit téléphone', Size(320, 568), 1.0),
