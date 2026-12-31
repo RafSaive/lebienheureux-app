@@ -34,8 +34,8 @@ const pourTablette = ['01-pause', '02-journal', '05-loupe', '03-article', '08-se
       h1{font:400 ${(tab ? 6 : 9.6) * u}px/1.06 B;letter-spacing:-.01em;text-wrap:balance}
       p{font:400 ${(tab ? 3 : 4.7) * u}px/1.25 C;margin-top:${(tab ? 1.6 : 2.6) * u}px;text-wrap:balance;opacity:.88}
       .f{width:${(tab ? 17 : 26) * u}px;margin:0 auto ${(tab ? 2 : 3.2) * u}px;border-top:${.45 * u}px solid;border-bottom:${.15 * u}px solid;height:${1.1 * u}px;opacity:.9}
-      .t{width:${(tab ? 80 : 82) * u}px;margin:${(tab ? 2 : 3) * u}px auto 0;padding:${(tab ? 1.5 : 1.7) * u}px;background:#14110F;border-radius:${(tab ? 6.4 : 12.2) * u}px;box-shadow:0 ${2 * u}px ${6 * u}px rgba(40,25,10,.28)}
-      .t img{display:block;width:100%;border-radius:${(tab ? 5.2 : 10.6) * u}px}</style>
+      .t{width:${(tab ? 80 : 82) * u}px;margin:${(tab ? 2 : 3) * u}px auto 0;padding:${(tab ? 1.5 : 1.7) * u}px;background:#14110F;border-radius:${(tab ? 5.5 : 12.2) * u}px;box-shadow:0 ${2 * u}px ${6 * u}px rgba(40,25,10,.28)}
+      .t img{display:block;width:100%;border-radius:${(tab ? 4.2 : 10.6) * u}px}</style>
       <div class="haut"><div class="f"></div><h1>${titre}</h1><p>${sous}</p></div><div class="t"><img src="data:image/png;base64,${b64(f)}"></div>`);
     await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode())]));
     await page.screenshot({ path: path.join(out, `${String(i + 1).padStart(2, '0')}-${nom.slice(3)}.png`), omitBackground: false });
