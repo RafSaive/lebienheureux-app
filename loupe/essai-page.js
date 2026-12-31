@@ -24,6 +24,7 @@ var pw = require('playwright'), fs = require('fs');
   console.log('un geste :', await p.textContent('#lp-liens'), await avis(), '|', (await p.$$eval('#lp-resultat summary', function (x) { return x.map(function (y) { return y.textContent; }); })).join(' / '));
   await p.locator('#lp-resultat').screenshot({ path: '/tmp/s5.png' });
   await p.click('#lp-resultat .lp-plis summary'); await p.click('.lp-msg .lp-no'); await p.waitForTimeout(500); console.log('numéro ouvre le signe :', await p.$$eval('#lp-resultat details[open]', function (x) { return x.length; }));
+  console.log('à Safeonweb :', decodeURIComponent(await p.getAttribute('#lp-signaler', 'href')));
   console.log('mailto :', decodeURIComponent(await p.getAttribute('#lp-mail', 'href'))); await p.click('#lp-copier'); await p.waitForTimeout(100);
   console.log('--- copié ---\n' + await p.evaluate(function () { return navigator.clipboard.readText(); }) + '\n---');
   /* 2. collage à la main */

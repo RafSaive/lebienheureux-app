@@ -29,7 +29,7 @@ Le site ne se met pas à jour tout seul : remplacer le contenu de la page du Lab
 
 ## Ce que l'app et la page se disent
 
-La page appelle `Loupe.postMessage` avec un JSON `{id, quoi, …}` ; `quoi` vaut `pret`, `coller`, `capture`, `partager` (`objet`, `texte`) ou `ouvrir` (`url`). L'app répond par `loupeApp.reponse(id, valeur)` et peut parler la première :
+La page appelle `Loupe.postMessage` avec un JSON `{id, quoi, …}` ; `quoi` vaut `pret`, `coller`, `capture`, `partager` (`objet`, `texte`), `signaler` (`a`, `objet`, `texte`, `image`) ou `ouvrir` (`url`). L'app répond par `loupeApp.reponse(id, valeur)` et peut parler la première :
 
 - `loupeApp.recevoir({texte, html, image, lignes, codes})` : `image` est une URL `data:` ; `lignes` vient de Vision, sur iPhone (`t`, `x0`, `y0`, `x1`, `y1`, en fractions de l'image). Sans `lignes`, la page lit elle-même.
 - `loupeApp.theme({nuit, echelle, encres})`.

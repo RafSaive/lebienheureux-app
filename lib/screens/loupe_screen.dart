@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+import '../services/courrier.dart';
 import '../services/liens.dart';
 import '../services/loupe.dart';
 import '../theme.dart';
@@ -78,6 +80,7 @@ class _LoupeScreenState extends State<LoupeScreen> {
           demande['objet']! as String,
           demande['texte']! as String,
         ),
+        'signaler' => await _signaler(demande),
         _ => null,
       };
     } on Object catch (e) {
@@ -104,6 +107,28 @@ class _LoupeScreenState extends State<LoupeScreen> {
     final parametres = ShareParams(subject: objet, text: texte);
     final issue = await SharePlus.instance.share(parametres);
     return issue.status == ShareResultStatus.success;
+  }
+
+  /// L'e-mail à Safeonweb, prêt à partir : c'est le lecteur qui l'envoie.
+  Future<bool> _signaler(Map<String, Object?> demande) async {
+    final messager = ScaffoldMessenger.of(context);
+    final a = demande['a']! as String;
+    final ouvert = await Courrier.ecrire(
+      a: a,
+      sujet: demande['objet']! as String,
+      texte: demande['texte']! as String,
+      piece: await Loupe.piece(demande['image'] as String?),
+    );
+    if (ouvert) return true;
+    await Clipboard.setData(ClipboardData(text: a));
+    messager.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Aucune messagerie sur cet appareil. L’adresse $a est copiée.',
+        ),
+      ),
+    );
+    return false;
   }
 
   Future<void> _dire(String quoi, String arguments) async {

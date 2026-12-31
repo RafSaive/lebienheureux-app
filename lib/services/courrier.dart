@@ -75,11 +75,12 @@ abstract final class Courrier {
   static Future<bool> ecrire({
     required String sujet,
     required String texte,
+    String a = AppConfig.adresseCapybara,
     String? piece,
   }) async {
     try {
       final ouvert = await canal.invokeMethod<bool>('composer', {
-        'a': AppConfig.adresseCapybara,
+        'a': a,
         'sujet': sujet,
         'texte': texte,
         'piece': piece,
@@ -95,7 +96,7 @@ abstract final class Courrier {
       return await launchUrl(
         Uri(
           scheme: 'mailto',
-          path: AppConfig.adresseCapybara,
+          path: a,
           query:
               'subject=${Uri.encodeComponent(sujet)}'
               '&body=${Uri.encodeComponent(texte)}',

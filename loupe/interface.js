@@ -12,7 +12,8 @@ var EXEMPLES = {
 var ICONES = {
   stop: '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 7.5v5.5M12 16.5v.1"/>',
   autre: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
-  envoi: '<path d="M21 4L3 11l7 3 3 7zM10 14L21 4"/>'
+  envoi: '<path d="M21 4L3 11l7 3 3 7zM10 14L21 4"/>',
+  suite: '<path d="M9 5l7 7-7 7"/>'
 };
 
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -65,7 +66,7 @@ function raisonDe(r) {
 function aFaire(r) {
   if (r.niveau < 2) return [];
   var m = r.marques[0], s = r.signes.filter(function (x) { return x.ve; })[0];
-  return [['stop', 'Ne cliquez pas, ne répondez pas.'], ['autre', m ? (m.v || ('Passez par ' + m.site + ', tapé par vous-même.')) : (s ? s.ve : 'Appelez un numéro que vous connaissez déjà.')], ['envoi', 'Transférez-le à suspect@safeonweb.be.']];
+  return [['stop', 'Ne cliquez pas, ne répondez pas.'], ['autre', m ? (m.v || ('Passez par ' + m.site + ', tapé par vous-même.')) : (s ? s.ve : 'Appelez un numéro que vous connaissez déjà.')], ['envoi', 'Transférez-le à ' + SAFEONWEB + '.']];
 }
 function jauge(r) {
   var angle = r.niveau === 3 ? 60 : (r.niveau === 2 ? 0 : (r.question ? -30 : -60));
@@ -106,7 +107,7 @@ function afficher(r, bouger) {
   if (pourquoi) h += '<p>' + jolis(pourquoi) + '</p>';
   if (r.question) h += '<div class="lp-ouinon"><button type="button" class="lp-b" id="lp-non">Non</button><button type="button" class="lp-b lp-second" id="lp-oui">Oui</button></div>';
   h += '</div>';
-  if (r.niveau > 1) h += '<ul class="lp-faire">' + aFaire(r).map(function (l) { return '<li>' + icone(l[0]) + '<span>' + jolis(l[1]) + '</span></li>'; }).join('') + '</ul>';
+  if (r.niveau > 1) h += '<ul class="lp-faire">' + aFaire(r).map(function (l) { return l[0] === 'envoi' ? '<li><a id="lp-signaler" href="' + esc(mailto(SAFEONWEB, signalement(r, 1800))) + '">' + icone('envoi') + '<span>' + jolis(l[1]) + '</span>' + icone('suite') + '</a></li>' : '<li>' + icone(l[0]) + '<span>' + jolis(l[1]) + '</span></li>'; }).join('') + '</ul>';
   /* D'abord la pire adresse ; le reste se déplie. */
   d = d.slice().sort(function (x, y) { return y.niveau - x.niveau || (y.role === 'lien') - (x.role === 'lien'); });
   if (d.length) if (!r.question) h += '<ul class="lp-l">' + ligneAdresse(d[0]) + '</ul>';
@@ -148,7 +149,22 @@ function lettre(r) {
   l.push('Vérifié avec la loupe anti-arnaque du Bien Heureux :\n' + PAGE);
   return { objet: 'Arnaque ou pas ? Un avis, svp', texte: l.join('\n\n') };
 }
-function courrier(r) { var t = lettre(r); return 'mailto:?subject=' + encodeURIComponent(t.objet) + '&body=' + encodeURIComponent(t.texte.replace(/\n/g, '\r\n')); }
+function mailto(a, t) { return 'mailto:' + a + '?subject=' + encodeURIComponent(t.objet) + '&body=' + encodeURIComponent(t.texte.replace(/\n/g, '\r\n')); }
+function courrier(r) { return mailto('', lettre(r)); }
+/* L'e-mail à Safeonweb, qui relève les adresses pour les faire bloquer : elles restent entières, et les liens cachés passent avant le texte. « place » : la longueur que supporte un lien mailto. */
+var SAFEONWEB = 'suspect@safeonweb.be';
+function signalement(r, place, piece) {
+  var t = r.texte.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '$1').trim(), caches = [], debut, n;
+  liens.forEach(function (l) { var h = l.href; if (h.length < 700) if (t.indexOf(l.href) < 0) if (caches.indexOf(h) < 0) caches.push(h); });
+  function long(x) { return encodeURIComponent(x).length; }
+  while (long(caches.join('\n')) > place * 0.6) caches.pop();
+  debut = 'Bonjour,\n\nVoici un message suspect que j’ai reçu' + (piece ? ', avec sa capture' : '') + '.\n\n' + (caches.length ? 'Ses liens cachés :\n' + caches.join('\n') + '\n\n' : '');
+  if (!t) return { objet: 'Message suspect', texte: debut.trim() };
+  debut += 'Son texte :\n'; n = t.length;
+  function bout() { return n < t.length ? t.slice(0, n).replace(/[\uD800-\uDBFF]$/, '') + ' …' : t; }
+  while (long(debut + bout()) > place) n = Math.floor(n * 0.9);
+  return { objet: 'Message suspect', texte: debut + bout() };
+}
 function partager() {
   var x = lettre(dernier), b = this;
   function fini(ok) { b.textContent = ok ? 'Copié' : 'La copie est bloquée ici'; setTimeout(function () { b.textContent = LIBELLE; }, 2500); }

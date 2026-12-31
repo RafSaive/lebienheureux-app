@@ -2,9 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:lebienheureux/screens/loupe_screen.dart';
+import 'package:lebienheureux/services/courrier.dart';
 import 'package:lebienheureux/services/loupe.dart';
 import 'package:lebienheureux/widgets/barre_ecoute.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
@@ -66,6 +68,49 @@ void main() {
     final (quoi, valeur) = dits().last;
     expect(quoi, 'reponse');
     expect(jsonDecode('[$valeur]'), [7, contenu]);
+  });
+
+  testWidgets('« Transférez-le » ouvre un e-mail, avec la capture', (t) async {
+    final dossier = Directory.systemTemp.createTempSync('loupe');
+    addTearDown(() => dossier.deleteSync(recursive: true));
+    const dossiers = MethodChannel('plugins.flutter.io/path_provider');
+    MethodCall? demande;
+    messager
+      ..setMockMethodCallHandler(dossiers, (_) async => dossier.path)
+      ..setMockMethodCallHandler(Courrier.canal, (appel) async {
+        demande = appel;
+        return true;
+      });
+    addTearDown(
+      () => messager
+        ..setMockMethodCallHandler(dossiers, null)
+        ..setMockMethodCallHandler(Courrier.canal, null),
+    );
+    await ouvrir(t);
+    await t.runAsync(() async {
+      web.page!.parler({
+        'id': 8,
+        'quoi': 'signaler',
+        'a': 'suspect@safeonweb.be',
+        'objet': 'Message suspect',
+        'texte': 'Voici un message suspect.',
+        'image': 'data:image/png;base64,${base64Encode([1, 2, 3])}',
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await t.pumpAndSettle();
+    expect(demande?.arguments, {
+      'a': 'suspect@safeonweb.be',
+      'sujet': 'Message suspect',
+      'texte': 'Voici un message suspect.',
+      'piece': '${dossier.path}/message-suspect.png',
+    });
+    expect(File('${dossier.path}/message-suspect.png').readAsBytesSync(), [
+      1,
+      2,
+      3,
+    ]);
+    expect(dits().last, ('reponse', '8, true'));
   });
 
   testWidgets('la page ne mène nulle part', (t) async {
