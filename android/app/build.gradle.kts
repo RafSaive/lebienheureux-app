@@ -15,12 +15,15 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "be.lebienheureux.lebienheureux"
-    compileSdk = flutter.compileSdkVersion
+    // Demandé par flutter_local_notifications ; targetSdk ne bouge pas.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Dates modernes sur les vieux Android (rappels programmés).
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -38,6 +41,7 @@ android {
                 keyPassword = keystoreProperties.getProperty("keyPassword")
                 storeFile = file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
+                storeType = "pkcs12"
             }
         }
     }
@@ -51,6 +55,8 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // La raison d'un échec se lit directement dans le journal de la CI.
+        unitTests.all { it.testLogging.setExceptionFormat("full") }
     }
 }
 
@@ -71,6 +77,8 @@ tasks.configureEach {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("androidx.core:core:1.16.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.17")
     testImplementation("androidx.test:core:1.7.0")

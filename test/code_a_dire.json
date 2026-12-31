@@ -1,0 +1,94 @@
+[
+  {
+    "html": "<p>En ligne de commande :</p><pre class=\"wp-block-code\"><code>sudo apt update\nsudo apt install unbound</code></pre><p>Le paquet suit.</p>",
+    "dit": "<p>En ligne de commande :</p><p>Les lignes à recopier sont dans l’article.</p><p>Le paquet suit.</p>"
+  },
+  {
+    "html": "<pre class=\"wp-block-verse\">Un poème de Noël</pre>",
+    "dit": "<p>Un poème de Noël</p>"
+  },
+  {
+    "html": "On crée le fichier <code>/etc/unbound/unbound.conf.d/pi-hole.conf</code> avec <code>sudo nano /etc/unbound/unbound.conf.d/pi-hole.conf</code>, et on y colle ceci.",
+    "dit": "On crée le fichier pi-hole point conf avec la commande indiquée dans l’article, et on y colle ceci."
+  },
+  {
+    "html": "Quand on l’ouvre au réseau avec <code>OLLAMA_HOST=0.0.0.0</code>, ouvrez <code>http://votre-adresse-publique:11434/api/tags</code> en 4G.",
+    "dit": "Quand on l’ouvre au réseau avec le réglage indiqué dans l’article, ouvrez l’adresse indiquée dans l’article en 4G."
+  },
+  {
+    "html": "Un <code>sudo apt update &amp;&amp; sudo apt upgrade</code> de temps en temps.",
+    "dit": "Une commande indiquée dans l’article de temps en temps."
+  },
+  {
+    "html": "La commande <code>dig +ad dnssec.works</code> doit renvoyer <code>NOERROR</code> avec le drapeau <code>ad</code>.",
+    "dit": "La commande indiquée dans l’article doit renvoyer NOERROR avec le drapeau ad."
+  },
+  {
+    "html": "Pi-hole se met à jour avec <code>pihole -up</code>, et le fichier <code>compose.yaml</code> suffit.",
+    "dit": "Pi-hole se met à jour avec la commande indiquée dans l’article, et le fichier compose point yaml suffit."
+  },
+  {
+    "html": "Pi-hole sépare le port par un <code>#</code>, et le test vise <code>fail01.dnssec.works</code>.",
+    "dit": "Pi-hole sépare le port par un dièse, et le test vise fail01.dnssec.works."
+  },
+  {
+    "html": "Choisissez <code>disk_to_local_disk</code>, l’option <code>disk_to_local_disk</code>, puis l’effet du <code>disk_to_local_disk</code>.",
+    "dit": "Choisissez le nom indiqué dans l’article, l’option indiquée dans l’article, puis l’effet du nom indiqué dans l’article."
+  },
+  {
+    "html": "Tapez <code>chrome://flags</code>, <code>https://lebienheureux.be/</code> ou <code>forward-zone</code>.",
+    "dit": "Tapez l’adresse indiquée dans l’article, lebienheureux.be ou forward-zone."
+  },
+  {
+    "html": "Tapez <code>winver</code>, <code>resmon</code>, puis <code>--dry-run</code>. La commande <code>dd</code> de macOS suffit.",
+    "dit": "Tapez winver, resmon, puis dry-run. La commande dd de macOS suffit."
+  },
+  {
+    "html": "Les commandes <code>start ms-cxh:localonly</code> et <code>start ms-cxh://setaddlocalonly</code> ont disparu.",
+    "dit": "Les commandes indiquées dans l’article ont disparu."
+  },
+  {
+    "html": "Cherchez <code>LiquidAI/LFM3-1.7B-GGUF</code> et choisissez le fichier <code>LFM3-1.7B-QAD-Q4_0.gguf</code>.",
+    "dit": "Cherchez le nom indiqué dans l’article et choisissez le fichier indiqué dans l’article."
+  },
+  {
+    "html": "Kali monte les clés dans <code>/run/media/</code>, vos films vont dans <code>/mnt/homelab-media/films</code>.",
+    "dit": "Kali monte les clés dans run media, vos films vont dans films."
+  },
+  {
+    "html": "Saisissez <code>/dev/net/tun</code>. Nous avons pris <code>linux-image-7.3.4-3-t2-forky</code> et <code>apple-t2-audio-config</code>.",
+    "dit": "Saisissez le chemin indiqué dans l’article. Nous avons pris le nom indiqué dans l’article."
+  },
+  {
+    "html": "Cherchez <code>atieclxx.exe</code>, <code>dui70.dll</code>, les fichiers <code>.deb</code> et l’erreur <code>0x80070643</code>.",
+    "dit": "Cherchez atieclxx point exe, dui70 point dll, les fichiers point deb et l’erreur indiquée dans l’article."
+  },
+  {
+    "html": "Ouvrez <code>http://homeassistant.local</code> ou <code>http://192.168.1.20</code>, dans la plage <code>100.64.0.0/10</code>, port <code>:8123</code>.",
+    "dit": "Ouvrez homeassistant point local ou 192.168.1.20, dans la plage 100.64.0.0, barre oblique, 10, port 8123."
+  },
+  {
+    "html": "Masquez la version (<code>expose_php = Off</code>), à la fonction <code>system()</code>, avec <code>tag:serveur</code> et <code>marie+boutique@gmail.com</code>.",
+    "dit": "Masquez la version (le réglage indiqué dans l’article), à la fonction system, avec tag serveur et marie+boutique@gmail.com."
+  },
+  {
+    "html": "Un texte de la forme <code>$(...)</code> ou <code>'); DROP ALL TABLES; --</code>.",
+    "dit": "Un texte de la forme le code indiqué dans l’article."
+  },
+  {
+    "html": "<h3>Étape 1</h3><pre><code>a</code></pre><p>Puis :</p><pre class=\"wp-block-code\">b</pre><h3>Étape 2</h3><pre><code>c</code></pre>",
+    "dit": "<h3>Étape 1</h3><p>Les lignes à recopier sont dans l’article.</p><p>Puis :</p><h3>Étape 2</h3><p>À recopier depuis l’article.</p>"
+  },
+  {
+    "html": "<p><code>sudo date -u -s</code></p><p>Ajoutez le serveur <code>http://192.168.1.20:8123</code> et ouvrez <code>nano /etc/hosts</code>.</p><ul><li><code>winver</code></li></ul>",
+    "dit": "<p>Les lignes à recopier sont dans l’article.</p><p>Ajoutez le serveur indiqué dans l’article et lancez la commande indiquée dans l’article.</p><ul><li>winver</li></ul>"
+  },
+  {
+    "texte": "La page one.one.one.one/help, lebienheureux.be/une et https://www.economie.fgov.be/fr/themes/en-ligne/telecom.",
+    "dit": "La page one.one.one.one/help, lebienheureux.be, barre oblique, une et economie.fgov.be."
+  },
+  {
+    "texte": "Écrivez à suspect@safeonweb.be, ou choisissez Oui/Non sur cardstop.be.",
+    "dit": "Écrivez à suspect@safeonweb.be, ou choisissez Oui/Non sur cardstop.be."
+  }
+]

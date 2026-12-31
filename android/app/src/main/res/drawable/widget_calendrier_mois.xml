@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le bandeau du mois, en haut de la feuille. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/journal_rouge" />
+    <corners android:topLeftRadius="7dp" android:topRightRadius="7dp" />
+</shape>

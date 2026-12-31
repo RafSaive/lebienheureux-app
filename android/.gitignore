@@ -12,6 +12,7 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+**/*.p12
 
 # Sorties de build Gradle (aperçu du widget, rapports)
 /build/

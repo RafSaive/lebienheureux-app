@@ -6,21 +6,6 @@ import WidgetKit
 // (environ toutes les 45 minutes, ou quand l'app vient de la recharger) et
 // garde la dernière version pour l'affichage hors-ligne.
 
-// MARK: - Couleurs et polices du journal
-
-private enum Journal {
-    static let papier = Color(red: 0xFA / 255, green: 0xF8 / 255, blue: 0xF3 / 255)
-    static let rouge = Color(red: 0xA7 / 255, green: 0x00 / 255, blue: 0x03 / 255)
-    static let encre = Color(red: 0x10 / 255, green: 0x18 / 255, blue: 0x28 / 255)
-    static let filet = Color(red: 0xD1 / 255, green: 0xD5 / 255, blue: 0xDC / 255)
-
-    static func titre(_ size: CGFloat) -> Font {
-        .custom("CrimsonText-SemiBold", size: size, relativeTo: .headline)
-    }
-
-    static let signe = Font.system(size: 9.5, weight: .regular)
-}
-
 // MARK: - Données
 
 struct UneArticle: Hashable, Identifiable {
@@ -269,7 +254,7 @@ struct UneWidgetView: View {
             .widgetBackground(.clear, padded: false)
         case .systemSmall:
             VStack(alignment: .leading, spacing: 5) {
-                manchette(height: 11)
+                Manchette(hauteur: 11)
                 Text(une.signe).font(Journal.signe).foregroundStyle(Journal.rouge).lineLimit(1)
                 Text(une.title)
                     .font(Journal.titre(15))
@@ -281,10 +266,11 @@ struct UneWidgetView: View {
             .widgetBackground(Journal.papier)
         case .systemLarge:
             VStack(alignment: .leading, spacing: 7) {
-                manchette(height: 15)
+                Manchette(hauteur: 15)
                 if let image = entry.image {
                     Image(uiImage: image)
                         .resizable()
+                        .enCouleurs()
                         .scaledToFill()
                         .frame(maxWidth: .infinity, minHeight: 120, maxHeight: 150)
                         .clipped()
@@ -307,7 +293,7 @@ struct UneWidgetView: View {
             .widgetBackground(Journal.papier)
         default:
             VStack(alignment: .leading, spacing: 6) {
-                manchette(height: 13)
+                Manchette(hauteur: 13)
                 HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(une.signe).font(Journal.signe).foregroundStyle(Journal.rouge)
@@ -319,6 +305,7 @@ struct UneWidgetView: View {
                     if let image = entry.image {
                         Image(uiImage: image)
                             .resizable()
+                            .enCouleurs()
                             .scaledToFill()
                             .frame(width: 92, height: 64)
                             .clipped()
@@ -328,32 +315,6 @@ struct UneWidgetView: View {
             }
             .widgetURL(une.url)
             .widgetBackground(Journal.papier)
-        }
-    }
-
-    /// Manchette du journal, soulignée d'un filet noir comme sur le site.
-    private func manchette(height: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Image("Manchette")
-                .resizable()
-                .scaledToFit()
-                .frame(height: height)
-                .accessibilityLabel("Le Bien Heureux")
-            Rectangle().fill(Color.black).frame(height: 1)
-        }
-    }
-}
-
-extension View {
-    /// Fond du widget : API iOS 17, ou fond et marges classiques avant.
-    @ViewBuilder
-    func widgetBackground(_ color: Color, padded: Bool = true) -> some View {
-        if #available(iOSApplicationExtension 17.0, *) {
-            containerBackground(color, for: .widget)
-        } else if padded {
-            padding().background(color)
-        } else {
-            background(color)
         }
     }
 }
@@ -377,5 +338,8 @@ struct UneWidget: Widget {
 struct UneWidgetBundle: WidgetBundle {
     var body: some Widget {
         UneWidget()
+        PauseWidget()
+        EcheanceWidget()
+        DossierWidget()
     }
 }

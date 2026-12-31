@@ -3,17 +3,23 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../services/compteur.dart';
 import '../services/local_store.dart';
 import '../services/wp_api.dart';
 import '../state/feed_controller.dart';
 import '../theme.dart';
+import '../widgets/ecran.dart';
 import '../widgets/feed_list.dart';
 import '../widgets/journal_bits.dart';
+import '../widgets/mise_en_page.dart';
 import '../widgets/tiles.dart';
 
 /// « Chercher dans le journal ».
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
+  const SearchScreen({super.key, this.depart});
+
+  /// Recherche lancée d'emblée (« Les articles qui en parlent »).
+  final String? depart;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -21,17 +27,25 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   late final FeedController _feed;
+  late final Compteur _compteur;
+  late final _champ = TextEditingController(text: widget.depart);
   Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
+    _compteur = context.read();
     _feed = FeedController(context.read<WpApi>(), context.read<LocalStore>());
+    if (widget.depart case final mot?) _feed.search(mot);
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    if (_feed.query.isNotEmpty && !_feed.loading && _feed.error == null) {
+      _compteur.recherche(trouve: _feed.articles.isNotEmpty);
+    }
+    _champ.dispose();
     _feed.dispose();
     super.dispose();
   }
@@ -49,18 +63,18 @@ class _SearchScreenState extends State<SearchScreen> {
     return ChangeNotifierProvider.value(
       value: _feed,
       child: Scaffold(
-        appBar: AppBar(
-          titleSpacing: 0,
-          shape: const Border(bottom: BorderSide(color: Palette.filet)),
-          title: TextField(
-            autofocus: true,
+        appBar: BarreDeTitre(
+          espace: 0,
+          contenu: TextField(
+            controller: _champ,
+            autofocus: widget.depart == null,
             textInputAction: TextInputAction.search,
-            style: Typo.resume.copyWith(fontSize: 18),
+            style: context.typo.resume.copyWith(fontSize: 18),
             decoration: InputDecoration(
               hintText: 'Chercher dans le journal',
-              hintStyle: Typo.resume.copyWith(
+              hintStyle: context.typo.resume.copyWith(
                 fontSize: 18,
-                color: Palette.encrePale,
+                color: context.encres.encrePale,
               ),
               border: InputBorder.none,
             ),
@@ -71,40 +85,46 @@ class _SearchScreenState extends State<SearchScreen> {
             },
           ),
         ),
-        body: Consumer<FeedController>(
-          builder: (context, feed, _) {
-            if (feed.query.isEmpty) {
-              return ListView(
-                children: const [
-                  CapybaraMessage(
-                    title: 'Que cherche-t-on ?',
-                    text:
-                        'Un sujet, une marque, un mot du titre… '
-                        'Le capybara fouille les archives.',
-                  ),
-                ],
-              );
-            }
-            return FeedList(
-              controller: feed,
-              storageKey: 'search',
-              emptyTitle: 'Rien trouvé pour « ${feed.query} »',
-              emptyText:
-                  'Le capybara a pourtant bien cherché. '
-                  'Essayez un autre mot ?',
-              rows: (context) {
-                final items = feed.articles;
-                return [
-                  (_) => const SizedBox(height: 12),
-                  for (var i = 0; i < items.length; i++) ...[
-                    if (i > 0) (_) => const Filet(),
-                    (_) =>
-                        TitreTile(article: items[i], list: items, resume: true),
+        body: Cadre(
+          child: Consumer<FeedController>(
+            builder: (context, feed, _) {
+              if (feed.query.isEmpty) {
+                return ListView(
+                  children: const [
+                    EnDeux(
+                      debut: [
+                        CapybaraMessage(
+                          title: 'Que cherche-t-on ?',
+                          text:
+                              'Un sujet, une marque, un mot du titre… '
+                              'Le capybara fouille les archives.',
+                        ),
+                      ],
+                    ),
                   ],
-                ];
-              },
-            );
-          },
+                );
+              }
+              return FeedList(
+                controller: feed,
+                storageKey: 'search',
+                emptyTitle: 'Rien trouvé pour « ${feed.query} »',
+                emptyText:
+                    'Le capybara a pourtant bien cherché. '
+                    'Essayez un autre mot ?',
+                rows: (context) {
+                  final items = feed.articles;
+                  return [
+                    Ligne((_) => const SizedBox(height: 12)),
+                    ...lignesDArticles(
+                      context,
+                      items,
+                      (a) => TitreTile(article: a, list: items, resume: true),
+                    ),
+                  ];
+                },
+              );
+            },
+          ),
         ),
       ),
     );

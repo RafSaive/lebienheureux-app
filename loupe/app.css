@@ -1,0 +1,20 @@
+*{box-sizing:border-box}
+html{background:#faf8f3;-webkit-text-size-adjust:100%}
+body{margin:0;padding:18px 16px 48px;-webkit-tap-highlight-color:transparent}
+#loupe h1{font:600 31px/1.1 var(--titre);color:var(--encre);margin:0 0 14px}
+#loupe .lp-urgence{display:flex}
+#loupe #lp-capture{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:8px}
+#loupe #lp-capture[hidden],#loupe #lp-copier{display:none}
+#loupe .lp-boutons{flex-wrap:wrap}
+#loupe.lp-plein .lp-essais,#loupe.lp-plein fieldset:not(:has(:checked)){display:none}
+#loupe .lp-vue{display:block;max-width:100%;min-width:min(100%,260px);height:auto;margin:14px auto 0;border-radius:6px;border:1px solid var(--filet)}
+#loupe .lp-l .lp-vue{margin:0 0 8px}
+.nuit #loupe .lp-urgence,.nuit #loupe .lp-no,.nuit #loupe .lp-vers{color:var(--papier)}
+.nuit #loupe .lp-avis.lp-n3,.nuit #loupe .lp-msg mark.lp-m3,.nuit #loupe .lp-msg mark.lp-m4{background:#43211d}
+.nuit #loupe .lp-avis.lp-n2,.nuit #loupe .lp-msg mark{background:#3b3117}
+/* Le journal ouvert (iPhone Duo, Galaxy Z Fold, tablette) : le message sur la page de gauche, le verdict sur celle de droite, rien dans le pli. */
+@media (min-width:692px){
+#loupe{max-width:none;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(7,auto) 1fr;column-gap:64px;align-items:start}
+#loupe>*{grid-column:1;min-width:0}
+#loupe>#lp-resultat{grid-column:2;grid-row:1/9;margin-top:0}
+}

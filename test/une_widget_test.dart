@@ -1,10 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:lebienheureux/main.dart';
 import 'package:lebienheureux/services/une_widget.dart';
-import 'package:lebienheureux/services/wp_api.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures.dart';
 
@@ -39,15 +36,10 @@ void main() {
   });
 
   Future<List<MethodCall>> launch(WidgetTester tester, {String? from}) async {
-    tester.view.physicalSize = const Size(1170, 2532);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-
     final calls = <MethodCall>[];
     mockHomeWidget(launchedFrom: from, calls: calls);
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final api = WpApi(
+    await lancer(
+      tester,
       client: fakeWordPress(
         [
           [
@@ -58,15 +50,16 @@ void main() {
         extra: [wpPost(id: 77, title: 'Un article plus ancien')],
       ),
     );
-    await tester.pumpWidget(LebienheureuxApp(api: api, prefs: prefs));
-    await tester.pumpAndSettle();
     return calls;
   }
 
   testWidgets('la nouvelle une met le widget à jour', (tester) async {
     final calls = await launch(tester);
 
-    final updates = calls.where((c) => c.method == 'updateWidget').toList();
+    final updates = [
+      for (final c in calls)
+        if (c.method == 'updateWidget' && c.arguments['ios'] == 'UneWidget') c,
+    ];
     expect(updates, hasLength(1));
     expect(updates.single.arguments['ios'], 'UneWidget');
     expect(
@@ -78,7 +71,7 @@ void main() {
   testWidgets('un toucher sur le widget ouvre l’article', (tester) async {
     await launch(tester, from: 'lebienheureux://article/2?homeWidget');
 
-    expect(find.text('ÉCOUTER L\'ARTICLE'), findsOneWidget);
+    expect(find.text('ÉCOUTER L’ARTICLE'), findsOneWidget);
     expect(find.text('Second article'), findsOneWidget);
   });
 
@@ -87,7 +80,7 @@ void main() {
   ) async {
     await launch(tester, from: 'lebienheureux://article/77?homeWidget');
 
-    expect(find.text('ÉCOUTER L\'ARTICLE'), findsOneWidget);
+    expect(find.text('ÉCOUTER L’ARTICLE'), findsOneWidget);
     expect(find.text('Un article plus ancien'), findsOneWidget);
   });
 }

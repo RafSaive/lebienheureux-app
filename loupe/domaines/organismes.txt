@@ -1,0 +1,759 @@
+# Nom | domaines (le premier est celui que nous conseillons) | mots
+# mots : « bpost » collé ou non dans une adresse ; « =ing » isolé ; « ~orange » isolé et courant ; « @ » : le nom se reconnaît aussi dans le message ; « outil » : n'importe qui peut s'en servir
+## Télécoms
+DIGI | digi-belgium.be | ~digi @
+Scarlet | scarlet.be | scarlet @
+Mobile Vikings | mobilevikings.be | mobilevikings @
+hey! | heytelecom.be | heytelecom
+BASE | base.be | ~base
+edpnet | edpnet.be | edpnet @
+Youfone | youfone.be | youfone @
+Lycamobile | lycamobile.be lycamobile.com | lycamobile @
+Neibo | neibo.be | neibo
+TADAAM | tadaam.be | tadaam
+Fiberklaar | fiberklaar.be | fiberklaar
+Unifiber | unifiber.be | unifiber
+Wyre | wyre.be | 
+Dstny | dstny.be destiny.be | 
+## Banques, cartes et argent
+Fintro | fintro.be | fintro @
+Hello bank! | hellobank.be | hellobank @
+vdk bank | vdk.be | =vdk
+Triodos | triodos.be triodos.com | triodos @
+Nagelmackers | nagelmackers.be | nagelmackers @
+Deutsche Bank | deutschebank.be db.com | deutschebank @
+Europabank | europabank.be | europabank @
+CPH Banque | cph.be | =cph
+MeDirect | medirect.be | medirect @
+Santander Consumer Bank | santanderconsumerbank.be santander.be | santander @
+Belfius Direct | belfiusdirect.be | belfiusdirect
+Degroof Petercam | degroofpetercam.be degroofpetercam.com | degroofpetercam
+Delen | delen.bank | 
+Izola | izolabank.com | 
+NewB | newb.coop | 
+Revolut | revolut.com | revolut @
+N26 | n26.com | =n26
+Nickel | nickel.eu | ~nickel
+Wise | wise.com | ~wise
+bunq | bunq.com | bunq @
+Edenred | edenred.be edenred.com myedenred.be | edenred @
+Monizze | monizze.be | monizze @
+Pluxee | pluxee.be pluxeegroup.com | pluxee @
+Cofidis | cofidis.be | cofidis @
+Buy Way | buyway.be | buyway
+Alpha Credit | alphacredit.be | alphacredit
+Klarna | klarna.com | klarna @
+Mastercard | mastercard.com mastercard.be mastercard.eu | mastercard
+Visa | visa.com visa.be visa.fr visaeurope.com | ~visa
+American Express | americanexpress.com americanexpress.be aexp.com | americanexpress @
+Worldline | worldline.com | worldline
+Mollie | mollie.com | outil
+Stripe | stripe.com | outil
+SumUp | sumup.com sumup.be sumup.link | outil
+Tikkie | tikkie.me | outil
+CCV | ccv.eu | 
+Buckaroo | buckaroo.nl | outil
+Adyen | adyen.com | outil
+Twikey | twikey.com | outil
+Digiteal | digiteal.eu | outil
+Bolero | bolero.be | 
+Degiro | degiro.nl degiro.com | degiro @
+Saxo | home.saxo saxobank.be binckbank.be | 
+Bitvavo | bitvavo.com | bitvavo @
+Binance | binance.com | binance @
+Coinbase | coinbase.com | coinbase @
+Kraken | kraken.com | kraken
+Bit4You | bit4you.io | 
+Ledger | ledger.com | =ledger
+Isabel | isabel.eu isabelgroup.eu | 
+Doccle | doccle.be | doccle @
+CodaBox | codabox.com | 
+Zoomit | zoomit.be | 
+Ponto | myponto.com | 
+Billit | billit.be billit.eu | billit @
+Western Union | westernunion.com | westernunion @
+MoneyGram | moneygram.com | moneygram @
+Febelfin | febelfin.be | febelfin @
+la Banque nationale | nbb.be | 
+la FSMA | fsma.be | fsma @
+Wikifin | wikifin.be | 
+Ombudsfin | ombudsfin.be | 
+EURid | eurid.eu | 
+## Énergie et eau
+Eneco | eneco.be eneco.com | eneco @
+Mega | mega.be | ~mega
+OCTA+ | octaplus.be | octaplus
+Bolt énergie | boltenergie.be | boltenergie
+Cociter | cociter.be | 
+Ecopower | ecopower.be | ecopower
+Elegant | elegant.be | 
+Energie.be | energie.be | 
+DATS 24 | dats24.be | dats24
+Trevion | trevion.be | 
+Frank Energie | frankenergie.be frankenergie.nl | frankenergie
+Aspiravi Energy | aspiravi-energy.be aspiravi.be | 
+Ebem | ebem.be | 
+RESA | resa.be | =resa
+Sibelga | sibelga.be | sibelga @
+Fluvius | fluvius.be eandis.be infrax.be | fluvius @
+Elia | elia.be | 
+AIEG | aieg.be | 
+AIESH | aiesh.be | 
+Fluxys | fluxys.com | 
+Synergrid | synergrid.be | 
+la CREG | creg.be | 
+la CWaPE | cwape.be | 
+Brugel | brugel.brussels | 
+le régulateur flamand de l'énergie | vreg.be vlaamsenutsregulator.be | 
+la CILE | cile.be | =cile
+Vivaqua | vivaqua.be | vivaqua @
+in BW | inbw.be | 
+INASEP | inasep.be | 
+IDEA | idea.be | 
+De Watergroep | dewatergroep.be | dewatergroep watergroep @
+Farys | farys.be | farys @
+Pidpa | pidpa.be | pidpa
+water-link | water-link.be | waterlink
+Aquawal | aquawal.be | 
+la SPGE | spge.be | 
+## Déchets
+Intradel | intradel.be | intradel
+le BEP | bep.be bep-environnement.be | 
+Idelux | idelux.be idelux-aive.be | 
+Tibi | tibi.be | 
+Hygea | hygea.be | 
+Ipalle | ipalle.be | 
+Bruxelles-Propreté | arp-gan.be | 
+Recupel | recupel.be | 
+Fost Plus | fostplus.be recycleapp.be | 
+Bebat | bebat.be | 
+## Mutuelles et assurances
+les Mutualités libres | mloz.be | 
+Helan | helan.be | helan
+Partena Ziekenfonds | partena-ziekenfonds.be | 
+les Mutualités neutres | neutrale-ziekenfondsen.be mutualites-neutres.be lamn.be | 
+Vlaams & Neutraal Ziekenfonds | vnz.be | 
+la Mutualité libérale | lm.be lm-ml.be lmplus.be liberalemutualiteit.be | 
+MUTPLUS.be | mutplus.be | 
+Freie Krankenkasse | freie.be | 
+Solidaris Vlaanderen | solidaris-vlaanderen.be devoorzorg-bondmoyson.be | 
+AG | ag.be aginsurance.be | aginsurance
+AXA | axa.be axa.com | =axa
+DKV | dkv.be | =dkv
+P&V | pv.be | 
+Vivium | vivium.be | vivium
+Baloise | baloise.be baloise.com | baloise @
+Allianz | allianz.be allianz.com allianz-partners.com | allianz @
+DVV | dvv.be | 
+Les AP | lap.be | 
+Corona Direct | coronadirect.be | 
+Yuzzu | yuzzu.be | 
+Fédérale Assurance | federale.be | 
+Europ Assistance | europ-assistance.be europ-assistance.com | europassistance
+Touring | touring.be | 
+VAB | vab.be | 
+NN | nn.be | 
+Athora | athora.be athora.com | 
+D.A.S. | das.be | 
+ARAG | arag.be | 
+Zurich | zurich.be zurich.com | 
+DELA | dela.be | 
+Assuralia | assuralia.be | 
+Securex | securex.be securex.eu | securex @
+Partena Professional | partena-professional.be partena.be | =partena
+Acerta | acerta.be | acerta @
+SD Worx | sdworx.be sdworx.com | sdworx
+Liantis | liantis.be | liantis
+UCM | ucm.be | 
+Group S | groups.be | 
+Xerius | xerius.be | xerius
+Attentia | attentia.be | 
+Mensura | mensura.be | 
+Cohezio | cohezio.be | 
+FAMIWAL | famiwal.be | famiwal @
+Infino | infino.be | 
+KidsLife | kidslife.be | 
+Parentia | parentia.be | 
+Camille | camille.be | 
+Fons | fons.be | 
+MyFamily | myfamily.be | 
+Famiris | famiris.brussels | 
+Iriscare | iriscare.brussels | 
+## Administrations fédérales et services publics
+CSAM | csam.be | =csam @
+l'ONEM | onem.be rva.be | =onem
+l'ONSS | onss.be rsz.be lss.be | 
+l'ONVA | onva.be rjv.be lju.be | 
+l'INASTI | inasti.be rsvz.be nisse.be | inasti
+Fedris | fedris.be | 
+Fedasil | fedasil.be | 
+le SPF Intérieur | ibz.be | 
+l'AFSCA | favv-afsca.be afsca.be favv.be | afsca @
+l'AFMPS | afmps.be famhp.be fagg-afmps.be fagg.be | 
+l'IBPT | ibpt.be bipt.be | 
+l'Autorité de protection des données | autoriteprotectiondonnees.be gegevensbeschermingsautoriteit.be dataprotectionauthority.be | autoriteprotectiondonnees
+le Centre de crise | centredecrise.be crisiscentrum.be crisiscenter.be krisenzentrum.be | 
+BE-Alert | be-alert.be | bealert
+le Médiateur fédéral | mediateurfederal.be federaalombudsman.be federalombudsman.be | 
+le Service de médiation pour le consommateur | mediationconsommateur.be consumentenombudsdienst.be | 
+le Médiateur des télécoms | mediateurtelecom.be ombudsmantelecom.be | 
+le Médiateur de l'énergie | mediateurenergie.be ombudsmanenergie.be | 
+l'Institut royal météorologique | meteo.be kmi.be | 
+la Loterie Nationale | loterie-nationale.be e-lotto.be e-lotto.be | loterienationale nationaleloterij
+la Chambre | lachambre.be dekamer.be | 
+le Sénat | senate.be | 
+Travaillerpour.be | travaillerpour.be werkenvoor.be selor.be | 
+les huissiers de justice | huissiersdejustice.be gerechtsdeurwaarders.be | 
+les notaires | notaire.be notaris.be notar.be fednot.be izimi.be | notairebe
+Biddit | biddit.be | biddit
+AVOCATS.BE | avocats.be | 
+l'Ordre des médecins | ordomedic.be | 
+la Défense | mil.be | 
+DNS Belgium | dnsbelgium.be | dnsbelgium
+Statbel | statbel.fgov.be | 
+Sciensano | sciensano.be | 
+la Croix-Rouge | croix-rouge.be donneurdesang.be rodekruis.be | croixrouge rodekruis
+Masanté | masante.belgique.be | 
+le Réseau Santé Wallon | reseausantewallon.be | 
+le Réseau Santé Bruxellois | reseausantebruxellois.be brusselshealthnetwork.be brusselsegezondheidsnetwerk.be | 
+CoZo | cozo.be | 
+Vitalink | vitalink.be | 
+l'Union européenne | europa.eu | 
+Eurocontrol | eurocontrol.int | 
+le Conseil de l'Europe | coe.int | 
+l'OTAN | nato.int | 
+l'administration française | gouv.fr | 
+l'administration néerlandaise | overheid.nl belastingdienst.nl digid.nl rijksoverheid.nl | belastingdienst
+l'administration luxembourgeoise | public.lu guichet.lu | 
+Service-Public.fr | service-public.fr | servicepublic
+Ameli | ameli.fr | =ameli
+## Wallonie et Bruxelles
+la Wallonie | wallonie.be | ~wallonie @
+le Forem | leforem.be | leforem
+l'AVIQ | aviq.be | 
+la Fédération Wallonie-Bruxelles | cfwb.be federation-wallonie-bruxelles.be enseignement.be | 
+Wallonie-Bruxelles Enseignement | wbe.be | 
+l'IFAPME | ifapme.be | 
+la Société wallonne du logement | swl.be | 
+la Société wallonne du crédit social | swcs.be | 
+le Fonds du logement de Wallonie | flw.be | 
+TEC | letec.be infotec.be | letec infotec
+l'ONE | one.be | 
+Viapass | viapass.be | 
+Satellic | satellic.be satellic.com | 
+Visit Wallonia | visitwallonia.be walloniebelgiquetourisme.be | 
+le Médiateur wallon | le-mediateur.be | 
+Wallonie Entreprendre | wallonie-entreprendre.be | 
+l'AWEX | awex.be wallonia.be | 
+la Région de Bruxelles-Capitale | be.brussels fiscalite.brussels fiscaliteit.brussels irisnet.be irisbox.brussels economie-emploi.brussels mobilite-mobiliteit.brussels lez.brussels renolution.brussels homegrade.brussels urban.brussels sprb.brussels gob.brussels logement.brussels | irisbox
+Bruxelles Environnement | environnement.brussels leefmilieu.brussels | 
+Actiris | actiris.brussels actiris.be | actiris @
+la STIB | stib-mivb.be stib.be mivb.be stib-mivb.brussels | stibmivb =stib =mivb
+Parking.brussels | parking.brussels | 
+Hub.brussels | hub.brussels | 
+Safe.brussels | safe.brussels | 
+visit.brussels | visit.brussels | 
+Brussels Airport | brusselsairport.be | brusselsairport
+la COCOF | cocof.be spfb.brussels | 
+le Fonds du logement bruxellois | fonds.brussels | 
+la Ville de Bruxelles | bruxelles.be brussel.be brussels.be | 
+## Flandre et Communauté germanophone
+la Flandre | vlaanderen.be | ~vlaanderen
+VDAB | vdab.be | vdab @
+De Lijn | delijn.be | delijn
+la VRT | vrt.be | 
+Kind en Gezin | kindengezin.be opgroeien.be | 
+Groeipakket | groeipakket.be | 
+Vlaio | vlaio.be | 
+l'administration flamande du logement | wonenvlaanderen.be | 
+VMM | vmm.be | 
+Ostbelgien | ostbelgien.be ostbelgienlive.be ostbelgienstatistik.be | 
+ADG | adg.be | 
+BRF | brf.be | 
+## Auto et mobilité
+Autosécurité | autosecurite.be | autosecurite
+AIBV | aibv.be | 
+SBAT | sbat.be | 
+Car-Pass | car-pass.be | carpass
+GOCA | goca.be gocavlaanderen.be | 
+Q-Park | q-park.be q-park.com | qpark
+Interparking | interparking.be interparking.com | interparking
+Indigo | group-indigo.com parkindigo.be | parkindigo
+APCOA | apcoa.com | 
+4411 | 4411.be 4411.io | 
+EasyPark | easypark.com easypark.be easypark.net | easypark
+Cambio | cambio.be | 
+Villo! | villo.be | 
+Poppy | poppy.be | 
+Blue-bike | blue-bike.be | 
+Lime | li.me | 
+Dott | ridedott.com | 
+Bolt | bolt.eu | 
+Uber | uber.com ubereats.com | ~uber
+D'Ieteren | dieteren.be | 
+Volkswagen | volkswagen.be volkswagen.com | 
+BMW | bmw.be bmw.com | 
+Mercedes-Benz | mercedes-benz.be mercedes-benz.com | 
+Audi | audi.be audi.com | 
+Skoda | skoda.be | 
+Seat | seat.be | 
+Toyota | toyota.be toyota.com | 
+Renault | renault.be renault.com | 
+Dacia | dacia.be | 
+Peugeot | peugeot.be | 
+Citroën | citroen.be | 
+Opel | opel.be | 
+Ford | ford.be ford.com | 
+Volvo | volvocars.com | 
+Tesla | tesla.com | 
+Hyundai | hyundai.be hyundai.com | 
+Kia | kia.com kia.be | 
+Nissan | nissan.be | 
+Mazda | mazda.be | 
+Fiat | fiat.be | 
+Q8 | q8.be | 
+Shell | shell.be shell.com | 
+Esso | esso.be | 
+Gabriëls | gabriels.be | 
+Maes | maesmobility.be | 
+Carglass | carglass.be | carglass
+Auto5 | auto5.be | 
+## Voyages
+Infrabel | infrabel.be | 
+Eurostar | eurostar.com | eurostar @
+SNCF | sncf.com sncf-connect.com | sncfconnect
+NS | ns.nl nsinternational.com | 
+Trainline | thetrainline.com trainline.com | trainline
+FlixBus | flixbus.be flixbus.com flixbus.fr | flixbus @
+l'aéroport de Charleroi | brussels-charleroi-airport.com charleroi-airport.com | 
+l'aéroport de Liège | liegeairport.com | 
+Ryanair | ryanair.com | ryanair @
+TUI | tui.be tuifly.be tui.com | ~tui
+Transavia | transavia.com | transavia
+easyJet | easyjet.com | easyjet @
+Vueling | vueling.com | 
+Wizz Air | wizzair.com | 
+Lufthansa | lufthansa.com | 
+Air France | airfrance.be airfrance.fr airfrance.com | airfrance
+KLM | klm.be klm.com | 
+British Airways | ba.com britishairways.com | 
+Turkish Airlines | turkishairlines.com | 
+Emirates | emirates.com | 
+Royal Air Maroc | royalairmaroc.com | 
+Airbnb | airbnb.be airbnb.com airbnb.fr airbnb.nl | airbnb @
+Expedia | expedia.be expedia.com expedia.fr | 
+Hotels.com | hotels.com | 
+Trivago | trivago.be trivago.com | 
+Tripadvisor | tripadvisor.com tripadvisor.be tripadvisor.fr | 
+Skyscanner | skyscanner.net skyscanner.com | 
+Abritel | abritel.fr vrbo.com | 
+Accor | accor.com | 
+Center Parcs | centerparcs.be centerparcs.com centerparcs.fr | 
+Belambra | belambra.be | 
+Club Med | clubmed.be clubmed.com | 
+Sunweb | sunweb.be | 
+Pairi Daiza | pairidaiza.eu | 
+Walibi | walibi.be | 
+Plopsa | plopsa.com plopsa.be | 
+Bobbejaanland | bobbejaanland.be | 
+Hertz | hertz.be hertz.com | 
+Europcar | europcar.be europcar.com | 
+Sixt | sixt.be sixt.com | 
+Avis | avis.be avis.com | 
+## Colis
+UPS | ups.com | =ups
+FedEx | fedex.com fedex.be | fedex @
+TNT | tnt.com tnt.be | 
+Colis Privé | colisprive.com colisprive.fr | colisprive
+Budbee | budbee.com | 
+Homerr | homerr.com | 
+Bringme | bringme.com | 
+Dynalogic | dynalogic.eu dynagroup.nl | 
+Trunkrs | trunkrs.nl | 
+Chronopost | chronopost.fr chronopost.com | chronopost @
+La Poste | laposte.fr laposte.net colissimo.fr | laposte
+Relais Colis | relaiscolis.com | relaiscolis
+InPost | inpost.pl inpost.eu inpost.fr | 
+Sendcloud | sendcloud.com sendcloud.be sendcloud.sc | 
+MyParcel | myparcel.be myparcel.nl | 
+17TRACK | 17track.net | 
+## Repas
+Deliveroo | deliveroo.be deliveroo.com deliveroo.co.uk | deliveroo @
+Takeaway.com | takeaway.com justeattakeaway.com thuisbezorgd.nl | takeaway
+HelloFresh | hellofresh.be hellofresh.com | hellofresh
+Too Good To Go | toogoodtogo.com toogoodtogo.be | toogoodtogo
+Foodbag | foodbag.be | 
+Quick | quick.be | 
+McDonald's | mcdonalds.be mcdonalds.com | mcdonalds
+Burger King | burgerking.be | 
+Domino's | dominos.be | 
+Pizza Hut | pizzahut.be | 
+Panos | panos.be | 
+Exki | exki.com | 
+## Commerces
+Carrefour | carrefour.be carrefour.eu carrefour.com carrefour.fr | ~carrefour
+Aldi | aldi.be aldi.com | ~aldi
+Albert Heijn | ah.be ah.nl | albertheijn
+Intermarché | intermarche.be | intermarche
+Spar | spar.be | 
+Okay | okay.be | 
+Bio-Planet | bioplanet.be | 
+Xtra | xtra.be colruytgroup.com | 
+Bon'Ap | bonap.be | 
+Action | action.com | 
+Kruidvat | kruidvat.be | kruidvat @
+Di | di.be | 
+Medi-Market | medi-market.be | medimarket
+Multipharma | multipharma.be | 
+Newpharma | newpharma.be | 
+Farmaline | farmaline.be | 
+Pharmacie.be | pharmacie.be apotheek.be | 
+Ici Paris XL | iciparisxl.be | 
+April | april-beauty.be planetparfum.com | 
+Yves Rocher | yves-rocher.be | 
+Rituals | rituals.com | 
+Sephora | sephora.be sephora.fr sephora.com | 
+Coolblue | coolblue.be coolblue.nl | coolblue @
+MediaMarkt | mediamarkt.be | mediamarkt @
+Krëfel | krefel.be | krefel @
+Vanden Borre | vandenborre.be | vandenborre @
+Fnac | fnac.be fnac.com | ~fnac
+Bol | bol.com | 
+Zalando | zalando.be zalando.com zalando.fr | zalando @
+Veepee | veepee.be veepee.com veepee.fr | veepee
+Decathlon | decathlon.be decathlon.com decathlon.net | decathlon @
+IKEA | ikea.com ikea.be | =ikea
+Brico | brico.be | ~brico
+Hubo | hubo.be | 
+Gamma | gamma.be | 
+Mr.Bricolage | mr-bricolage.be | 
+Leroy Merlin | leroymerlin.fr | 
+Toolstation | toolstation.be | 
+Dreamland | dreamland.be | 
+Dreambaby | dreambaby.be | 
+Torfs | torfs.be | 
+H&M | hm.com | 
+Zara | zara.com | 
+C&A | c-and-a.com | 
+JBC | jbc.be | 
+ZEB | zeb.be | 
+Primark | primark.com | 
+Shein | shein.com | shein
+Temu | temu.com | =temu
+AliExpress | aliexpress.com | aliexpress
+eBay | ebay.be ebay.com ebay.fr ebay.de ebay.nl ebay.co.uk | =ebay
+Etsy | etsy.com | 
+Club | club.be | 
+Standaard Boekhandel | standaardboekhandel.be | 
+Maisons du Monde | maisonsdumonde.com | 
+JYSK | jysk.be | 
+Leen Bakker | leenbakker.be | 
+Trafic | trafic.com | 
+HEMA | hema.com hema.be hema.nl | 
+Tom&Co | tomandco.com | 
+Maxi Zoo | maxizoo.be | 
+Zooplus | zooplus.be zooplus.com | 
+Aveve | aveve.be | 
+La Redoute | laredoute.be laredoute.fr | 
+Vente-Exclusive | vente-exclusive.com | 
+Cdiscount | cdiscount.com | 
+Back Market | backmarket.be backmarket.com backmarket.fr | backmarket
+Rakuten | rakuten.com rakuten.fr | 
+Samsung | samsung.com | ~samsung
+Sony | sony.be sony.com | 
+LG | lg.com | 
+Philips | philips.be philips.com | 
+Dyson | dyson.be dyson.com | 
+Miele | miele.be | 
+Bosch | bosch.be bosch-home.be bosch.com | 
+Siemens | siemens.com siemens-home.bsh-group.com | 
+HP | hp.com | 
+Dell | dell.com | 
+Lenovo | lenovo.com | 
+Asus | asus.com | 
+Nespresso | nespresso.com | 
+Lego | lego.com | 
+Gifi | gifi.fr | 
+Lampiris | lampiris.be | 
+Vandenborre Kitchen | vandenborrekitchen.be | 
+ixina | ixina.be | 
+Eggo | eggo.be | 
+Dovy | dovy.be | 
+## Annonces, logement, emploi
+Immoweb | immoweb.be | immoweb @
+Immovlan | immovlan.be | 
+Zimmo | zimmo.be | 
+Logic-Immo | logic-immo.be | 
+Era | era.be | 
+Century 21 | century21.be | 
+Trevi | trevi.be | 
+AutoScout24 | autoscout24.be autoscout24.com | autoscout24
+Gocar | gocar.be | 
+Marktplaats | marktplaats.nl | marktplaats
+Leboncoin | leboncoin.fr | leboncoin
+Vlan | vlan.be | 
+StepStone | stepstone.be stepstone.com | 
+Jobat | jobat.be | 
+References | references.be | 
+Indeed | indeed.com | =indeed
+LinkedIn | linkedin.com | linkedin
+Randstad | randstad.be randstad.com | 
+Tempo-Team | tempo-team.be | 
+Adecco | adecco.be adecco.com | 
+Manpower | manpower.be | 
+Start People | startpeople.be | 
+Accent Jobs | accentjobs.be | 
+Synergie | synergiejobs.be | 
+## Numérique
+Disney+ | disneyplus.com disney.com | disneyplus
+Prime Video | primevideo.com | primevideo
+Canal+ | canalplus.com canal-plus.com | canalplus
+Streamz | streamz.be | 
+RTL play | rtlplay.be rtl.be | 
+VTM GO | vtm.be vtmgo.be dpgmedia.be | 
+DAZN | dazn.com | 
+Max | max.com hbomax.com | 
+Deezer | deezer.com | 
+Steam | steampowered.com steamcommunity.com | steamcommunity steampowered
+PlayStation | playstation.com sonyentertainmentnetwork.com | playstation
+Xbox | xbox.com | =xbox
+Nintendo | nintendo.com nintendo.be nintendo.net | nintendo
+Epic Games | epicgames.com | epicgames
+Roblox | roblox.com | roblox
+Electronic Arts | ea.com | 
+Twitch | twitch.tv | 
+TikTok | tiktok.com | tiktok
+Snapchat | snapchat.com | snapchat
+X | x.com twitter.com | 
+Telegram | telegram.org t.me | 
+Signal | signal.org signal.me | 
+Discord | discord.com discordapp.com | discord
+Reddit | reddit.com redditmail.com | 
+Pinterest | pinterest.com | 
+Mastodon | mastodon.social joinmastodon.org | 
+Bluesky | bsky.app bsky.social | 
+Zoom | zoom.us zoom.com | ~zoom
+Teams | teams.live.com | 
+Slack | slack.com | 
+GitHub | github.com | 
+OpenAI | openai.com chatgpt.com | openai chatgpt
+Claude | claude.ai claude.com anthropic.com | 
+Mistral | mistral.ai | 
+Adobe | adobe.com | adobe
+Dropbox | dropbox.com dropboxmail.com | outil
+WeTransfer | wetransfer.com we.tl | outil
+SwissTransfer | swisstransfer.com | outil
+DocuSign | docusign.com docusign.net | outil
+Yousign | yousign.com yousign.app | outil
+Calendly | calendly.com | outil
+Doodle | doodle.com | outil
+Eventbrite | eventbrite.com eventbrite.be eventbrite.fr | outil
+Canva | canva.com | outil
+Notion | notion.so notion.com | outil
+GoFundMe | gofundme.com | outil
+Leetchi | leetchi.com | outil
+KissKissBankBank | kisskissbankbank.com ulule.com | outil
+Norton | norton.com | norton
+McAfee | mcafee.com | mcafee
+Bitdefender | bitdefender.com bitdefender.be | 
+Kaspersky | kaspersky.com | 
+Avast | avast.com | 
+Proton | proton.me | 
+NordVPN | nordvpn.com nordaccount.com | 
+Bitwarden | bitwarden.com | 
+1Password | 1password.com 1password.eu | 
+Dashlane | dashlane.com | 
+Combell | combell.com | 
+OVHcloud | ovh.com ovhcloud.com ovh.net | 
+Infomaniak | infomaniak.com | 
+one.com | one.com | 
+Hostinger | hostinger.com | 
+GoDaddy | godaddy.com | 
+Gandi | gandi.net | 
+Easyhost | easyhost.be | 
+Synology | synology.com | 
+Sonos | sonos.com | 
+Wikipédia | wikipedia.org wikimedia.org | 
+Mozilla | mozilla.org firefox.com | 
+Odoo | odoo.com | 
+Ticketmaster | ticketmaster.be ticketmaster.com ticketmaster.fr | ticketmaster
+Kinepolis | kinepolis.com kinepolis.be | kinepolis
+UGC | ugc.be ugc.fr | 
+Billetweb | billetweb.fr | outil
+Weezevent | weezevent.com | outil
+Doctena | doctena.be doctena.com | 
+Doctoranytime | doctoranytime.be | 
+Doctolib | doctolib.fr doctolib.com | 
+Rosa | rosa.be | 
+Progenda | progenda.be | 
+Smartschool | smartschool.be | 
+itslearning | itslearning.com | 
+## Presse
+Le Soir | lesoir.be rossel.be | 
+La Libre | lalibre.be ipmgroup.be | 
+La DH | dhnet.be | 
+L'Avenir | lavenir.net | 
+Sudinfo | sudinfo.be | 
+L'Echo | lecho.be tijd.be mediafin.be | 
+Le Vif | levif.be knack.be roularta.be | 
+7sur7 | 7sur7.be | 
+Moustique | moustique.be | 
+Metro | metrotime.be | 
+RTBF | rtbf.be auvio.be | rtbf
+BX1 | bx1.be | 
+Het Laatste Nieuws | hln.be | 
+De Morgen | demorgen.be | 
+De Standaard | standaard.be mediahuis.be | 
+Het Nieuwsblad | nieuwsblad.be | 
+Gazet van Antwerpen | gva.be | 
+Het Belang van Limburg | hbvl.be | 
+Bruzz | bruzz.be | 
+The Brussels Times | brusselstimes.com | 
+GrenzEcho | grenzecho.net | 
+Belga | belga.be | 
+Paris Match | parismatch.be parismatch.com | 
+Le Monde | lemonde.fr | 
+Le Figaro | lefigaro.fr | 
+Libération | liberation.fr | 
+Le Parisien | leparisien.fr | 
+Ouest-France | ouest-france.fr | 
+Mediapart | mediapart.fr | 
+Numerama | numerama.com | 
+Le Bien Heureux | lebienheureux.be | 
+Politico | politico.eu politico.com | 
+## Enseignement
+l'ULiège | uliege.be | 
+l'UCLouvain | uclouvain.be | 
+l'ULB | ulb.be ulb.ac.be | 
+l'UMONS | umons.ac.be | 
+l'UNamur | unamur.be | 
+l'UCLouvain Saint-Louis | usaintlouis.be | 
+la KU Leuven | kuleuven.be | 
+l'Université de Gand | ugent.be | 
+la VUB | vub.be vub.ac.be | 
+l'Université d'Anvers | uantwerpen.be | 
+l'UHasselt | uhasselt.be | 
+HELMo | helmo.be | 
+l'EPHEC | ephec.be | 
+l'HENALLUX | henallux.be | 
+la Haute École Léonard de Vinci | vinci.be | 
+la HEPL | hepl.be provincedeliege.be | 
+la Haute École Condorcet | condorcet.be | 
+la HE2B | he2b.be | 
+la HEH | heh.be | 
+l'ICHEC | ichec.be | 
+la Haute École Francisco Ferrer | he-ferrer.eu | 
+HELHa | helha.be | 
+la HERS | hers.be | 
+la Haute École Charlemagne | hech.be | 
+la Haute École Galilée | galilee.be | 
+## Syndicats, associations, dons
+la CSC | lacsc.be hetacv.be acv-csc.be csc-en-ligne.be | 
+la FGTB | fgtb.be abvv.be vlaamsabvv.be | 
+la CGSLB | cgslb.be aclvb.be | 
+Testachats | test-achats.be testachats.be test-aankoop.be testaankoop.be | testachats
+Médecins Sans Frontières | msf-azg.be msf.be azg.be msf.org | 
+UNICEF | unicef.be unicef.org | 
+Amnesty International | amnesty.be amnesty.org amnesty-international.be | 
+Oxfam | oxfambelgique.be oxfambelgie.be oxfam.org | 
+Greenpeace | greenpeace.org | 
+WWF | wwf.be wwf.org | 
+Télévie | televie.be | 
+CAP48 | cap48.be | 
+Médecins du Monde | medecinsdumonde.be doktersvandewereld.be | 
+Natagora | natagora.be | 
+Natuurpunt | natuurpunt.be | 
+la Fondation contre le Cancer | cancer.be kanker.be | 
+Kom op tegen Kanker | komoptegenkanker.be | 
+Plan International | planinternational.be | 
+Gaia | gaia.be | 
+Caritas | caritas.be caritasinternational.be | 
+11.11.11 | 11.be | 
+CNCD-11.11.11 | cncd.be | 
+Handicap International | handicapinternational.be hi.org | 
+Rode Kruis | rodekruis.be | 
+les Restos du Cœur | restosducoeur.be | 
+Child Focus | childfocus.be | 
+la Ligue des familles | laligue.be | 
+Donorbox | donorbox.org | outil
+## Recouvrement
+Intrum | intrum.be intrum.com | intrum @
+EOS | eos-solutions.com | 
+Flanderijn | flanderijn.be | 
+Fiducre | fiducre.be | 
+Modero | modero.be | 
+Atradius | atradius.be atradius.com | 
+Coface | coface.be coface.com | 
+Hoist | hoistfinance.com | 
+## Santé
+le CHU de Liège | chuliege.be | 
+le Groupe santé CHC | chc.be | 
+l'Hôpital de la Citadelle | citadelle.be chrcitadelle.be | 
+les Cliniques universitaires Saint-Luc | saintluc.be | 
+l'H.U.B | hubruxelles.be erasme.be bordet.be huderf.be | 
+le CHU Brugmann | chu-brugmann.be | 
+le CHU Saint-Pierre | stpierre-bru.be | 
+le CHIREC | chirec.be | 
+les Cliniques de l'Europe | cliniquesdeleurope.be europaziekenhuizen.be europehospitals.be | 
+les Hôpitaux Iris Sud | his-izz.be | 
+Vivalia | vivalia.be | 
+le Grand Hôpital de Charleroi | ghdc.be | 
+HUmani | humani.be | 
+EpiCURA | epicura.be | 
+Helora | helora.be | 
+le CHwapi | chwapi.be | 
+le CHU UCL Namur | chuuclnamur.be | 
+le CHR Sambre et Meuse | chrsm.be | 
+le CHR de Huy | chrh.be | 
+le CHR Verviers | chrverviers.be | 
+Synlab | synlab.be | 
+CERBA | cerbahealthcare.be | 
+## Ajouts vérifiés le 28 décembre 2026 (deuxième visite)
+l'administration fédérale | belgium.be belgie.be belgique.be belgien.be fgov.be | commun
+la Sécurité sociale | socialsecurity.be mysocialsecurity.be studentatwork.be mycareer.be workinginthearts.be | socialsecurity
+le profil citoyen flamand | burgerprofiel.be |
+Police-on-web | police-on-web.be policeonweb.be | policeonweb
+Checkdoc | checkdoc.be docstop.be |
+le 112 | 112.be sos112.be |
+le 1722 | 1722.be |
+la Protection civile | civieleveiligheid.be civiele-veiligheid.be securitecivile.be |
+Solidaris Brabant | solidaris-brabant.be fmsb.be |
+Solidaris | mutsoc.be |
+AMMA | amma.be |
+Landmark Global | landmarkglobal.com | landmarkglobal
+DHL eCommerce | dhlecommerce.be dhlparcel.be dhlexpress.be |
+PayPal.Me | paypal.me | outil
+WhatsApp, lien de conversation | wa.me | outil
+OneDrive | 1drv.ms onedrive.live.com | outil
+Google Drive | drive.google.com | outil
+SharePoint | sharepoint.com | outil
+Peppol | peppol.org |
+OneSpan | onespan.com |
+Télé-Accueil | tele-accueil.be 107.be |
+le Centre de prévention du suicide | preventionsuicide.be |
+Stop Phishing | stopphishing.be |
+Vistaprint | vistaprint.be vistaprint.com | vistaprint
+Cewe | cewe.be |
+ASOS | asos.com |
+About You | aboutyou.be |
+Mango | mango.com |
+Bershka | bershka.com |
+vanHaren | vanharen.be |
+Bongo | bongo.be |
+Smartbox | smartbox.com |
+Wonderbox | wonderbox.be wonderbox.com |
+Vivabox | vivabox.be |
+Basic-Fit | basic-fit.com basic-fit.be | basicfit
+TicketSwap | ticketswap.be ticketswap.com |
+UTick | utick.be utick.net |
+Teleticket | teleticketservice.com |
+JD Sports | jdsports.be |
+Nike | nike.com |
+adidas | adidas.be adidas.com |
+Foot Locker | footlocker.be |
+Zalando Privé | zalando-prive.be zalando-lounge.be |
+Showroomprivé | showroomprive.com showroomprive.be |
+Inno | inno.be galeria-inno.be |
+Zeeman | zeeman.com |
+Orange Luxembourg | orange.lu |
+Booking Holdings | bookingholdings.com |

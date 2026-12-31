@@ -1,8 +1,6 @@
 package be.lebienheureux.lebienheureux
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -88,24 +86,7 @@ class UneWidgetTest {
         assertEquals(View.VISIBLE, view.findViewById<View>(R.id.une_image).visibility)
         assertEquals(View.VISIBLE, view.findViewById<View>(R.id.titre_3).visibility)
 
-        // Rendu du widget (4 × 2 cases) pour vérification visuelle.
-        val density = context.resources.displayMetrics.density
-        val width = (320 * density).toInt()
-        val height = (190 * density).toInt()
-        view.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
-        )
-        view.layout(0, 0, width, height)
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        Canvas(bitmap).apply {
-            drawColor(0xFF5B6B7A.toInt()) // fond d'écran fictif
-            view.draw(this)
-        }
-        val out = File("build/widget-preview").apply { mkdirs() }
-        File(out, "une_widget.png").outputStream().use {
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
+        apercu(view, "une_widget", largeur = 320, hauteur = 190)
     }
 
     private fun inflate(une: Une?): View =

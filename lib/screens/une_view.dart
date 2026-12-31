@@ -2,15 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../config.dart';
+import '../models/article.dart';
+import '../models/category.dart';
 import '../state/feed_controller.dart';
+import '../state/horloge.dart';
 import '../state/journal_controller.dart';
+import '../theme.dart';
+import '../util/dates.dart';
 import '../widgets/feed_list.dart';
 import '../widgets/journal_bits.dart';
+import '../widgets/mise_en_page.dart';
 import '../widgets/tiles.dart';
-import '../theme.dart';
 
 /// La une, mise en page comme celle du site : l'article principal, les titres
-/// suivants, les blocs de rubrique, puis « Les jours précédents » à l'infini.
+/// suivants, les blocs de rubrique, puis les jours précédents, un par un, sans
+/// fin.
 class UneView extends StatelessWidget {
   const UneView({super.key, required this.onRubrique});
 
@@ -21,39 +27,68 @@ class UneView extends StatelessWidget {
   static const _une = 6;
   static const _parBloc = 4;
 
+  /// Dans une journée, une grande photo tous les cinq articles.
+  static const _rythme = 5;
+
   @override
   Widget build(BuildContext context) {
     final feed = context.watch<FeedController>();
     final journal = context.watch<JournalController>();
+    final maintenant = context.watch<Horloge>().maintenant;
 
     return FeedList(
       controller: feed,
       storageKey: 'une',
       onRefresh: () => Future.wait([feed.refresh(), journal.refresh()]),
       rows: (context) {
+        final ouvert = deuxPages(context) != null;
         final items = feed.articles;
-        final rows = <WidgetBuilder>[];
+        final titres = items.take(_une).skip(1).toList();
+        final rows = <Ligne>[];
 
-        rows.add(
-          (_) => Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: UneTile(article: items.first, list: items),
-          ),
+        Widget une() => Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: UneTile(article: items.first, list: items),
         );
-        for (var i = 1; i < items.length && i < _une; i++) {
-          rows.add((_) => const Filet());
+        Widget titre(int i) => TitreTile(
+          article: titres[i],
+          list: items,
+          resume: i + 1 < _withResume,
+        );
+        if (ouvert) {
           rows.add(
-            (_) => TitreTile(
-              article: items[i],
-              list: items,
-              resume: i < _withResume,
+            Ligne(
+              (_) => EnRegard(
+                gauche: une(),
+                droite: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 10),
+                    for (var i = 0; i < titres.length; i++) ...[
+                      if (i > 0) const Filet(),
+                      titre(i),
+                    ],
+                  ],
+                ),
+              ),
+              [items.first, ...titres],
             ),
           );
+        } else {
+          rows.add(Ligne((_) => une(), [items.first]));
+          for (var i = 0; i < titres.length; i++) {
+            rows
+              ..add(Ligne((_) => const Filet()))
+              ..add(Ligne((_) => titre(i), [titres[i]]));
+          }
         }
-        rows.add((_) => const Filet(color: Palette.encre, margin: 22));
+        rows.add(
+          Ligne((_) => FiletDePage(color: context.encres.encre, margin: 22)),
+        );
 
         // Un article déjà affiché plus haut n'est pas répété dans les blocs.
         final shown = {for (final a in items.take(_une)) a.id};
+        final blocs = <(Category, List<Article>)>[];
         for (final slug in AppConfig.homeSections) {
           final section = journal
               .section(slug)
@@ -63,31 +98,93 @@ class UneView extends StatelessWidget {
           shown.addAll(section.map((a) => a.id));
           final category = journal.bySlug(slug);
           if (section.isEmpty || category == null) continue;
-          rows.add(
-            (_) => Etiquette(
-              label: category.name,
-              onToutVoir: () => onRubrique(slug),
-            ),
-          );
-          rows.add((_) => PhotoTile(article: section.first, list: section));
-          for (final a in section.skip(1)) {
-            rows.add((_) => const Filet());
-            rows.add((_) => TitreTile(article: a, list: section));
+          blocs.add((category, section));
+        }
+        if (ouvert) {
+          // Deux rubriques en regard.
+          for (var i = 0; i < blocs.length; i += 2) {
+            final (gauche, droite) = i + 1 < blocs.length
+                ? (_bloc(blocs[i]), _bloc(blocs[i + 1]))
+                // La dernière, seule : sa photo à gauche, ses titres en face.
+                : (
+                    _bloc(blocs[i]).take(2).toList(),
+                    [
+                      Ligne((_) => const SizedBox(height: 14)),
+                      ..._bloc(blocs[i]).skip(2),
+                    ],
+                  );
+            rows.add(
+              Ligne(
+                (_) => EnRegard(
+                  gauche: _colonne(gauche),
+                  droite: _colonne(droite),
+                ),
+                [for (final l in gauche.followedBy(droite)) ...l.articles],
+              ),
+            );
+          }
+        } else {
+          for (final bloc in blocs) {
+            rows.addAll(_bloc(bloc));
           }
         }
 
-        final suite = items.skip(_une).where((a) => !shown.contains(a.id));
-        if (suite.isNotEmpty) {
-          rows.add((_) => const Etiquette(label: 'Les jours précédents'));
-          var first = true;
-          for (final a in suite) {
-            if (!first) rows.add((_) => const Filet(margin: 18));
-            first = false;
-            rows.add((_) => PhotoTile(article: a, list: items));
-          }
+        final jours = <DateTime, List<Article>>{};
+        for (final a in items.skip(_une)) {
+          if (shown.contains(a.id)) continue;
+          (jours[DateUtilsJour.jour(a.date.toLocal())] ??= []).add(a);
+        }
+        for (final MapEntry(key: jour, value: articles) in jours.entries) {
+          // Une grande photo ouvre la journée, puis revient régulièrement ; en
+          // regard, les deux pages en prennent une en même temps.
+          final grandes = {
+            for (final (i, a) in articles.indexed)
+              if (ouvert ? i ~/ 2 % 3 == 0 : i % _rythme == 0) a.id,
+          };
+          rows
+            ..add(
+              Ligne((_) => Etiquette(label: teteDeJournee(jour, maintenant))),
+            )
+            ..addAll(
+              lignesDArticles(
+                context,
+                articles,
+                (a) => grandes.contains(a.id)
+                    ? PhotoTile(article: a, list: items)
+                    : VignetteTile(article: a, list: items),
+                filet: 18,
+              ),
+            );
         }
         return rows;
       },
     );
   }
+
+  /// Une rubrique : sa première photo, puis ses titres.
+  List<Ligne> _bloc((Category, List<Article>) bloc) {
+    final (category, articles) = bloc;
+    return [
+      Ligne(
+        (_) => Etiquette(
+          label: category.name,
+          onToutVoir: () => onRubrique(category.slug),
+        ),
+      ),
+      Ligne((_) => PhotoTile(article: articles.first, list: articles), [
+        articles.first,
+      ]),
+      for (final a in articles.skip(1)) ...[
+        Ligne((_) => const Filet()),
+        Ligne((_) => TitreTile(article: a, list: articles), [a]),
+      ],
+    ];
+  }
+
+  static Widget _colonne(List<Ligne> lignes) => Builder(
+    builder: (context) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [for (final l in lignes) l.construire(context)],
+    ),
+  );
 }

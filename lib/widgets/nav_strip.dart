@@ -48,21 +48,21 @@ class _NavStripState extends State<NavStrip> {
   Widget build(BuildContext context) {
     return Container(
       height: 44,
-      decoration: const BoxDecoration(
-        color: Palette.papier,
+      decoration: BoxDecoration(
+        color: context.encres.papier,
         border: Border(
-          top: BorderSide(color: Palette.encre),
-          bottom: BorderSide(color: Palette.encre),
+          top: BorderSide(color: context.encres.encre),
+          bottom: BorderSide(color: context.encres.encre),
         ),
       ),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         itemCount: widget.items.length,
-        separatorBuilder: (_, _) => const Center(
+        separatorBuilder: (_, _) => Center(
           child: Text(
             '•',
-            style: TextStyle(fontSize: 10, color: Palette.encre),
+            style: TextStyle(fontSize: 10, color: context.encres.encre),
           ),
         ),
         itemBuilder: (context, i) {
@@ -82,8 +82,10 @@ class _NavStripState extends State<NavStrip> {
                   button: true,
                   child: Text(
                     label.toUpperCase(),
-                    style: Typo.nav.copyWith(
-                      color: active ? Palette.rouge : Palette.encre,
+                    style: context.typo.nav.copyWith(
+                      color: active
+                          ? context.encres.rouge
+                          : context.encres.encre,
                       fontWeight: active ? FontWeight.w600 : FontWeight.w400,
                     ),
                   ),
