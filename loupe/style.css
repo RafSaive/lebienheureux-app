@@ -47,6 +47,8 @@
 #loupe .lp-faire li{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0;font:600 16px/1.35 var(--ui);overflow-wrap:anywhere}
 #loupe .lp-faire li+li{border-top:1px solid var(--filet)}
 #loupe .lp-faire .lp-i{color:var(--rouge)}
+#loupe .lp-faire a{display:flex;flex:1;align-items:center;gap:12px;margin:-12px -14px;padding:12px 14px;color:inherit;text-decoration:none}
+#loupe .lp-faire a span{flex:1;text-decoration:underline;text-decoration-color:var(--rouge);text-underline-offset:3px}
 #loupe h2{font:600 27px/1.15 var(--titre);margin:34px 0 10px;color:var(--encre)}
 #loupe .lp-msg{background:var(--carte);border:1px solid var(--filet);border-radius:9px;padding:16px;font:16px/1.75 var(--ui);white-space:pre-line;overflow-wrap:anywhere;color:var(--doux);margin:0}
 #loupe .lp-msg mark{background:var(--jaune);color:var(--encre);border-bottom:2px solid var(--ocre);padding:2px 1px}

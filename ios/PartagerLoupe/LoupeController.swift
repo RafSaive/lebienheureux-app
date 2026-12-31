@@ -1,3 +1,4 @@
+import MessageUI
 import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
@@ -146,7 +147,9 @@ struct PageLoupe: UIViewRepresentable {
   }
 
   @MainActor
-  final class Fil: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+  final class Fil: NSObject, WKScriptMessageHandler, WKNavigationDelegate,
+    MFMailComposeViewControllerDelegate
+  {
     var loupe: PageLoupe
     weak var page: WKWebView?
     private var prete = false
@@ -166,6 +169,8 @@ struct PageLoupe: UIViewRepresentable {
         Task { dire("recevoir", await loupe.lire()) }
       case "partager":
         partager(demande["texte"] as? String ?? "")
+      case "signaler":
+        signaler(demande)
       case "ouvrir":
         copier(demande["url"] as? String ?? "")
       default:
@@ -210,6 +215,37 @@ struct PageLoupe: UIViewRepresentable {
     private func partager(_ texte: String) {
       let feuille = UIActivityViewController(activityItems: [texte], applicationActivities: nil)
       feuille.popoverPresentationController?.sourceView = page
+      montrer(feuille)
+    }
+
+    /// L'e-mail à Safeonweb, avec la capture : le lecteur appuie lui-même sur
+    /// « Envoyer ». Sans compte dans l'app Mail, l'adresse se copie.
+    private func signaler(_ demande: [String: Any]) {
+      let adresse = demande["a"] as? String ?? ""
+      guard MFMailComposeViewController.canSendMail() else { return copier(adresse) }
+      let feuille = MFMailComposeViewController()
+      feuille.mailComposeDelegate = self
+      feuille.setToRecipients([adresse])
+      feuille.setSubject(demande["objet"] as? String ?? "")
+      feuille.setMessageBody(demande["texte"] as? String ?? "", isHTML: false)
+      if let image = demande["image"] as? String, let virgule = image.firstIndex(of: ","),
+        let octets = Data(base64Encoded: String(image[image.index(after: virgule)...]))
+      {
+        let type = image.hasPrefix("data:image/png") ? "png" : "jpeg"
+        feuille.addAttachmentData(
+          octets, mimeType: "image/\(type)", fileName: "message-suspect.\(type)")
+      }
+      montrer(feuille)
+    }
+
+    nonisolated func mailComposeController(
+      _ feuille: MFMailComposeViewController, didFinishWith issue: MFMailComposeResult,
+      error: Error?
+    ) {
+      Task { @MainActor in feuille.dismiss(animated: true) }
+    }
+
+    private func montrer(_ feuille: UIViewController) {
       var ecran = page?.window?.rootViewController
       while let dessus = ecran?.presentedViewController { ecran = dessus }
       ecran?.present(feuille, animated: true)

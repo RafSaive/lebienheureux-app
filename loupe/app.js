@@ -113,10 +113,16 @@ afficher = function (r, bouger) {
 champ.addEventListener('input', function () { if (!champ.value.trim()) vue = null; else if (vue) comparee = true; });
 tel('lp-capture').onclick = function () { natif('capture').then(function (x) { recevoir(x, ''); }); };
 partager = function () { var x = lettre(dernier); natif('partager', { objet: x.objet, texte: x.texte }); };
+function signaler() {
+  /* L'app ouvre un vrai e-mail : le message entier, et la capture en pièce jointe. */
+  var x = signalement(dernier, 20000);
+  natif('signaler', { a: SAFEONWEB, objet: x.objet, texte: x.texte, image: vue ? vue.img.src : null });
+}
 document.addEventListener('click', function (e) {
   var a = e.target.closest ? e.target.closest('a[href]') : null, h = a ? a.getAttribute('href') : '';
   if (!a) return;
   if (a.id === 'lp-mail') { e.preventDefault(); partager(); return; }
+  if (a.id === 'lp-signaler') { e.preventDefault(); signaler(); return; }
   if (/^(https|tel|mailto):/.test(h)) { e.preventDefault(); natif('ouvrir', { url: h }); }
 });
 window.loupeApp = {

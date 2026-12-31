@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Ce que la loupe anti-arnaque reçoit : un texte, le même avec ses liens
 /// cachés, ou une image. Tout reste sur le téléphone.
@@ -48,6 +49,17 @@ abstract final class Loupe {
       // Une image illisible : la page le dit, avec ses mots.
       return {'image': 'data:,'};
     }
+  }
+
+  /// L'image de la page, remise dans un fichier que la messagerie peut joindre.
+  static Future<String?> piece(String? adresse) async {
+    if (adresse == null) return null;
+    final type = RegExp('^data:image/(png|jpeg);base64,').firstMatch(adresse);
+    if (type == null) return null;
+    final dossier = await getTemporaryDirectory();
+    final fichier = File('${dossier.path}/message-suspect.${type[1]}');
+    await fichier.writeAsBytes(base64Decode(adresse.substring(type.end)));
+    return fichier.path;
   }
 
   static Future<Map<String, Object?>?> _lire(String chemin) async {
