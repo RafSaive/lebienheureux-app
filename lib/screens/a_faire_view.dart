@@ -60,21 +60,38 @@ class AFaireView extends StatelessWidget {
   List<Widget> _concernes(BuildContext context, AFaireController c) {
     if (context.watch<Reglages>().appareils.isEmpty) return const [];
     final concernes = c.concernes;
+    final depuis = c.incompletDepuis;
+    final jour = depuis == null ? null : jourMois(depuis.toLocal());
     return [
       if (concernes.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Text(
-            c.charge
+            !c.charge
+                ? 'Le capybara relit les derniers articles…'
+                : !c.aUnIndex
+                ? 'Les articles n’arrivent pas : impossible de dire ce qui '
+                      'vous concerne. Tirez la page vers le bas pour réessayer.'
+                : jour == null
                 ? 'Aucun article des deux derniers mois ne vous demande un '
                       'geste.'
-                : 'Le capybara relit les derniers articles…',
+                : 'Aucun article paru depuis le $jour ne vous demande un '
+                      'geste.',
             style: context.typo.resume,
           ),
         ),
       for (final x in concernes) ...[const Filet(margin: 0), _LigneConcerne(x)],
       const Filet(margin: 0),
       const SizedBox(height: 14),
+      if (jour != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            'La connexion a coupé en route : les articles d’avant le $jour '
+            'n’ont pas été relus. Tirez la page vers le bas pour réessayer.',
+            style: context.typo.note,
+          ),
+        ),
       Text(
         'Une absence d’alerte ne veut pas dire que tout va bien : le journal '
         'ne voit pas tout. Gardez les mises à jour automatiques.',

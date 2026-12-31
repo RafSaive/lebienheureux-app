@@ -202,6 +202,66 @@ void main() {
       expect((await relire('<p>Vu !</p>')).changements, isEmpty);
     });
 
+    group('le site n’apprend pas ce qu’on a lu', () {
+      /// Quarante articles, tous retouchés depuis, du 40 au 1.
+      final site = [
+        [
+          for (var i = 1; i <= 40; i++)
+            wpPost(
+              id: 6000 + i,
+              content: '$edit<p>Vu.</p>',
+              date: DateTime.utc(2026, 12, 20),
+              modified: DateTime.utc(2026, 12, 23, 0, i),
+            ),
+        ],
+      ];
+      late List<Uri> demandes;
+      Future<Memoire> lire(List<int> ids) async {
+        SharedPreferences.setMockInitialValues({});
+        final memoire = Memoire(
+          LocalStore(await SharedPreferences.getInstance()),
+          maintenant: () => matin,
+        );
+        for (final id in ids) {
+          memoire.ouvrir(article(id, date: DateTime.utc(2026, 12, 20)));
+        }
+        demandes = [];
+        await memoire.verifier(
+          WpApi(client: fakeWordPress(site, requests: demandes)),
+          const [],
+        );
+        return memoire;
+      }
+
+      test('deux lecteurs, les mêmes demandes', () async {
+        final un = await lire([6001, 6039]);
+        expect(un.changements.map((c) => c.article.id), [6039, 6001]);
+        final siennes = demandes;
+        final autre = await lire([6012, 6033, 6040]);
+        expect(autre.changements, hasLength(3));
+        expect(demandes, siennes);
+        // La liste, puis deux pages de vingt articles.
+        expect(demandes, hasLength(3));
+        for (final uri in demandes) {
+          expect(uri.toString(), isNot(contains('60')));
+          expect(uri.queryParameters, isNot(contains('include')));
+        }
+      });
+
+      test('ce qu’on sait déjà ne se retélécharge pas', () async {
+        final memoire = await lire([6039]);
+        final api = WpApi(client: fakeWordPress(site, requests: demandes));
+        demandes.clear();
+        await memoire.verifier(api, const []);
+        expect(memoire.changements, hasLength(1));
+        // Rien que la liste, et depuis la veille seulement.
+        expect(
+          demandes.single.queryParameters['modified_after'],
+          '2026-12-23T00:00:00',
+        );
+      });
+    });
+
     test('une suite se signale aussi', () async {
       final memoire = Memoire(store, maintenant: () => matin)
         ..ouvrir(article(1));

@@ -1,14 +1,22 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/avis/plan.dart';
+import 'package:lebienheureux/ecoute/ecoute_controller.dart';
+import 'package:lebienheureux/screens/ecouter_view.dart';
 import 'package:lebienheureux/screens/pause_view.dart';
 import 'package:lebienheureux/screens/une_view.dart';
+import 'package:lebienheureux/state/pause_controller.dart';
 import 'package:lebienheureux/state/reglages.dart';
 import 'package:lebienheureux/widgets/barre_ecoute.dart';
 import 'package:lebienheureux/widgets/barre_onglets.dart';
 import 'package:lebienheureux/widgets/nav_strip.dart';
+import 'package:provider/provider.dart';
 
 import 'fixtures.dart';
 
@@ -427,9 +435,84 @@ void main() {
             find.descendant(of: onglet(nom), matching: find.byType(RichText)),
           );
           expect(texte.didExceedMaxLines, isFalse, reason: nom);
+          // Jamais plus petits que d'habitude, et plus grands sur demande.
+          expect(
+            texte.textScaler.scale(12.5),
+            greaterThan(echelle > 1 ? 13.5 : 12.2),
+            reason: nom,
+          );
         }
       });
     }
+  });
+
+  group('écouter, en grand confort', () {
+    const confort = {'accueil_fait': true, 'grand_confort': true};
+
+    testWidgets('sans réseau, on ne dit pas que tout est écouté', (t) async {
+      var reseau = false;
+      await lancer(
+        t,
+        client: MockClient((r) async {
+          if (!reseau) throw const SocketException('tunnel');
+          return http.Response.fromStream(
+            await site.send(http.Request(r.method, r.url)),
+          );
+        }),
+        reglages: confort,
+      );
+      expect(find.text('Vous avez tout écouté.'), findsNothing);
+      reseau = true;
+      await toucher(t, 'RÉESSAYER');
+      expect(find.text('Écouter le journal'), findsOne);
+      expect(find.text('AU PROGRAMME'), findsOne);
+    });
+
+    testWidgets('un article écouté jusqu’au bout ne revient pas', (t) async {
+      final lecteur = LecteurFactice();
+      await lancer(
+        t,
+        client: site,
+        telephone: faux(lecteur: lecteur, maintenant: noel),
+        reglages: const {...confort, 'compter': false},
+      );
+      PauseController pause() =>
+          t.element(find.byType(EcouterView)).read<PauseController>();
+      final prevus = pause().pause!.articles;
+      expect(prevus.length, greaterThan(1));
+      final ecoute = t
+          .element(find.byType(EcouterView))
+          .read<EcouteController>();
+
+      // Le premier jusqu'au bout, puis on saute le deuxième.
+      await ecoute.ecouter(prevus);
+      while (ecoute.rang == 0) {
+        lecteur.finir();
+        await t.pump();
+      }
+      await ecoute.suivant();
+      await ecoute.arreter();
+      await t.pumpAndSettle();
+      expect(pause().ouvert(prevus[0]), isTrue);
+      expect(pause().ouvert(prevus[1]), isFalse);
+      expect(pause().finie, isFalse);
+
+      for (final a in prevus) {
+        await ecoute.ecouter([a]);
+        while (ecoute.active) {
+          lecteur.finir();
+          await t.pump();
+        }
+      }
+      await t.pumpAndSettle();
+      expect(pause().finie, isTrue);
+      expect(find.text('Vous avez tout écouté.'), findsOne);
+      await toucher(t, 'Encore une pause');
+      expect(
+        pause().pause!.articles.map((a) => a.id),
+        isNot(contains(prevus.first.id)),
+      );
+    });
   });
 
   group('rien ne déborde', () {

@@ -15,7 +15,7 @@ Gratuite, et elle le restera, comme le journal. Sans compte, sans pub. Les artic
 
 **Lire et comprendre**
 - L'article s'ouvre tout de suite, on glisse vers le suivant, la taille du texte se règle
-- « Vous l'aviez lu, il a changé » : les EDIT des articles déjà lus
+- « Vous l'aviez lu, il a changé » : les EDIT des articles déjà lus. Le site donne à tout le monde la même liste d'articles modifiés, l'app la compare sur le téléphone : il n'apprend pas ce qu'on a lu
 - Les dossiers suivis, avec les épisodes déjà lus
 - Le lexique : jusqu'à sept mots expliqués par article, sans quitter la page
 
@@ -162,7 +162,7 @@ Les textes à coller sont dans [`stores/app-store.md`](stores/app-store.md) et [
 
 ### Ce qu'il faut déclarer sur la confidentialité
 
-- **App Store** : « Données d'utilisation, interactions avec le produit » et « Position approximative » (le pays et la ville qu'Umami déduit de l'adresse de connexion). Usage : analyse. Non liées à l'identité, aucun suivi. Même contenu que `ios/Runner/PrivacyInfo.xcprivacy`. Les temps de lecture et d'écoute sont des interactions avec le produit : rien à ajouter. Ne pas cocher « Historique de recherche », les mots ne partent pas. La politique de confidentialité est la page [Mentions légales et vie privée](https://lebienheureux.be/mentions-legales/), ouverte depuis les réglages de l'app.
+- **App Store** : « Données d'utilisation, interactions avec le produit » et « Position approximative » (le pays et la ville qu'Umami déduit de l'adresse de connexion). Usage : analyse. Non liées à l'identité, aucun suivi. Même contenu que `ios/Runner/PrivacyInfo.xcprivacy`. Les temps de lecture et d'écoute sont des interactions avec le produit : rien à ajouter. Ne pas cocher « Historique de recherche » : les mots vont au site, qui répond, et n'entrent pas dans les statistiques. La politique de confidentialité est la page [Mentions légales et vie privée](https://lebienheureux.be/mentions-legales/), ouverte depuis les réglages de l'app.
 - **Accès au web sans limite** (classification par âge) : non. L'app n'ouvre chez elle que les liens choisis par la rédaction ; une adresse apportée au Labo part dans le navigateur du téléphone.
 - **La loupe anti-arnaque** : rien à déclarer. Les captures d'écran sont lues sur le téléphone (Vision sur iPhone, Tesseract sur Android) et la page n'appelle jamais le réseau. ML Kit a été écarté : il envoie des mesures d'usage à Google.
 - **Google Play** : « Activité dans les applis, interactions » et « Position approximative », collectées, non partagées, facultatives (l'interrupteur est dans l'app), pour l'analyse. Chiffrées pendant le transfert.

@@ -33,8 +33,9 @@ class ChangementsScreen extends StatelessWidget {
         ],
         const Filet(margin: 24),
         Text(
-          'Cette mémoire de lecture reste sur votre appareil. Le journal ne '
-          'la voit pas.',
+          'Cette mémoire de lecture reste sur votre appareil. Le journal '
+          'envoie à tout le monde la même liste d’articles modifiés, et l’app '
+          'la compare ici : il ne sait pas lesquels vous avez lus.',
           style: context.typo.note,
         ),
       ],

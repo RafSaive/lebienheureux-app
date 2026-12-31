@@ -13,11 +13,14 @@ abstract class Lecteur {
   /// Ajoute un morceau à la suite, sans blanc entre les deux.
   Future<void> ajouter(String chemin);
 
-  Future<void> allerA(int index);
+  Future<void> allerA(int index, [Duration position = Duration.zero]);
   Future<void> jouer();
   Future<void> pause();
   Future<void> arreter();
   Future<void> vitesse(double v);
+
+  /// Où l'on en est dans le morceau en cours.
+  Duration get position;
 
   /// Rang du morceau en cours.
   Stream<int> get morceau;
@@ -60,7 +63,8 @@ class LecteurJustAudio implements Lecteur {
   };
 
   @override
-  Future<void> allerA(int index) => _player.seek(Duration.zero, index: index);
+  Future<void> allerA(int index, [Duration position = Duration.zero]) =>
+      _player.seek(position, index: index);
 
   @override
   Future<void> jouer() async {
@@ -77,6 +81,9 @@ class LecteurJustAudio implements Lecteur {
 
   @override
   Future<void> vitesse(double v) => _player.setSpeed(v);
+
+  @override
+  Duration get position => _player.position;
 
   @override
   Stream<int> get morceau =>

@@ -152,12 +152,20 @@ MockClient fakeWordPress(
       }
       return http.Response('{"code":"rest_post_invalid_id"}', 404);
     }
-    if (q['include'] case final ids?) {
-      final voulus = ids.split(',').map(int.parse).toSet();
-      return _json([
+    if (q['orderby'] == 'modified') {
+      String modifie(Map<String, dynamic> p) => '${p['modified_gmt']}';
+      final tous = [
         for (final post in [...pages.expand((p) => p), ...extra])
-          if (voulus.contains(post['id'])) post,
-      ]);
+          if (modifie(post).compareTo(q['modified_after'] ?? '') >= 0) post,
+      ]..sort((a, b) => modifie(b).compareTo(modifie(a)));
+      final parPage = int.parse(q['per_page']!);
+      return _json(
+        tous
+            .skip((int.parse(q['page'] ?? '1') - 1) * parPage)
+            .take(parPage)
+            .toList(),
+        totalPages: (tous.length / parPage).ceil(),
+      );
     }
     final category = int.tryParse(
       q['categories[terms]'] ?? q['categories'] ?? '',
@@ -373,6 +381,7 @@ class LecteurFactice implements Lecteur {
       ..clear()
       ..add(chemin);
     _index = 0;
+    position = Duration.zero;
   }
 
   @override
@@ -391,7 +400,13 @@ class LecteurFactice implements Lecteur {
   }
 
   @override
-  Future<void> allerA(int index) async => _index = index;
+  Future<void> allerA(int index, [Duration position = Duration.zero]) async {
+    _index = index;
+    this.position = position;
+  }
+
+  @override
+  Duration position = Duration.zero;
   @override
   Future<void> jouer() async => joue = true;
   @override

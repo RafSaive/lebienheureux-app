@@ -105,6 +105,12 @@ class DetailCompteur extends StatelessWidget {
           'puis ne la garde pas.',
           style: typo.note,
         ),
+        const SizedBox(height: 10),
+        Text(
+          'Quand vous cherchez, vos mots partent au site, qui doit bien les '
+          'lire pour vous répondre. Ils n’entrent pas dans ces totaux.',
+          style: typo.note,
+        ),
       ],
     );
   }

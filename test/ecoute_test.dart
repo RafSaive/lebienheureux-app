@@ -483,6 +483,64 @@ void main() {
       expect(c.erreur, contains('Aucune voix française'));
     });
 
+    test('une voix manque : on lit au moins ce que Julie a lu', () async {
+      final c = creer(
+        media: [media(1)],
+        voix: MoteurFactice(disponible: false),
+      );
+      await c.ecouter([article(1), article(2)]);
+      expect(c.enLecture, isTrue);
+      expect(c.file.map((a) => a.id), [1]);
+      expect(c.absents, 1);
+      expect(c.erreur, isNull);
+    });
+
+    test(
+      'Julie tombe, sans voix de secours : on reprend où elle était',
+      () async {
+        final c = creer(
+          media: [media(1), media(2)],
+          voix: MoteurFactice(disponible: false),
+          liaisons: true,
+        );
+        await c.ecouter([article(1), article(2)]);
+        lecteur
+          ..finir()
+          ..finir()
+          ..position = const Duration(seconds: 42)
+          ..tomberEnPanne()
+          ..tomberEnPanne();
+        await pumpEventQueue();
+        expect(c.active, isFalse);
+        expect(lecteur.joue, isFalse);
+        expect(c.erreur, 'Le réseau a lâché, Julie s’est arrêtée.');
+        expect(c.peutReessayer, isTrue);
+
+        await c.reessayer();
+        expect(c.enLecture, isTrue);
+        expect(c.erreur, isNull);
+        expect(c.peutReessayer, isFalse);
+        expect(c.article?.id, 2);
+        expect(lecteur.joues.first, endsWith('/2.m4a'));
+        expect(lecteur.position, const Duration(seconds: 42));
+        await c.precedent();
+        expect(c.article?.id, 1);
+        expect(lecteur.position, Duration.zero);
+      },
+    );
+
+    test('la voix du téléphone tombe : l’écoute s’arrête et le dit', () async {
+      final c = creer();
+      await c.ecouter([article(1)]);
+      lecteur.tomberEnPanne();
+      await pumpEventQueue();
+      expect(c.active, isFalse);
+      expect(lecteur.joue, isFalse);
+      expect(c.erreur, 'La lecture s’est interrompue.');
+      await c.reessayer();
+      expect(c.enLecture, isTrue);
+    });
+
     test('un appel coupe le son, la lecture reprend où elle était', () async {
       final c = creer(media: [media(1)]);
       await c.ecouter([article(1)]);

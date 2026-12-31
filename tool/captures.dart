@@ -175,7 +175,7 @@ class _Tri extends WpApi {
     int? categoryId,
     String? search,
     DateTime? jour,
-    List<int>? ids,
+    bool parModification = false,
   }) async {
     final recu = await super.fetchPosts(
       page: page,
@@ -183,7 +183,7 @@ class _Tri extends WpApi {
       categoryId: categoryId,
       search: search,
       jour: jour,
-      ids: ids,
+      parModification: parModification,
     );
     return ArticlePage([
       for (final a in recu.items)
@@ -202,7 +202,9 @@ class _LecteurMuet implements Lecteur {
   @override
   Future<void> ajouter(String chemin) async {}
   @override
-  Future<void> allerA(int index) async {}
+  Future<void> allerA(int index, [Duration position = Duration.zero]) async {}
+  @override
+  Duration get position => Duration.zero;
   @override
   Future<void> jouer() async {}
   @override

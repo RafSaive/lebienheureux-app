@@ -54,6 +54,15 @@ class BarreEcoute extends StatelessWidget {
                         onPressed: ecoute.avecLeTelephone,
                         child: const Text('Écouter la voix de l’appareil'),
                       ),
+                    if (ecoute.peutReessayer)
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          foregroundColor: e.rouge,
+                        ),
+                        onPressed: ecoute.reessayer,
+                        child: const Text('Réessayer'),
+                      ),
                   ],
                 ),
               ),

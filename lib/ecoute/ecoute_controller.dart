@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
@@ -48,7 +49,10 @@ class EcouteController extends ChangeNotifier {
       _lecteur.morceau.listen(_surMorceau),
       _lecteur.epuise.listen((_) => _surEpuise()),
       _lecteur.enLecture.listen(_surLecture),
-      _lecteur.panne.listen((_) => _surPanne()),
+      // Une panne annoncée en retard vise une écoute déjà remplacée.
+      _lecteur.panne.listen((_) {
+        if (_chargee == _generation) _surPanne(_interrompue);
+      }),
     ];
   }
 
@@ -79,11 +83,16 @@ class EcouteController extends ChangeNotifier {
   _surFin;
   late final List<StreamSubscription<Object?>> _abonnements;
 
+  static const _interrompue = 'La lecture s’est interrompue.';
+  static const _sansReseau = 'Sans réseau, Julie ne peut pas lire.';
+
   static const vitesses = [0.8, 1.0, 1.15, 1.3, 1.5];
 
   /// Nombre de morceaux prêts d'avance.
   static const _avance = 3;
 
+  /// Tout ce qu'on a demandé d'entendre ; [_file] n'en garde que le lisible.
+  List<Article> _demande = const [];
   List<Article> _file = const [];
   int _rang = 0;
   EtatEcoute _etat = EtatEcoute.arret;
@@ -91,11 +100,20 @@ class EcouteController extends ChangeNotifier {
 
   /// Ce que la voix du journal ne peut pas lire maintenant.
   ({List<Article> articles, int depuis, String message})? _proposition;
+
+  /// Où une panne a coupé l'écoute, dans l'enregistrement s'il y en a un.
+  ({List<Article> articles, int depuis, bool telephone, Duration position})?
+  _coupure;
   bool _avecTelephone = false;
   int _absents = 0;
 
   // Une nouvelle écoute, ou un saut d'article, rend caduc le travail en cours.
   int _generation = 0;
+
+  /// L'écoute dont le lecteur tient le premier morceau, et celle dont on traite
+  /// déjà la panne : elle peut s'annoncer deux fois.
+  int? _chargee;
+  int? _enPanne;
   List<_Morceau> _morceaux = const [];
   Map<int, Enregistrement> _voix = const {};
   int _fabriques = 0;
@@ -123,6 +141,9 @@ class EcouteController extends ChangeNotifier {
 
   /// Pourquoi la voix du journal se tait ; la voix du téléphone attend un oui.
   String? get proposition => _proposition?.message;
+
+  /// Une panne a coupé l'écoute : [reessayer] la reprend au même endroit.
+  bool get peutReessayer => _coupure != null;
 
   /// Articles de la pause laissés de côté, faute d'enregistrement.
   int get absents => _absents;
@@ -154,13 +175,35 @@ class EcouteController extends ChangeNotifier {
     int depuis = 0,
     bool choisi = false,
     bool telephone = false,
+  }) => _lire(articles, depuis: depuis, choisi: choisi, telephone: telephone);
+
+  /// Reprend après une panne, là où la voix s'était tue.
+  Future<void> reessayer() async {
+    final c = _coupure;
+    if (c == null) return;
+    await _lire(
+      c.articles,
+      depuis: c.depuis,
+      choisi: true,
+      telephone: c.telephone,
+      reprise: c.position,
+    );
+  }
+
+  Future<void> _lire(
+    List<Article> articles, {
+    required int depuis,
+    bool choisi = false,
+    bool telephone = false,
+    Duration? reprise,
   }) async {
     if (articles.isEmpty) return;
     final generation = ++_generation;
-    _file = List.of(articles);
+    _demande = _file = List.of(articles);
     _rang = depuis;
     _erreur = null;
     _proposition = null;
+    _coupure = null;
     _absents = 0;
     _avecTelephone = telephone || _reglages.voixSecours;
     _changer(EtatEcoute.prepare);
@@ -170,19 +213,37 @@ class EcouteController extends ChangeNotifier {
     final voix = await _enregistrements?.pour(articles) ?? const {};
     if (generation != _generation) return;
     _voix = voix;
-    if (!_avecTelephone) {
+    // La voix du téléphone ne sert que s'il manque un enregistrement. Sans
+    // elle, on lit ceux qui existent.
+    var relais = _avecTelephone;
+    if (relais && !_toutEnregistre) {
+      relais = await _moteur.preparer();
+      if (generation != _generation) return;
+    }
+    if (!relais) {
       final suite = articles.skip(depuis);
       final premier = choisi
           ? suite.take(1).where((a) => voix.containsKey(a.id)).firstOrNull
           : suite.where((a) => voix.containsKey(a.id)).firstOrNull;
       if (premier == null) {
-        _proposer(
-          _enregistrements?.injoignable ?? false
-              ? 'Sans réseau, Julie ne peut pas lire.'
-              : articles.length == 1 || choisi
-              ? 'Julie n’a pas encore lu cet article.'
-              : 'Julie n’a pas encore lu ces articles.',
-        );
+        final injoignable = _enregistrements?.injoignable ?? false;
+        if (injoignable) _retenir(reprise ?? Duration.zero);
+        if (_avecTelephone) {
+          _echec(
+            injoignable
+                ? _sansReseau
+                : 'Aucune voix française n’est installée sur cet appareil. '
+                      'Vous pouvez en ajouter une dans ses réglages.',
+          );
+        } else {
+          _proposer(
+            injoignable
+                ? _sansReseau
+                : articles.length == 1 || choisi
+                ? 'Julie n’a pas encore lu cet article.'
+                : 'Julie n’a pas encore lu ces articles.',
+          );
+        }
         return;
       }
       _file = [
@@ -192,19 +253,14 @@ class EcouteController extends ChangeNotifier {
       _absents = articles.length - _file.length;
       depuis = _rang = _file.indexOf(premier);
     }
-    // La voix du téléphone ne sert que s'il manque un enregistrement.
-    if (!_toutEnregistre && !await _moteur.preparer()) {
-      if (generation != _generation) return;
-      _echec(
-        'Aucune voix française n’est installée sur cet appareil. Vous pouvez '
-        'en ajouter une dans ses réglages.',
-      );
-      return;
-    }
-    if (generation != _generation) return;
     await _lecteur.preparer();
     await _lecteur.vitesse(_reglages.vitesse);
-    await _depuisArticle(depuis, generation, avecAccueil: _file.length > 1);
+    await _depuisArticle(
+      depuis,
+      generation,
+      avecAccueil: _file.length > 1 && reprise == null,
+      position: reprise ?? Duration.zero,
+    );
   }
 
   /// La voix du téléphone prend la place de Julie ; [toujours] pour ne plus
@@ -218,8 +274,30 @@ class EcouteController extends ChangeNotifier {
 
   void _proposer(String message) {
     _generation++;
-    _proposition = (articles: _file, depuis: _rang, message: message);
+    _proposition = (articles: _demande, depuis: _depuis, message: message);
     _changer(EtatEcoute.arret);
+  }
+
+  /// La place de l'article en cours dans ce qu'on a demandé.
+  int get _depuis {
+    final a = article;
+    return a == null ? 0 : math.max(0, _demande.indexOf(a));
+  }
+
+  void _retenir(Duration position) => _coupure = (
+    articles: _demande,
+    depuis: _depuis,
+    telephone: _avecTelephone,
+    position: position,
+  );
+
+  /// Où l'on en est dans l'enregistrement de l'article ; zéro avec la voix du
+  /// téléphone, ou pendant une phrase de liaison.
+  Duration get _position {
+    final m = _enCours < _morceaux.length ? _morceaux[_enCours] : null;
+    return m != null && m.contenu == _voix[article?.id]?.url
+        ? _lecteur.position
+        : Duration.zero;
   }
 
   bool get _toutEnregistre => _file.every((a) => _voix.containsKey(a.id));
@@ -228,6 +306,7 @@ class EcouteController extends ChangeNotifier {
     int depuis,
     int generation, {
     bool avecAccueil = false,
+    Duration position = Duration.zero,
   }) async {
     _rang = depuis;
     final maintenant = _maintenant();
@@ -255,11 +334,17 @@ class EcouteController extends ChangeNotifier {
     _affame = true;
     _fabrique = false;
     _changer(EtatEcoute.prepare);
-    await _fabriquer(generation);
+    await _fabriquer(
+      generation,
+      position: _morceaux.first.enregistre ? position : Duration.zero,
+    );
   }
 
   /// Garde toujours quelques morceaux d'avance sur la lecture.
-  Future<void> _fabriquer(int generation) async {
+  Future<void> _fabriquer(
+    int generation, {
+    Duration position = Duration.zero,
+  }) async {
     if (_fabrique) return;
     _fabrique = true;
     try {
@@ -279,6 +364,8 @@ class EcouteController extends ChangeNotifier {
         if (generation != _generation) return;
         if (i == 0) {
           await _lecteur.charger(chemin);
+          _chargee = generation;
+          if (position > Duration.zero) await _lecteur.allerA(0, position);
         } else {
           await _lecteur.ajouter(chemin);
         }
@@ -295,10 +382,8 @@ class EcouteController extends ChangeNotifier {
       }
     } on Object catch (e) {
       debugPrint('Écoute interrompue : $e');
-      if (generation == _generation && !await _surPanne()) {
-        _echec(
-          e is VoixIndisponible ? e.message : 'La lecture s’est interrompue.',
-        );
+      if (generation == _generation) {
+        await _surPanne(e is VoixIndisponible ? e.message : _interrompue);
       }
     } finally {
       if (generation == _generation) _fabrique = false;
@@ -342,19 +427,33 @@ class EcouteController extends ChangeNotifier {
   }
 
   /// Un enregistrement ne se charge pas, le plus souvent faute de réseau : la
-  /// voix du téléphone peut reprendre l'article, qui est déjà dans l'app.
-  Future<bool> _surPanne() async {
-    if (!active || _voix.isEmpty) return false;
-    final nom = (voix ?? VoixDuJournal.julie).nom;
-    _voix = const {};
-    if (!_avecTelephone) {
-      _proposer('Le réseau a lâché, $nom s’est arrêtée.');
-      await _lecteur.arreter();
-      return true;
+  /// voix du téléphone peut reprendre l'article, qui est déjà dans l'app. Si
+  /// elle manque ou tombe à son tour, on s'arrête pour [message], en gardant la
+  /// place.
+  Future<void> _surPanne(String message) async {
+    if (!active || _enPanne == _generation) return;
+    final generation = _enPanne = _generation;
+    _retenir(_position);
+    if (_voix.isNotEmpty) {
+      final nom = (voix ?? VoixDuJournal.julie).nom;
+      message = 'Le réseau a lâché, $nom s’est arrêtée.';
+      _voix = const {};
+      if (!_avecTelephone) {
+        _proposer(message);
+        await _lecteur.arreter();
+        return;
+      }
+      final relais = await _moteur.preparer();
+      if (generation != _generation) return;
+      if (relais) {
+        _coupure = null;
+        await _sauter(_rang);
+        return;
+      }
     }
-    if (!await _moteur.preparer()) return false;
-    await _sauter(_rang);
-    return true;
+    _echec(message);
+    await _moteur.arreter();
+    await _lecteur.arreter();
   }
 
   void _surLecture(bool joue) {
@@ -438,6 +537,7 @@ class EcouteController extends ChangeNotifier {
   void effacerErreur() {
     _erreur = null;
     _proposition = null;
+    _coupure = null;
     notifyListeners();
   }
 

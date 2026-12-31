@@ -104,8 +104,9 @@ enum Rang {
       values.lastWhere((r) => jours >= r.jours, orElse: () => profane);
 }
 
-/// La mémoire de lecture. Elle reste sur le téléphone : le journal ne la voit
-/// pas, il reçoit seulement des demandes d'articles, comme d'un navigateur.
+/// La mémoire de lecture, celle des articles ouverts ou écoutés jusqu'au bout.
+/// Elle reste sur le téléphone : le journal ne la voit pas, il reçoit seulement
+/// des demandes d'articles, comme d'un navigateur.
 class Memoire extends ChangeNotifier {
   Memoire(this._store, {DateTime Function()? maintenant})
     : _maintenant = maintenant ?? DateTime.now {
@@ -118,6 +119,15 @@ class Memoire extends ChangeNotifier {
       }
       _jours.addAll((json['jours'] as List? ?? const []).cast<String>());
       _suitesVues.addAll((json['suites'] as List? ?? const []).cast<int>());
+      if (_store.lire(_cleReleve) case {
+        'le': final String le,
+        'versions': final Map versions,
+      }) {
+        for (final MapEntry(:key, :value) in versions.entries) {
+          _versions[int.parse('$key')] = DateTime.parse('$value');
+        }
+        _releveLe = DateTime.parse(le);
+      }
     } on Object catch (e) {
       debugPrint('Mémoire de lecture illisible : $e');
     }
@@ -127,11 +137,19 @@ class Memoire extends ChangeNotifier {
   final DateTime Function() _maintenant;
 
   static const _cle = 'memoire';
+  static const _cleReleve = 'modifies';
   static const _max = 400;
+  static const _portee = Duration(days: 45);
+  static const _parPage = 20;
 
   final _lectures = <int, Lecture>{};
   final _jours = <String>{};
   final _suitesVues = <int>{};
+
+  /// Les articles du site modifiés ces 45 derniers jours, lus ou non, et le
+  /// moment où l'on en a relevé la liste.
+  final _versions = <int, DateTime>{};
+  DateTime? _releveLe;
   List<Changement> _changements = const [];
 
   Set<int> get ouverts => _lectures.keys.toSet();
@@ -140,7 +158,7 @@ class Memoire extends ChangeNotifier {
   int get joursDeLecture => _jours.length;
   Rang get rang => Rang.pour(joursDeLecture);
 
-  /// L'article vient d'être ouvert.
+  /// L'article vient d'être ouvert, ou écouté jusqu'au bout.
   void ouvrir(Article a) {
     final avant = _lectures[a.id];
     final maintenant = _maintenant();
@@ -210,29 +228,65 @@ class Memoire extends ChangeNotifier {
 
   /// Cherche ce qui a changé parmi les articles lus ces 45 derniers jours.
   /// [recents] : les derniers articles parus, où l'on cherche les suites.
+  ///
+  /// Le site donne à tout le monde la même liste d'articles modifiés, puis les
+  /// mêmes pages de [_parPage] articles : il n'apprend pas lesquels ont été lus.
   Future<void> verifier(WpApi api, List<Article> recents) async {
-    final limite = _maintenant().subtract(const Duration(days: 45));
+    final maintenant = _maintenant();
+    final limite = maintenant.subtract(_portee);
     final lues = _lectures.values.where((l) => l.luLe.isAfter(limite)).toList()
       ..sort((a, b) => b.luLe.compareTo(a.luLe));
     if (lues.isEmpty) return;
 
     final trouves = <Changement>[];
     try {
-      final versions = await api.fetchModified([
-        for (final l in lues.take(100)) l.id,
-      ]);
-      final aRelire = [
-        for (final l in lues)
-          if (versions[l.id]?.isAfter(l.modifie) ?? false) l.id,
-      ];
-      if (aRelire.isNotEmpty) {
-        final page = await api.fetchPosts(
-          ids: aRelire.take(20).toList(),
-          perPage: 20,
+      // La veille du dernier relevé : l'heure du téléphone n'est pas celle du
+      // site.
+      final depuis = _releveLe?.subtract(const Duration(days: 1));
+      final modifies = await api.fetchModifies(
+        depuis == null || depuis.isBefore(limite) ? limite : depuis,
+      );
+      _versions
+        ..addAll(modifies)
+        ..removeWhere((_, date) => date.isBefore(limite));
+      _releveLe = maintenant;
+      await _store.ecrire(_cleReleve, {
+        'le': maintenant.toUtc().toIso8601String(),
+        'versions': {
+          for (final MapEntry(:key, :value) in _versions.entries)
+            '$key': value.toUtc().toIso8601String(),
+        },
+      });
+
+      final pages = <int>{};
+      for (final l in lues) {
+        final version = _versions[l.id];
+        if (version == null || !version.isAfter(l.modifie)) continue;
+        final connu = _changements
+            .where((c) => c.article.id == l.id && !c.estUneSuite)
+            .firstOrNull;
+        if (connu != null && !version.isAfter(connu.article.modified)) {
+          trouves.add(connu);
+          continue;
+        }
+        final rang = _versions.values.where((d) => d.isAfter(version)).length;
+        pages.add(rang ~/ _parPage + 1);
+      }
+      // Une retouche générale du site attendra la prochaine vérification.
+      for (final page in (pages.toList()..sort()).take(5)) {
+        final recu = await api.fetchPosts(
+          page: page,
+          perPage: _parPage,
+          parModification: true,
         );
-        for (final a in page.items) {
+        for (final a in recu.items) {
           final l = _lectures[a.id];
-          if (l == null) continue;
+          if (l == null ||
+              l.luLe.isBefore(limite) ||
+              !a.modified.isAfter(l.modifie) ||
+              trouves.any((c) => c.article.id == a.id)) {
+            continue;
+          }
           final nouveaux = lireEdits(a.contentHtml)
               .where((e) => !l.edits.contains(e.entete));
           if (nouveaux.isEmpty) {

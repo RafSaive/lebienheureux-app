@@ -31,33 +31,62 @@ class BarreOnglets extends StatelessWidget {
   /// Le côté où les ranger, l'un sous l'autre ; null en bas.
   final Cote? cote;
 
-  /// L'agrandissement qui laisse chaque nom entier dans [place], le même pour
-  /// tous : jusqu'à cinq noms côte à côte, sur un petit téléphone aussi.
-  TextScaler _echelle(BuildContext context, TextStyle style, double place) {
-    var largeur = 0.0;
-    for (final o in onglets) {
-      final nom = TextPainter(
-        text: TextSpan(text: o.nom, style: style),
-        textDirection: Directionality.of(context),
-        maxLines: 1,
-      )..layout();
-      largeur = math.max(largeur, nom.width);
-      nom.dispose();
+  /// Le blanc à garder de chaque côté d'un nom.
+  static const double _blanc = 1;
+
+  /// La taille des noms dans [place], la même pour tous : celle que demande le
+  /// lecteur, jusqu'à une limite. Un nom trop long passe à la ligne ; les mots
+  /// restent entiers, à cinq de front sur un petit téléphone aussi.
+  ({TextScaler echelle, int lignes}) _taille(
+    BuildContext context,
+    TextStyle style,
+    double place,
+  ) {
+    final voulue = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: grands ? 1.5 : 1.3);
+    double largeur(Iterable<String> textes, TextScaler echelle) {
+      var max = 0.0;
+      for (final t in textes) {
+        final p = TextPainter(
+          text: TextSpan(text: t, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: echelle,
+          maxLines: 1,
+        )..layout();
+        max = math.max(max, p.width);
+        p.dispose();
+      }
+      return max;
     }
-    return MediaQuery.textScalerOf(context).clamp(
-      maxScaleFactor: math.min(
-        grands ? 1.5 : 1.3,
-        math.max(0.5, (place - 2 * _blanc) / largeur),
-      ),
-    );
+
+    final libre = place - 2 * _blanc;
+
+    /// Rétrécit juste ce qu'il faut pour que [textes] tiennent. Une police ne
+    /// grandit pas tout à fait en proportion : on mesure deux fois.
+    TextScaler tenir(Iterable<String> textes) {
+      var facteur = libre / largeur(textes, TextScaler.noScaling);
+      final l = largeur(textes, voulue.clamp(maxScaleFactor: facteur));
+      if (l > libre) facteur *= libre / l;
+      return voulue.clamp(maxScaleFactor: math.max(0.5, facteur));
+    }
+
+    final noms = [for (final o in onglets) o.nom];
+    // Deux points sur cent ne se voient pas : une seule ligne reste préférable.
+    if (largeur(noms, voulue) * 0.98 <= libre) {
+      return (echelle: tenir(noms), lignes: 1);
+    }
+    return (echelle: tenir(noms.expand((n) => n.split(' '))), lignes: 2);
   }
 
-  /// De chaque côté d'un nom.
-  static const double _blanc = 3;
-
   List<Widget> _boutons(BuildContext context, double place) {
-    final style = context.typo.bouton.copyWith(fontSize: grands ? 14.5 : 12.5);
-    final echelle = _echelle(context, style, place);
+    // Tout est dit ici, « texte en gras » du téléphone compris : ce qu'on mesure
+    // est ce qui s'affiche.
+    final style = context.typo.bouton.copyWith(
+      fontSize: grands ? 14.5 : 12.5,
+      letterSpacing: 0,
+      fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+    );
+    final (:echelle, :lignes) = _taille(context, style, place);
     return [
       for (final o in onglets)
         _Bouton(
@@ -66,6 +95,7 @@ class BarreOnglets extends StatelessWidget {
           grand: grands,
           style: style,
           echelle: echelle,
+          lignes: lignes,
           onTap: () {
             HapticFeedback.selectionClick();
             onChoix(o.cle);
@@ -95,6 +125,7 @@ class BarreOnglets extends StatelessWidget {
           top: false,
           child: LayoutBuilder(
             builder: (context, c) => Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (final b in _boutons(context, c.maxWidth / onglets.length))
                   Expanded(child: b),
@@ -114,6 +145,7 @@ class _Bouton extends StatelessWidget {
     required this.grand,
     required this.style,
     required this.echelle,
+    required this.lignes,
     required this.onTap,
   });
 
@@ -122,6 +154,7 @@ class _Bouton extends StatelessWidget {
   final bool grand;
   final TextStyle style;
   final TextScaler echelle;
+  final int lignes;
   final VoidCallback onTap;
 
   @override
@@ -152,7 +185,8 @@ class _Bouton extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 onglet.nom,
-                maxLines: 1,
+                maxLines: lignes,
+                textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 textScaler: echelle,
                 style: style.copyWith(color: couleur),

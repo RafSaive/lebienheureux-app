@@ -118,6 +118,12 @@ class ChoixDuree extends StatelessWidget {
   /// « Tout lire » : absent, on ne choisit qu'une durée.
   final VoidCallback? onTout;
 
+  /// Sur une ligne, quitte à serrer un peu le « 10 min » des petits écrans.
+  static Widget _duree(int minutes) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text('$minutes min', maxLines: 1),
+  );
+
   @override
   Widget build(BuildContext context) {
     final c = context.watch<PauseController>();
@@ -135,14 +141,14 @@ class ChoixDuree extends StatelessWidget {
                     ? FilledButton(
                         style: FilledButton.styleFrom(padding: EdgeInsets.zero),
                         onPressed: () => _choisir(context, minutes),
-                        child: Text('$minutes min'),
+                        child: _duree(minutes),
                       )
                     : OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           padding: EdgeInsets.zero,
                         ),
                         onPressed: () => _choisir(context, minutes),
-                        child: Text('$minutes min'),
+                        child: _duree(minutes),
                       ),
               ),
             ),

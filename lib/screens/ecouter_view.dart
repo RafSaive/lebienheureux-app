@@ -26,7 +26,8 @@ class EcouterView extends StatelessWidget {
   Widget build(BuildContext context) {
     final horloge = context.watch<Horloge>();
     final ecoute = context.watch<EcouteController>();
-    final pause = context.watch<PauseController>().pause;
+    final controleur = context.watch<PauseController>();
+    final pause = controleur.pause;
     final auProgramme =
         !ecoute.active && pause != null && pause.articles.isNotEmpty;
     return RefreshIndicator(
@@ -39,9 +40,18 @@ class EcouterView extends StatelessWidget {
           const SizedBox(height: 20),
           if (ecoute.active)
             const _EnCours()
+          else if (pause == null)
+            _PasDeJournal(onRefresh: onRefresh)
           else if (!auProgramme)
-            _Rien(enCharge: context.watch<FeedController>().loading)
-          else ...[
+            const _ToutEcoute()
+          else if (controleur.finie) ...[
+            const _ToutEcoute('S’il vous reste du temps, on peut continuer.'),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: controleur.encore,
+              child: const Text('Encore une pause'),
+            ),
+          ] else ...[
             Text('Écouter le journal', style: context.typo.titrePage),
             const SizedBox(height: 14),
             const ChoixDuree(),
@@ -54,7 +64,9 @@ class EcouterView extends StatelessWidget {
             const Etiquette(label: 'Au programme'),
             for (final (i, a) in pause.articles.indexed)
               LigneLien(
-                icone: Icons.play_arrow_rounded,
+                icone: controleur.ouvert(a)
+                    ? Icons.check_rounded
+                    : Icons.play_arrow_rounded,
                 titre: a.title,
                 chevron: false,
                 onTap: () =>
@@ -90,6 +102,16 @@ class _EnCours extends StatelessWidget {
           ),
         const SizedBox(height: 6),
         Text(ecoute.article?.title ?? '', style: context.typo.titrePage),
+        if (ecoute.absents > 0) ...[
+          const SizedBox(height: 8),
+          Text(
+            ecoute.absents == 1
+                ? 'Un article de cette pause n’est pas encore enregistré.'
+                : '${ecoute.absents} articles de cette pause ne sont pas '
+                      'encore enregistrés.',
+            style: context.typo.note,
+          ),
+        ],
         const SizedBox(height: 24),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -124,19 +146,38 @@ class _EnCours extends StatelessWidget {
   }
 }
 
-class _Rien extends StatelessWidget {
-  const _Rien({required this.enCharge});
+/// Le journal n'est pas là : il arrive, ou le réseau manque.
+class _PasDeJournal extends StatelessWidget {
+  const _PasDeJournal({required this.onRefresh});
 
-  final bool enCharge;
+  final Future<void> Function() onRefresh;
 
   @override
-  Widget build(BuildContext context) => enCharge
-      ? const Padding(
-          padding: EdgeInsets.all(40),
-          child: Center(child: CircularProgressIndicator()),
-        )
-      : const MotDuCapybara(
-          titre: 'Vous avez tout écouté.',
-          texte: 'Le prochain journal arrive bientôt.',
-        );
+  Widget build(BuildContext context) {
+    final feed = context.watch<FeedController>();
+    return feed.loading
+        ? const Padding(
+            padding: EdgeInsets.all(40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        : CapybaraMessage(
+            title: 'Pas de réseau dans la pièce ?',
+            text:
+                '${feed.error ?? ''}\n'
+                        'Le journal arrive dès que la connexion revient.'
+                    .trim(),
+            action: 'Réessayer',
+            onAction: onRefresh,
+          );
+  }
+}
+
+class _ToutEcoute extends StatelessWidget {
+  const _ToutEcoute([this.texte = 'Le prochain journal arrive bientôt.']);
+
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) =>
+      MotDuCapybara(titre: 'Vous avez tout écouté.', texte: texte);
 }

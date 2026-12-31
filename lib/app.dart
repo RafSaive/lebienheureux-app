@@ -117,13 +117,16 @@ class LebienheureuxApp extends StatelessWidget {
               maintenant: t.maintenant,
               surEcoute: (article, voix) =>
                   c.read<Compteur>().ecoute(article, voix: voix?.nom),
-              surFin: (article, temps, terminee, voix) =>
-                  c.read<Compteur>().finEcoute(
-                    article,
-                    temps,
-                    terminee: terminee,
-                    voix: voix?.nom,
-                  ),
+              surFin: (article, temps, terminee, voix) {
+                // Un article écouté jusqu'au bout est un article lu.
+                if (terminee) c.read<Memoire>().ouvrir(article);
+                c.read<Compteur>().finEcoute(
+                  article,
+                  temps,
+                  terminee: terminee,
+                  voix: voix?.nom,
+                );
+              },
             );
             t.ecranVerrouille?.controleur = ecoute;
             return ecoute;

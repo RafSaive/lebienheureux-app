@@ -153,7 +153,8 @@ class Compteur {
   void defilement(int articles) =>
       _evenement('defilement', {'articles': articles});
 
-  /// Une recherche a servi. Les mots tapés restent dans le téléphone.
+  /// Une recherche a servi. Les mots tapés, eux, ne vont qu'au site, qui y
+  /// répond : ils ne sont pas comptés.
   void recherche({required bool trouve}) =>
       _evenement('recherche', {'trouve': trouve ? 'oui' : 'non'});
 

@@ -33,15 +33,16 @@ class WpApi {
 
   static const _timeout = Duration(seconds: 20);
 
-  /// Articles, du plus récent au plus ancien. Une rubrique inclut ses
-  /// sous-rubriques (« Dossiers » ne contient que des sous-rubriques).
+  /// Articles, du plus récent au plus ancien, ou du dernier modifié au premier
+  /// avec [parModification]. Une rubrique inclut ses sous-rubriques
+  /// (« Dossiers » ne contient que des sous-rubriques).
   Future<ArticlePage> fetchPosts({
     int page = 1,
     int perPage = AppConfig.perPage,
     int? categoryId,
     String? search,
     DateTime? jour,
-    List<int>? ids,
+    bool parModification = false,
   }) async {
     final uri = _endpoint('posts', {
       // La route « author » est désactivée sur le site : on ne l'embarque pas.
@@ -49,7 +50,7 @@ class WpApi {
       'page': '$page',
       'per_page': '$perPage',
       ..._dates(jour, jour),
-      if (ids != null) ...{'include': ids.join(','), 'orderby': 'include'},
+      if (parModification) 'orderby': 'modified',
       if (categoryId != null) ...{
         'categories[terms]': '$categoryId',
         'categories[include_children]': '1',
@@ -111,23 +112,36 @@ class WpApi {
     );
   }
 
-  /// Date de dernière modification d'une série d'articles : de quoi savoir
-  /// lesquels relire, sans rien télécharger d'autre.
-  Future<Map<int, DateTime>> fetchModified(List<int> ids) async {
-    if (ids.isEmpty) return const {};
-    final res = await _get(
-      _endpoint('posts', {
-        '_fields': 'id,modified_gmt',
-        'include': ids.join(','),
-        'per_page': '100',
-      }),
-    );
-    _check(res);
-    final entries = _decodeList(res.body, (json) {
-      final date = DateTime.tryParse('${json['modified_gmt']}Z');
-      return MapEntry(json['id'] as int, date);
-    });
-    return {for (final e in entries) e.key: ?e.value};
+  /// Les articles modifiés depuis [jour], du plus récent au plus ancien : la
+  /// même liste pour tout le monde. Au téléphone d'y retrouver les articles
+  /// déjà lus, sans dire au site lesquels.
+  Future<Map<int, DateTime>> fetchModifies(DateTime jour) async {
+    final versions = <int, DateTime>{};
+    var pages = 1;
+    for (var page = 1; page <= pages && page <= 20; page++) {
+      final res = await _get(
+        _endpoint('posts', {
+          '_fields': 'id,modified_gmt',
+          'orderby': 'modified',
+          'modified_after': '${_jour(jour)}T00:00:00',
+          'page': '$page',
+          'per_page': '100',
+        }),
+      );
+      if (res.statusCode == 400 &&
+          res.body.contains('rest_post_invalid_page_number')) {
+        break;
+      }
+      _check(res);
+      pages = int.tryParse(res.headers['x-wp-totalpages'] ?? '') ?? page;
+      for (final (id, date) in _decodeList(
+        res.body,
+        (j) => (j['id'] as int, DateTime.tryParse('${j['modified_gmt']}Z')),
+      )) {
+        if (date != null) versions.putIfAbsent(id, () => date);
+      }
+    }
+    return versions;
   }
 
   /// Les lectures déposées par la rédaction pour ces articles, la plus récente
@@ -157,15 +171,16 @@ class WpApi {
 
   /// Bornes d'une recherche par jours, à l'heure du journal.
   static Map<String, String> _dates(DateTime? du, DateTime? au) {
-    String jour(DateTime d) =>
-        '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
     return {
       if (du != null)
-        'after': '${jour(DateTime(du.year, du.month, du.day - 1))}T23:59:59',
+        'after': '${_jour(DateTime(du.year, du.month, du.day - 1))}T23:59:59',
       if (au != null)
-        'before': '${jour(DateTime(au.year, au.month, au.day + 1))}T00:00:00',
+        'before': '${_jour(DateTime(au.year, au.month, au.day + 1))}T00:00:00',
     };
   }
+
+  static String _jour(DateTime d) =>
+      '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 
   /// Un article précis (ouvert depuis le widget d'écran d'accueil).
   Future<Article> fetchPost(int id) async {

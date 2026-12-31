@@ -21,7 +21,7 @@ class Concerne {
 
 /// L'onglet « À faire » : ce qui concerne les appareils du lecteur et les
 /// échéances annoncées par les articles. Le tri se fait sur le téléphone, à
-/// partir de l'index des derniers articles ; la liste des appareils n'est
+/// partir de l'index des deux derniers mois ; la liste des appareils n'est
 /// jamais envoyée au site.
 class AFaireController extends ChangeNotifier {
   AFaireController(
@@ -38,6 +38,8 @@ class AFaireController extends ChangeNotifier {
       _faits.addAll((json['faits'] as List? ?? const []).cast<String>());
       _rappels.addAll((json['rappels'] as List? ?? const []).cast<String>());
       _indexLe = DateTime.tryParse('${json['indexLe']}');
+      _completLe = DateTime.tryParse('${json['completLe']}');
+      _couvert = DateTime.tryParse('${json['couvert']}');
     }
     _reglages.addListener(notifyListeners);
   }
@@ -55,15 +57,35 @@ class AFaireController extends ChangeNotifier {
   /// On regarde deux mois en arrière : une vieille faille a déjà eu son temps.
   static const _portee = Duration(days: 60);
 
+  /// L'index se relit en entier une fois par jour ; entre-temps, on n'en
+  /// rattrape que le début.
+  static const _relecture = Duration(days: 1);
+
+  /// Cent titres par page : de quoi couvrir deux mois, même bavards.
+  static const _pagesMax = 20;
+
   List<Article> _index = const [];
   List<Echeance> _echeances = const [];
   final _faits = <String>{};
   final _rappels = <String>{};
   DateTime? _indexLe;
+  DateTime? _completLe;
+
+  /// Jusqu'où l'index remonte sans trou ; null s'il n'est jamais arrivé.
+  DateTime? _couvert;
   bool _charge = false;
 
-  List<Article> get index => _index;
   bool get charge => _charge;
+
+  /// Au moins une partie de l'index est arrivée.
+  bool get aUnIndex => _couvert != null;
+
+  /// L'index s'arrête avant les deux mois : le jour jusqu'où il remonte.
+  DateTime? get incompletDepuis {
+    final c = _couvert;
+    final limite = _maintenant().subtract(_portee);
+    return c != null && c.difference(limite) > _relecture * 2 ? c : null;
+  }
 
   static String cleArticle(int id) => 'a:$id';
   static String cleEcheance(Echeance e) => 'e:${e.id}';
@@ -154,23 +176,12 @@ class AFaireController extends ChangeNotifier {
     final maintenant = _maintenant();
     if (!force &&
         avant != null &&
-        _index.isNotEmpty &&
+        _completLe != null &&
         maintenant.difference(avant) < _fraicheur) {
       _charge = true;
       return;
     }
-    try {
-      final pages = await Future.wait([
-        _api.fetchIndex(rubriques: rubriques),
-        _api.fetchIndex(page: 2, rubriques: rubriques),
-      ]);
-      _index = [for (final p in pages) ...p.items];
-      _indexLe = maintenant;
-      await _store.saveList(_cleIndex, _index);
-      _sauver();
-    } on ApiException {
-      // Hors-ligne : l'index gardé sur le téléphone reste valable.
-    }
+    await _relireIndex(maintenant, rubriques);
     try {
       final page = await _api.fetchPage(AppConfig.pageEcheances);
       final lues = Echeance.lirePage(page.contentHtml);
@@ -184,6 +195,66 @@ class AFaireController extends ChangeNotifier {
     }
     _charge = true;
     notifyListeners();
+  }
+
+  /// Remonte l'index page par page jusqu'à deux mois en arrière. Coupé en
+  /// route, il garde ce qui est arrivé, et l'écran dit jusqu'où.
+  Future<void> _relireIndex(
+    DateTime maintenant,
+    Map<int, String> rubriques,
+  ) async {
+    final limite = maintenant.subtract(_portee);
+    final completLe = _completLe;
+    final aJour =
+        completLe != null && maintenant.difference(completLe) < _relecture;
+    final recus = <int, Article>{};
+    DateTime? bord;
+    var fini = false;
+
+    /// Ce qui vient d'arriver touche l'index gardé : pas de trou entre les deux.
+    bool raccord() =>
+        _couvert != null &&
+        _indexLe != null &&
+        bord != null &&
+        bord.isBefore(_indexLe!);
+
+    try {
+      for (var page = 1; !fini && page <= _pagesMax; page++) {
+        final p = await _api.fetchIndex(
+          page: page,
+          du: limite,
+          rubriques: rubriques,
+        );
+        for (final a in p.items) {
+          recus[a.id] = a;
+          bord = a.date;
+        }
+        fini = page >= p.totalPages;
+        if (aJour && raccord()) break;
+      }
+    } on ApiException {
+      // Hors-ligne : l'index gardé sur le téléphone reste valable.
+    }
+    final dernier = bord;
+    if (dernier == null) return;
+
+    final suite = raccord();
+    _index = [
+      for (final a in recus.values)
+        if (demandeUnGeste(a)) a,
+      if (!fini)
+        for (final a in _index)
+          if (!recus.containsKey(a.id) && a.date.isBefore(dernier)) a,
+    ];
+    _couvert = fini
+        ? limite
+        : suite
+        ? _couvert
+        : dernier;
+    if (fini) _completLe = maintenant;
+    _indexLe = maintenant;
+    await _store.saveList(_cleIndex, _index);
+    _sauver();
   }
 
   /// La page du site complète les échéances embarquées, et les corrige quand
@@ -202,6 +273,8 @@ class AFaireController extends ChangeNotifier {
     'faits': _faits.toList(),
     'rappels': _rappels.toList(),
     'indexLe': _indexLe?.toIso8601String(),
+    'completLe': _completLe?.toIso8601String(),
+    'couvert': _couvert?.toIso8601String(),
   });
 
   @override

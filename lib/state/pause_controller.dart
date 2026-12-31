@@ -59,7 +59,8 @@ class PauseController extends ChangeNotifier {
 
   bool ouvert(Article a) => _memoire.ouverts.contains(a.id);
 
-  /// Tous les articles de la pause ont été ouverts : c'est fini.
+  /// Tous les articles de la pause ont été ouverts, ou écoutés jusqu'au bout :
+  /// c'est fini.
   bool get finie =>
       _pause != null &&
       _pause!.articles.isNotEmpty &&
