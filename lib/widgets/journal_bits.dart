@@ -5,6 +5,7 @@ import '../models/article.dart';
 import '../theme.dart';
 import '../util/dates.dart';
 import 'image_fondue.dart';
+import 'photo_locale.dart';
 import 'touche.dart';
 
 /// Petite pastille rouge du journal : « NOUVEAU · 18 H 27 », « NOUVEL ÉPISODE ».
@@ -148,32 +149,44 @@ class ArticleImage extends StatelessWidget {
     required this.url,
     this.semanticLabel = '',
     this.format = 3 / 2,
+    this.locale = false,
+    this.secours,
   });
 
   final String? url;
   final String semanticLabel;
   final double format;
+  final bool locale;
+  final String? secours;
 
   @override
-  Widget build(BuildContext context) => AspectRatio(
-    aspectRatio: format,
-    child: ColoredBox(
-      color: context.encres.papierCreux,
-      child: url == null
-          ? null
-          : LayoutBuilder(
-              builder: (context, c) => ImageFondue(
-                key: ValueKey(url),
-                image: ResizeImage.resizeIfNeeded(
-                  (c.maxWidth * MediaQuery.devicePixelRatioOf(context)).round(),
-                  null,
-                  CachedNetworkImageProvider(url!),
-                ),
-                semanticLabel: semanticLabel,
-              ),
-            ),
-    ),
-  );
+  Widget build(BuildContext context) => locale && url != null
+      ? PhotoLocale(
+          url: url!,
+          legende: semanticLabel,
+          format: format,
+          secours: secours,
+        )
+      : AspectRatio(
+          aspectRatio: format,
+          child: ColoredBox(
+            color: context.encres.papierCreux,
+            child: url == null
+                ? null
+                : LayoutBuilder(
+                    builder: (context, c) => ImageFondue(
+                      key: ValueKey(url),
+                      image: ResizeImage.resizeIfNeeded(
+                        (c.maxWidth * MediaQuery.devicePixelRatioOf(context))
+                            .round(),
+                        null,
+                        CachedNetworkImageProvider(url!),
+                      ),
+                      semanticLabel: semanticLabel,
+                    ),
+                  ),
+          ),
+        );
 }
 
 /// Fine ligne grise entre deux articles.

@@ -360,7 +360,7 @@ void main() {
         await lireLeLong(t);
         expect(find.byType(AppBar), findsNothing);
         expect(
-          t.getTopLeft(find.byTooltip('Partager')).dx,
+          t.getTopLeft(find.byTooltip('Cet article')).dx,
           greaterThanOrEqualTo(bord),
         );
         await t.tap(find.byType(BackButton));

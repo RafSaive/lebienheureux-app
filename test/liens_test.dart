@@ -212,11 +212,13 @@ void main() {
         await lireLePremier(t);
         const message =
             'Lu sur Le Bien Heureux\u00a0: Le premier\nhttps://cest.lu/6701';
-        await t.tap(find.byTooltip('Partager'));
+        await t.tap(find.byTooltip('Cet article'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Partager'));
         await t.pumpAndSettle();
         expect(partages.single['text'], message);
 
-        final bouton = find.text('ENVOYER L’ARTICLE');
+        final bouton = find.text('Envoyer l’article');
         await t.scrollUntilVisible(
           bouton,
           250,

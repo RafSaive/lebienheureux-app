@@ -93,78 +93,81 @@ void main() {
     });
   });
 
-  testWidgets('la fin d’article montre trois cartes illustrées cliquables', (
-    t,
-  ) async {
-    await lancer(
-      t,
-      client: fakeWordPress([
-        [
-          wpPost(
-            id: 1,
-            title: 'Article principal',
-            imageUrl: 'https://exemple.be/1',
-            categoryId: 1,
-            tags: const [42],
-            content:
-                '<p>Texte avec <a href="https://lebienheureux.be/2026/10/article-3/">'
-                'un lien interne</a>.</p>',
-          ),
-          wpPost(
-            id: 2,
-            title: 'Article juste après',
-            imageUrl: 'https://exemple.be/2',
-            categoryId: 1,
-          ),
-          wpPost(
-            id: 3,
-            title: 'Article cité dans le texte',
-            imageUrl: 'https://exemple.be/3',
-            categoryId: 5,
-          ),
-          wpPost(
-            id: 4,
-            title: 'Article sur le même thème',
-            imageUrl: 'https://exemple.be/4',
-            categoryId: 9,
-            tags: const [42],
-          ),
-          wpPost(
-            id: 5,
-            title: 'Autre actualité',
-            imageUrl: 'https://exemple.be/5',
-            categoryId: 1,
-          ),
-        ],
-      ]),
-    );
+  testWidgets(
+    'le menu de l’article montre trois cartes illustrées cliquables',
+    (t) async {
+      await lancer(
+        t,
+        client: fakeWordPress([
+          [
+            wpPost(
+              id: 1,
+              title: 'Article principal',
+              imageUrl: 'https://exemple.be/1',
+              categoryId: 1,
+              tags: const [42],
+              content:
+                  '<p>Texte avec <a href="https://lebienheureux.be/2026/10/article-3/">'
+                  'un lien interne</a>.</p>',
+            ),
+            wpPost(
+              id: 2,
+              title: 'Article juste après',
+              imageUrl: 'https://exemple.be/2',
+              categoryId: 1,
+            ),
+            wpPost(
+              id: 3,
+              title: 'Article cité dans le texte',
+              imageUrl: 'https://exemple.be/3',
+              categoryId: 5,
+            ),
+            wpPost(
+              id: 4,
+              title: 'Article sur le même thème',
+              imageUrl: 'https://exemple.be/4',
+              categoryId: 9,
+              tags: const [42],
+            ),
+            wpPost(
+              id: 5,
+              title: 'Autre actualité',
+              imageUrl: 'https://exemple.be/5',
+              categoryId: 1,
+            ),
+          ],
+        ]),
+      );
 
-    await t.tap(find.text('Journal'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Article principal'));
-    await t.pumpAndSettle();
+      await t.tap(find.text('Journal'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Article principal'));
+      await t.pumpAndSettle();
 
-    await t.scrollUntilVisible(
-      find.text('POUR PROLONGER CETTE LECTURE'),
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Cet article'));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(
+        find.text('POUR PROLONGER CETTE LECTURE'),
+        250,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await t.pumpAndSettle();
 
-    expect(find.text('CITÉ DANS L’ARTICLE'), findsOneWidget);
-    expect(find.text('SUR LE MÊME SUJET'), findsOneWidget);
-    expect(find.text('MÊME RUBRIQUE'), findsOneWidget);
-    expect(find.text('Article cité dans le texte'), findsOneWidget);
-    // L'article suivant déjà proposé en bas n'est pas répété dans la liste.
-    expect(find.text('Autre actualité'), findsOneWidget);
-    expect(find.byType(ArticleImage), findsAtLeast(3));
+      expect(find.text('CITÉ DANS L’ARTICLE'), findsOneWidget);
+      expect(find.text('SUR LE MÊME SUJET'), findsOneWidget);
+      expect(find.text('MÊME RUBRIQUE'), findsOneWidget);
+      expect(find.text('Article cité dans le texte'), findsOneWidget);
+      // L'article suivant déjà proposé en bas n'est pas répété dans la liste.
+      expect(find.text('Autre actualité'), findsOneWidget);
+      expect(find.byType(ArticleImage), findsAtLeast(3));
 
-    // Toucher une carte ouvre l'article suggéré.
-    await t.tap(find.text('Article cité dans le texte'));
-    await t.pumpAndSettle();
-    expect(find.text('ÉCOUTER L’ARTICLE'), findsOneWidget);
-    expect(find.text('Article cité dans le texte'), findsWidgets);
-  });
+      // Toucher une carte ouvre l'article suggéré.
+      await t.tap(find.text('Article cité dans le texte'));
+      await t.pumpAndSettle();
+      expect(find.byTooltip('Écouter l’article'), findsOneWidget);
+      expect(find.text('Article cité dans le texte'), findsWidgets);
+    },
+  );
 
   testWidgets('un article cité mais absent du téléphone n’est pas demandé', (
     t,
@@ -190,6 +193,8 @@ void main() {
     await t.tap(find.text('Journal'));
     await t.pumpAndSettle();
     await t.tap(find.text('Article principal'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Cet article'));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(
       find.text('POUR PROLONGER CETTE LECTURE'),

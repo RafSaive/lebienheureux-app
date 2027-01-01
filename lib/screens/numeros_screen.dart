@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../ecoute/ecoute_controller.dart';
 import '../models/article.dart';
+import '../models/feuille.dart';
 import '../services/wp_api.dart';
 import '../state/horloge.dart';
 import '../util/dates.dart';
@@ -148,13 +149,17 @@ class _NumeroScreenState extends State<NumeroScreen> {
                   text: 'Le capybara avait pris sa journée.',
                 )
               else
-                UneTile(article: items.first, list: items),
+                UneTile(
+                  feuille: Feuille.numero,
+                  article: items.first,
+                  list: items,
+                ),
             ],
             suite: [
               if (items.isNotEmpty) ...[
                 for (final (i, a) in items.skip(1).indexed) ...[
                   if (i > 0 || deuxPages(context) == null) const Filet(),
-                  TitreTile(article: a, list: items),
+                  TitreTile(feuille: Feuille.numero, article: a, list: items),
                 ],
                 const SizedBox(height: 24),
                 OutlinedButton.icon(

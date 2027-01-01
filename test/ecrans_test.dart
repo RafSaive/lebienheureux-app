@@ -303,7 +303,7 @@ void main() {
         await t.pumpAndSettle();
         await t.tap(titre);
         await t.pumpAndSettle();
-        final bouton = find.text('ÉCOUTER L’ARTICLE');
+        final bouton = find.byTooltip('Écouter l’article');
         await t.ensureVisible(bouton);
         await t.pumpAndSettle();
         await t.tap(bouton);
@@ -331,7 +331,7 @@ void main() {
         await t.pumpAndSettle();
         await t.tap(titre);
         await t.pumpAndSettle();
-        final bouton = find.text('ÉCOUTER L’ARTICLE');
+        final bouton = find.byTooltip('Écouter l’article');
         await t.ensureVisible(bouton);
         await t.pumpAndSettle();
         await t.tap(bouton);

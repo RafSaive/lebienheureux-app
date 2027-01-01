@@ -52,7 +52,7 @@ void main() {
     await t.pumpAndSettle();
 
     await allerEnBas(t);
-    expect(find.text('ARTICLE SUIVANT ›'), findsOneWidget);
+    expect(find.textContaining('PAGE SUIVANTE ·'), findsOneWidget);
     expect(
       find.text('Contenu du deuxième article.', findRichText: true),
       findsNothing,
@@ -61,7 +61,7 @@ void main() {
     // Un petit geste ne change pas d'article par mégarde.
     await t.drag(find.byType(CustomScrollView).last, const Offset(0, -40));
     await t.pumpAndSettle();
-    expect(find.text('ARTICLE SUIVANT ›'), findsOneWidget);
+    expect(find.textContaining('PAGE SUIVANTE ·'), findsOneWidget);
     expect(
       find.text('Contenu du deuxième article.', findRichText: true),
       findsNothing,
@@ -99,7 +99,7 @@ void main() {
       await t.fling(vue, const Offset(0, -500), 6000);
       await t.pumpAndSettle();
     }
-    expect(find.text('ARTICLE SUIVANT ›'), findsOneWidget);
+    expect(find.textContaining('PAGE SUIVANTE ·'), findsOneWidget);
     expect(find.text('Corps B.', findRichText: true), findsNothing);
 
     // Remonter puis redescendre du même geste n'ouvre rien non plus.
@@ -133,7 +133,7 @@ void main() {
     await t.pumpAndSettle();
 
     await allerEnBas(t);
-    expect(find.text('ARTICLE SUIVANT ›'), findsNothing);
+    expect(find.textContaining('PAGE SUIVANTE ·'), findsNothing);
     expect(find.textContaining('Tirez vers le haut'), findsNothing);
 
     await t.drag(find.byType(CustomScrollView).last, const Offset(0, -200));

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../models/article.dart';
+import '../models/feuille.dart';
 import '../screens/article_reader.dart';
 import '../screens/dossier_screen.dart';
 import '../screens/page_screen.dart';
@@ -129,7 +130,7 @@ Future<bool> _ouvrirDansLApp(BuildContext context, CibleInterne cible) async {
       a = await api.fetchBySlug(cible.article!);
     }
     if (a == null || !context.mounted) return false;
-    openArticle(context, [a], a);
+    openArticle(context, [a], a, feuille: Feuille.lien);
     return true;
   } on ApiException {
     return false;
@@ -145,13 +146,17 @@ Future<void> ouvrirArticleParId(
 }) async {
   for (final liste in connus) {
     for (final a in liste) {
-      if (a.id == id && !a.sansTexte) return openArticle(context, liste, a);
+      if (a.id == id && !a.sansTexte) {
+        return openArticle(context, [a], a, feuille: Feuille.lien);
+      }
     }
   }
   final messager = ScaffoldMessenger.of(context);
   try {
     final a = await context.read<WpApi>().fetchPost(id);
-    if (context.mounted) openArticle(context, [a], a);
+    if (context.mounted) {
+      openArticle(context, [a], a, feuille: Feuille.lien);
+    }
   } on ApiException catch (e) {
     messager.showSnackBar(SnackBar(content: Text(e.message)));
   }

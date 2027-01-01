@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/article.dart';
+import '../models/feuille.dart';
+import '../widgets/coin_corne.dart';
 import '../models/pli.dart';
 import '../state/feed_controller.dart';
 import '../state/horloge.dart';
@@ -310,6 +312,8 @@ class _PoigneeState extends State<Poignee> {
           child: Stack(
             children: [
               if (deplier)
+                const Positioned(top: 0, right: 0, child: Coin(taille: 15)),
+              if (deplier)
                 Align(
                   alignment: Alignment.topCenter,
                   child: Container(
@@ -387,6 +391,7 @@ class Vedette extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = article.imageUrl ?? article.thumbUrl;
     return TuileArticle(
+      feuille: Feuille.numero,
       list: articles,
       article: article,
       child: Column(
@@ -496,6 +501,7 @@ class LigneTitre extends StatelessWidget {
       ],
     );
     return TuileArticle(
+      feuille: Feuille.pli,
       list: articles,
       article: article,
       child: Container(

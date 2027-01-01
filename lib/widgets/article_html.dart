@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
@@ -11,7 +10,7 @@ import '../services/lexique.dart';
 import '../services/liens.dart';
 import '../theme.dart';
 import '../util/html_text.dart';
-import 'image_fondue.dart';
+import 'photo_locale.dart';
 import 'touche.dart';
 
 /// Contenu HTML d'un article ou d'une page, mis en forme comme sur le site.
@@ -520,21 +519,16 @@ class _TexteCellule extends StatelessWidget {
 /// Les images du texte passent par le même cache que les autres : celles du
 /// journal emporté s'affichent sans réseau.
 class _ImagesGardees extends WidgetFactory {
-  @override
-  ImageProvider? imageProviderFromNetwork(String url) =>
-      url.isEmpty ? null : CachedNetworkImageProvider(url);
-
   /// Le même fondu qu'ailleurs dans le journal.
   @override
   Widget? buildImageWidget(BuildTree tree, ImageSource src) {
     if (!src.url.startsWith('http')) return super.buildImageWidget(tree, src);
     final legende = src.image?.alt ?? src.image?.title;
-    return ImageFondue(
-      image: imageProviderFromNetwork(src.url)!,
+    return PhotoLocale(
+      url: src.url,
       fit: BoxFit.fill,
-      semanticLabel: legende,
-      excludeFromSemantics: legende == null,
-      siPanne: (context) =>
+      legende: legende,
+      absente: (context) =>
           onErrorBuilder(context, tree, null, src) ?? const SizedBox.shrink(),
     );
   }

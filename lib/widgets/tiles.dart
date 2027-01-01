@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../models/article.dart';
+import '../models/feuille.dart';
+import 'coin_corne.dart';
 import '../screens/article_reader.dart';
 import '../theme.dart';
 import '../util/garde_place.dart';
@@ -8,13 +10,19 @@ import 'journal_bits.dart';
 import 'touche.dart';
 
 /// Ouvre un article ; on peut ensuite glisser vers les articles voisins de [list].
-void openArticle(BuildContext context, List<Article> list, Article article) {
+void openArticle(
+  BuildContext context,
+  List<Article> list,
+  Article article, {
+  Feuille feuille = Feuille.liste,
+}) {
   ArticleTouche(article.id, context).dispatch(context);
   final index = list.indexWhere((a) => a.id == article.id);
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => ArticleReader(
-        articles: index < 0 ? [article] : list,
+        articles: index < 0 ? [article] : List<Article>.unmodifiable(list),
+        feuille: feuille,
         initialIndex: index < 0 ? 0 : index,
       ),
     ),
@@ -28,18 +36,20 @@ class TuileArticle extends StatelessWidget {
     required this.list,
     required this.article,
     required this.child,
+    this.feuille = Feuille.liste,
   });
 
   final List<Article> list;
+  final Feuille feuille;
   final Article article;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Touche(
-    onTap: () => openArticle(context, list, article),
+    onTap: () => openArticle(context, list, article, feuille: feuille),
     splashColor: context.encres.papierCreux,
     highlightColor: context.encres.papierCreux.withValues(alpha: 0.5),
-    child: child,
+    child: CoinCorne(id: article.id, child: child),
   );
 }
 
@@ -51,17 +61,20 @@ class UneTile extends StatelessWidget {
     required this.list,
     this.pastille,
     this.pale = false,
+    this.feuille = Feuille.liste,
   });
 
   final Article article;
   final List<Article> list;
   final String? pastille;
   final bool pale;
+  final Feuille feuille;
 
   @override
   Widget build(BuildContext context) {
     final e = context.encres;
     return TuileArticle(
+      feuille: feuille,
       list: list,
       article: article,
       child: Column(
@@ -113,6 +126,7 @@ class TitreTile extends StatelessWidget {
     this.resume = false,
     this.pastille,
     this.pale = false,
+    this.feuille = Feuille.liste,
   });
 
   final Article article;
@@ -120,11 +134,13 @@ class TitreTile extends StatelessWidget {
   final bool resume;
   final String? pastille;
   final bool pale;
+  final Feuille feuille;
 
   @override
   Widget build(BuildContext context) {
     final e = context.encres;
     return TuileArticle(
+      feuille: feuille,
       list: list,
       article: article,
       child: Column(
@@ -210,9 +226,11 @@ class AvecVignette extends StatelessWidget {
     required this.article,
     required this.child,
     this.pale = false,
+    this.locale = false,
   });
 
   final Article article;
+  final bool locale;
   final Widget child;
 
   /// Un article déjà lu : sa photo pâlit avec son titre.
@@ -231,7 +249,11 @@ class AvecVignette extends StatelessWidget {
     if (url == null) return child;
     final photo = Opacity(
       opacity: pale ? palie : 1,
-      child: ArticleImage(url: url, semanticLabel: article.imageAlt),
+      child: ArticleImage(
+        url: url,
+        semanticLabel: article.imageAlt,
+        locale: locale,
+      ),
     );
     if (!petite) {
       return Column(
