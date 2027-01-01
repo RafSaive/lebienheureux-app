@@ -13,10 +13,13 @@ import '../models/article.dart';
 import '../ecoute/ecoute_controller.dart';
 import '../services/compteur.dart';
 import '../services/liens.dart';
+import '../services/prolonger.dart';
 import '../services/wp_api.dart';
 import '../state/dossiers_controller.dart';
 import '../state/favorites_controller.dart';
+import '../state/feed_controller.dart';
 import '../state/horloge.dart';
+import '../state/journal_controller.dart';
 import '../state/memoire.dart';
 import '../state/reglages.dart';
 import '../theme.dart';
@@ -31,6 +34,7 @@ import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/manchette.dart';
 import '../widgets/mise_en_page.dart';
+import '../widgets/tiles.dart';
 import 'dossier_screen.dart';
 import 'dossiers_view.dart';
 import '../widgets/touche.dart';
@@ -752,11 +756,23 @@ class _Footer extends StatelessWidget {
       children: [
         Filet(color: context.encres.encre, margin: 20),
         Text(
-          'Fin de l’article. Bonne fin de pause !',
+          'Fin de l’article. Bonne fin de pause\u00a0!',
           textAlign: TextAlign.center,
           style: context.typo.chapo.copyWith(fontSize: 18),
         ),
-        const SizedBox(height: 16),
+        _Prolonger(article: article, exclureId: next?.id),
+        _InsertDossier(article: article),
+        const Etiquette(label: 'Écrire au capybara'),
+        CourrierDuCapybara(article: article),
+        const SizedBox(height: 6),
+        Text(
+          'Une phrase vous a plu\u00a0? Restez appuyé dessus, puis «\u00a0En faire une '
+          'carte\u00a0».',
+          style: context.typo.note,
+        ),
+        const SizedBox(height: 22),
+        _NewsletterCard(articleLink: article.link),
+        const SizedBox(height: 10),
         Center(
           child: TextButton(
             onPressed: () => ouvrirDehors(Uri.parse(article.link)),
@@ -772,19 +788,8 @@ class _Footer extends StatelessWidget {
             ),
           ),
         ),
-        _InsertDossier(article: article),
-        const Etiquette(label: 'Écrire au capybara'),
-        CourrierDuCapybara(article: article),
-        const SizedBox(height: 6),
-        Text(
-          'Une phrase vous a plu ? Restez appuyé dessus, puis « En faire une '
-          'carte ».',
-          style: context.typo.note,
-        ),
-        const SizedBox(height: 22),
-        _NewsletterCard(articleLink: article.link),
         if (next != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Touche(
             onTap: onNext,
             child: Container(
@@ -793,26 +798,171 @@ class _Footer extends StatelessWidget {
                 color: context.encres.papierCreux,
                 border: Border.all(color: context.encres.filet),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'ARTICLE SUIVANT ›',
-                    style: context.typo.etiquette.copyWith(
-                      fontSize: 12,
-                      color: context.encres.rouge,
+              child: AvecVignette(
+                article: next!,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ARTICLE SUIVANT ›',
+                      style: context.typo.etiquette.copyWith(
+                        fontSize: 12,
+                        color: context.encres.rouge,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(next!.title, style: context.typo.titreCarte),
-                  const SizedBox(height: 4),
-                  Text('ou glissez vers la gauche', style: context.typo.credit),
-                ],
+                    const SizedBox(height: 6),
+                    Text(next!.title, style: context.typo.titreCarte),
+                    const SizedBox(height: 4),
+                    Text(
+                      'ou glissez vers la gauche',
+                      style: context.typo.credit,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ],
       ],
+    );
+  }
+}
+
+/// « Pour prolonger cette lecture » : jusqu'à trois articles reliés, avec leur
+/// photo et la raison de la suggestion.
+class _Prolonger extends StatefulWidget {
+  const _Prolonger({required this.article, this.exclureId});
+
+  final Article article;
+  final int? exclureId;
+
+  @override
+  State<_Prolonger> createState() => _ProlongerState();
+}
+
+class _ProlongerState extends State<_Prolonger> {
+  final _citesCharges = <Article>[];
+  bool _cherche = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _chargerCite());
+  }
+
+  Future<void> _chargerCite() async {
+    if (_cherche || !mounted) return;
+    _cherche = true;
+    final slugs = slugsCites(widget.article);
+    if (slugs.isEmpty) return;
+    final connus = _connus(context);
+    final deja = {
+      for (final a in connus) ?CibleInterne.lire(Uri.parse(a.link))?.article,
+    };
+    final manquant = slugs.where((s) => !deja.contains(s)).firstOrNull;
+    if (manquant == null) return;
+    try {
+      final a = await context.read<WpApi>().fetchBySlug(manquant);
+      if (a != null && mounted) setState(() => _citesCharges.add(a));
+    } on ApiException {
+      // Hors-ligne : on se contente des articles déjà sur l'appareil.
+    }
+  }
+
+  List<Article> _connus(BuildContext context) {
+    final feed = Provider.of<FeedController?>(context, listen: false);
+    final journal = Provider.of<JournalController?>(context, listen: false);
+    return [
+      ...?feed?.articles,
+      if (journal != null)
+        for (final slug in AppConfig.homeSections) ...journal.section(slug),
+      ..._citesCharges,
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dossiers = context.watch<DossiersController>();
+    final memoire = context.watch<Memoire>();
+    final dossier = dossiers.pour(widget.article);
+    final suggestions = choisirProlongements(
+      article: widget.article,
+      connus: _connus(context),
+      ouverts: memoire.ouverts,
+      dossierId: dossier?.id,
+      exclus: {?widget.exclureId},
+    );
+    if (suggestions.isEmpty) return const SizedBox.shrink();
+    final liste = [for (final s in suggestions) s.article];
+    final grand = MediaQuery.textScalerOf(context).scale(10) > 12;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Etiquette(label: 'Pour prolonger cette lecture'),
+        for (final (i, s) in suggestions.indexed) ...[
+          if (i > 0) const Filet(margin: 12),
+          _CarteProlonger(suggestion: s, liste: liste, grand: grand),
+        ],
+      ],
+    );
+  }
+}
+
+class _CarteProlonger extends StatelessWidget {
+  const _CarteProlonger({
+    required this.suggestion,
+    required this.liste,
+    required this.grand,
+  });
+
+  final Suggestion suggestion;
+  final List<Article> liste;
+  final bool grand;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = suggestion.article;
+    final url = grand ? a.imageUrl ?? a.thumbUrl : a.thumbUrl ?? a.imageUrl;
+    final texte = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          suggestion.raison.libelle.toUpperCase(),
+          style: context.typo.signe.copyWith(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.4,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(a.title, style: context.typo.titreCarte.copyWith(fontSize: 18)),
+      ],
+    );
+    return Touche(
+      onTap: () => openArticle(context, liste, a),
+      child: url == null
+          ? texte
+          : grand
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ArticleImage(url: url, semanticLabel: a.imageAlt),
+                const SizedBox(height: 8),
+                texte,
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: ArticleImage(url: url, semanticLabel: a.imageAlt),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: texte),
+              ],
+            ),
     );
   }
 }
