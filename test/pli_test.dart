@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import 'package:http/testing.dart';
+import 'package:http/http.dart' as http;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -39,6 +44,59 @@ void main() {
     await chargerPolices();
   });
   setUp(mockHomeWidget);
+
+  testWidgets('Rien de neuf, le numéro complet reste ouvert au lecteur', (
+    t,
+  ) async {
+    await lancer(
+      t,
+      telephone: faux(maintenant: heure(20)),
+      client: fakeWordPress([
+        [wpPost(id: 1, title: 'La seule nouvelle', date: heure(16))],
+      ]),
+      reglages: {
+        'accueil_fait': true,
+        'memoire': jsonEncode({
+          'vuLe': heure(18).toIso8601String(),
+          'visiteAvant': heure(18).toIso8601String(),
+        }),
+      },
+    );
+    expect(find.text('Le journal est à jour'), findsOne);
+    expect(find.text('Déplier'), findsNothing);
+    await t.tap(find.text('Voir le titre'));
+    await t.pumpAndSettle();
+    expect(find.text('La seule nouvelle'), findsOne);
+  });
+
+  testWidgets(
+    'Sans réseau ni photo, une copie datée reste lisible et Secours accessible',
+    (t) async {
+      await lancer(
+        t,
+        telephone: faux(maintenant: heure(20)),
+        client: MockClient(
+          (_) async => throw http.ClientException('Hors réseau'),
+        ),
+        reglages: {
+          'accueil_fait': true,
+          'list:home': jsonEncode([
+            article(1, titre: 'Le journal emporté').toJson(),
+          ]),
+        },
+      );
+      expect(find.textContaining('Hors ligne'), findsOne);
+      expect(find.byType(ArticleImage), findsNothing);
+      await t.tap(find.text('Le journal emporté'));
+      await t.pumpAndSettle();
+      expect(find.text('Contenu.', findRichText: true), findsOne);
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Secours'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Secours'), findsWidgets);
+    },
+  );
 
   testWidgets(
     'La poignée se lève au relâcher, le défilement ne la déclenche pas',

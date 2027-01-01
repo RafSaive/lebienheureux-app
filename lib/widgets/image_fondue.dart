@@ -23,7 +23,7 @@ class ImageFondue extends StatefulWidget {
   /// Ce qui s'affiche quand l'image n'arrive pas.
   final WidgetBuilder? siPanne;
 
-  static const duree = Duration(milliseconds: 420);
+  static const duree = Duration(milliseconds: 180);
 
   @override
   State<ImageFondue> createState() => _ImageFondueState();

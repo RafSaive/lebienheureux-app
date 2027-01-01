@@ -225,7 +225,8 @@ void main() {
         expect(t.getTopLeft(suivant).dx, greaterThan(pli + 15));
         expect(ecritSur(t, pli, haut: page), isEmpty);
 
-        await toucher(t, 'Journal');
+        await t.tap(find.byType(BackButton));
+        await t.pumpAndSettle();
         await lireLeLong(t);
         final texte = find.textContaining('Paragraphe 0.', findRichText: true);
         expect(t.getTopLeft(texte.first).dx, greaterThan(pli + 15));

@@ -56,16 +56,23 @@ class Couverture extends StatelessWidget {
     }
     final pli = Pli(articles, date, memoire.derniereVisite);
     final numero = pli.complet.articles;
-    final complet = pli.premier.articles.isEmpty;
-    final selection = complet ? pli.complet : pli.premier;
+    final aJour = pli.premier.articles.isEmpty && !flux.offline;
+    final selection = pli.premier.articles.isEmpty ? pli.complet : pli.premier;
     final suite = selection.articles
         .where((a) => a.id != pli.une.id)
         .firstOrNull;
     final ouvert = deuxPages(context) != null;
-    final reprise = articles.where((a) {
-      final position = memoire.lecture(a.id)?.position ?? 0;
-      return position > 0 && position < .98;
-    }).firstOrNull;
+    final enCours =
+        articles.where((a) {
+          final position = memoire.lecture(a.id)?.position ?? 0;
+          return position > .05 && position < .85;
+        }).toList()..sort(
+          (a, b) => memoire
+              .lecture(b.id)!
+              .luLe
+              .compareTo(memoire.lecture(a.id)!.luLe),
+        );
+    final reprise = enCours.firstOrNull;
     // Si la première page ne suffit pas, demander la suite de la journée
     // entière, indépendamment de l'article que le lecteur ouvrira.
     if (articles.length == numero.length &&
@@ -98,6 +105,63 @@ class Couverture extends StatelessWidget {
       );
     }
 
+    if (aJour) {
+      final edition = context.read<Horloge>().moment.libelle;
+      return RefreshIndicator(
+        onRefresh: rafraichir,
+        child: DoublePage(
+          nom: 'a-jour',
+          marge: ouvert
+              ? 16
+              : margeLaterale(context).clamp(22, double.infinity),
+          debut: [
+            Text(edition.toUpperCase(), style: context.typo.rubrique),
+            const SizedBox(height: 8),
+            Text(
+              'Le journal est à jour',
+              style: context.typo.titreUne.copyWith(
+                fontSize: 33,
+                height: 1.04,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Aucun nouvel article depuis votre dernière visite.',
+              style: context.typo.resume.copyWith(fontSize: 18),
+            ),
+            const SizedBox(height: 14),
+            LigneTitre(article: numero.first, articles: numero, grand: true),
+          ],
+          suite: [
+            _Porte(
+              numero.length == 1
+                  ? 'Voir le titre'
+                  : 'Voir les ${titres(numero.length)}',
+              Icons.newspaper_outlined,
+              deplier,
+            ),
+            if (reprise != null)
+              _Porte(
+                'Reprendre ma lecture',
+                Icons.auto_stories_outlined,
+                () => openArticle(context, articles, reprise),
+              ),
+            _Porte(
+              'Le numéro d’hier',
+              Icons.calendar_today_outlined,
+              () => ouvrirNumero(
+                context,
+                DateTime(date.year, date.month, date.day - 1),
+              ),
+            ),
+            _Porte('Tout le journal', Icons.menu_book_outlined, tout),
+            const SizedBox(height: 16),
+            _Durees(pause),
+          ],
+        ),
+      );
+    }
     final dateStyle = context.typo.rubrique.copyWith(
       fontSize: 12.5,
       color: e.titre,
@@ -137,16 +201,8 @@ class Couverture extends StatelessWidget {
     ];
     final dessous = [
       if (ouvert) const SizedBox(height: 10),
-      if (complet) ...[
-        Text(pli.annonce, style: context.typo.titreCarte),
-        if (reprise != null)
-          TextButton(
-            onPressed: () => openArticle(context, articles, reprise),
-            child: Text('Reprendre « ${reprise.title} »'),
-          ),
-      ],
       Poignee(
-        texte: complet ? titres(numero.length) : pli.annonce,
+        texte: flux.offline ? titres(numero.length) : pli.annonce,
         action: 'Déplier',
         ouvrir: deplier,
       ),
@@ -610,7 +666,14 @@ class _LesTitresState extends State<LesTitres> {
       appBar: AppBar(
         centerTitle: false,
         titleSpacing: 0,
-        title: const Text('Journal'),
+        title: Text(
+          'Journal',
+          style: context.typo.bouton.copyWith(color: context.encres.titre),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(color: context.encres.filet),
+        ),
         actions: [
           IconButton(
             tooltip: 'La collection',

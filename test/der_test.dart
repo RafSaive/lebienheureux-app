@@ -44,8 +44,9 @@ void main() {
       final vue = find.byType(CustomScrollView).last;
       for (var i = 0; i < 8; i++) {
         if (t.widget<CustomScrollView>(vue).controller!.position.extentAfter <=
-            1)
+            1) {
           break;
+        }
         await t.fling(vue, const Offset(0, -550), 6000);
         await t.pumpAndSettle();
       }
@@ -63,6 +64,27 @@ void main() {
       await t.tap(find.text('Refermer le journal'));
       await t.pumpAndSettle();
       expect(find.text('Déplier'), findsOne);
+    },
+    variant: TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
+  testWidgets(
+    'Le bord gauche est réservé au retour, le centre permet de terminer',
+    (t) async {
+      await feuille(t);
+      await t.dragFrom(const Offset(12, 300), const Offset(-140, 0));
+      await t.pumpAndSettle();
+      expect(find.byType(LaDer), findsNothing);
+      final geste = await t.startGesture(const Offset(260, 300));
+      await geste.moveBy(const Offset(-170, 0));
+      await t.pump();
+      expect(find.byType(LaDer), findsNothing);
+      await geste.up();
+      await t.pumpAndSettle();
+      expect(find.byType(LaDer), findsOne);
     },
     variant: TargetPlatformVariant({
       TargetPlatform.android,

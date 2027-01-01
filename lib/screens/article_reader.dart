@@ -220,16 +220,23 @@ class _ArticleReaderState extends State<ArticleReader> {
               preferredSize: Size.fromHeight(commandesLarges ? 112 : 56),
               child: SafeArea(
                 bottom: false,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    barre,
-                    if (commandesLarges)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: commandes,
-                      ),
-                  ],
+                child: IconButtonTheme(
+                  data: IconButtonThemeData(
+                    style: IconButton.styleFrom(
+                      minimumSize: Size.square(confort ? 56 : 48),
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      barre,
+                      if (commandesLarges)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: commandes,
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -691,11 +698,15 @@ class _ArticleViewState extends State<ArticleView> {
             bottom: 12,
             child: _Reprise(
               onDebut: () {
-                _scroll.animateTo(
-                  0,
-                  duration: const Duration(milliseconds: 350),
-                  curve: Curves.easeOut,
-                );
+                if (MediaQuery.disableAnimationsOf(context)) {
+                  _scroll.jumpTo(0);
+                } else {
+                  _scroll.animateTo(
+                    0,
+                    duration: tempsDuPli(context),
+                    curve: Curves.easeOut,
+                  );
+                }
                 setState(() => _repris = false);
               },
               onFermer: () => setState(() => _repris = false),

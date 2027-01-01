@@ -351,12 +351,22 @@ class _HomeShellState extends State<HomeShell> {
                   onPressed: () => _montrer(onglet, _couverture),
                 ),
                 centerTitle: false,
-                title: const Text('Le journal'),
+                titleSpacing: 0,
+                title: Text(
+                  'Journal',
+                  style: context.typo.bouton.copyWith(
+                    color: context.encres.titre,
+                  ),
+                ),
                 actions: [
                   IconButton(
                     tooltip: 'Taille du texte',
                     onPressed: () => tailleDuTexte(context),
-                    icon: const Icon(Icons.text_fields),
+                    icon: Text(
+                      'Aa',
+                      textScaler: TextScaler.noScaling,
+                      style: context.typo.titreCarte.copyWith(fontSize: 23),
+                    ),
                   ),
                 ],
               )

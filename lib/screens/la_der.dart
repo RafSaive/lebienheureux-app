@@ -47,7 +47,14 @@ class _LaDerState extends State<LaDer> {
       appBar: AppBar(
         centerTitle: false,
         titleSpacing: 0,
-        title: const Text('La der'),
+        title: Text(
+          'La der',
+          style: context.typo.bouton.copyWith(color: e.titre),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(color: e.filet),
+        ),
       ),
       body: SafeArea(
         top: false,
