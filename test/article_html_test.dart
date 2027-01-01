@@ -152,4 +152,116 @@ void main() {
       expect(find.byType(FicheTableau), findsOneWidget);
     });
   });
+
+  group('touches éditoriales', () {
+    testWidgets('« En bref » devient un coupon pointillé avec bouton Copier', (
+      t,
+    ) async {
+      String? copie;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (appel) async {
+            if (appel.method == 'Clipboard.setData') {
+              copie = (appel.arguments as Map)['text'] as String?;
+            }
+            return null;
+          });
+
+      await monter(
+        t,
+        '<p>Introduction.</p>'
+        '<h2>En bref</h2>'
+        '<ul><li>Premier point clé.</li><li>Deuxième point utile.</li></ul>'
+        '<p>Suite du texte.</p>',
+      );
+
+      expect(find.byType(CouponEnBref), findsOneWidget);
+      expect(find.text('EN BREF'), findsOneWidget);
+      expect(find.byIcon(Icons.content_cut), findsOneWidget);
+      expect(find.text('Premier point clé.'), findsOneWidget);
+      expect(find.text('Deuxième point utile.'), findsOneWidget);
+
+      await t.tap(find.text('Copier'));
+      await t.pump();
+      expect(copie, 'En bref\n• Premier point clé.\n• Deuxième point utile.');
+      expect(find.text('Copié'), findsOneWidget);
+
+      await t.pump(const Duration(seconds: 3));
+      expect(find.text('Copier'), findsOneWidget);
+    });
+
+    testWidgets('un bloc de code propose un bouton Copier', (t) async {
+      String? copie;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (appel) async {
+            if (appel.method == 'Clipboard.setData') {
+              copie = (appel.arguments as Map)['text'] as String?;
+            }
+            return null;
+          });
+
+      await monter(
+        t,
+        '<pre><code>curl -s https://lebienheureux.be/feed/</code></pre>',
+      );
+
+      expect(find.byType(BlocCode), findsOneWidget);
+      await t.tap(find.text('Copier'));
+      await t.pump();
+      expect(copie, 'curl -s https://lebienheureux.be/feed/');
+      expect(find.text('Copié'), findsOneWidget);
+      await t.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('les liens sont soulignés et les puces sont rouges', (t) async {
+      await monter(
+        t,
+        '<p>Voir <a href="https://exemple.be">ce lien</a>.</p>'
+        '<ul><li>Un élément</li></ul>'
+        '<ol><li>Premier</li></ol>',
+      );
+
+      // Le lien est rouge et souligné.
+      final encres = Encres.jour();
+      final liens = [
+        for (final e in find.byType(RichText).evaluate())
+          if (e.widget case RichText(:final text))
+            if (text.toPlainText().contains('ce lien')) text,
+      ];
+      expect(liens, isNotEmpty);
+      bool aLienSouligne(InlineSpan span) {
+        if (span is TextSpan) {
+          if ((span.text ?? '').contains('ce lien') &&
+              span.style?.decoration == TextDecoration.underline &&
+              span.style?.color == encres.rouge) {
+            return true;
+          }
+          return span.children?.any(aLienSouligne) ?? false;
+        }
+        return false;
+      }
+
+      expect(liens.any(aLienSouligne), isTrue);
+
+      // Les puces et numéros reprennent le rouge du journal.
+      final puce = t.widget<Text>(find.text('•'));
+      expect(puce.style?.color, encres.rouge);
+      final numero = t.widget<Text>(find.text('1.'));
+      expect(numero.style?.color, encres.rouge);
+    });
+
+    testWidgets('le coupon En bref ne déborde pas sur petit écran × 2', (
+      t,
+    ) async {
+      await monter(
+        t,
+        '<h3>En bref</h3>'
+        '<ul><li>Les standards publics peuvent raccrocher aux robots.</li></ul>',
+        taille: const Size(320, 568),
+        echelle: 2.0,
+        nuit: true,
+      );
+
+      expect(find.byType(CouponEnBref), findsOneWidget);
+    });
+  });
 }

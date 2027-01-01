@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:provider/provider.dart';
 
@@ -36,9 +38,18 @@ class ArticleHtml extends StatefulWidget {
 class _ArticleHtmlState extends State<ArticleHtml> {
   late String _html = _preparer();
 
+  static final _enBref = RegExp(
+    r'<h[23][^>]*>\s*(?:<[^>]+>\s*)*En\s+bref(?:\s*:|\s*\u00a0:)?\s*(?:</[^>]+>\s*)*</h[23]>\s*(<ul\b[^>]*>[\s\S]*?</ul>)',
+    caseSensitive: false,
+  );
+
   String _preparer() {
-    final html = insecablesHtml(widget.html);
-    return widget.lexique ? context.read<Lexique>().souligner(html) : html;
+    var html = insecablesHtml(widget.html);
+    if (widget.lexique) html = context.read<Lexique>().souligner(html);
+    return html.replaceAllMapped(
+      _enBref,
+      (m) => '<aside class="lbn-coupon">${m.group(1)}</aside>',
+    );
   }
 
   @override
@@ -64,6 +75,11 @@ class _ArticleHtmlState extends State<ArticleHtml> {
         switch (element.localName) {
           case 'table':
             return _construireTableau(element);
+          case 'aside' when element.classes.contains('lbn-coupon'):
+            return _construireCoupon(element);
+          case 'pre':
+            final code = element.text.replaceAll('\r\n', '\n').trimRight();
+            return code.trim().isEmpty ? null : BlocCode(code: code);
           case 'iframe':
             return CarteExterne.depuisIframe(element.attributes);
           case 'video':
@@ -103,7 +119,13 @@ class _ArticleHtmlState extends State<ArticleHtml> {
           'color': _css(e.encre),
           'text-decoration': 'underline dotted ${_css(e.rouge)}',
         },
-        'a' => {'color': rouge, 'text-decoration': 'none'},
+        'a' => {'color': rouge, 'text-decoration': 'underline'},
+        'code' => {
+          'font-family': 'monospace',
+          'font-size': '15px',
+          'background-color': _css(e.papierCreux),
+          'padding': '1px 4px',
+        },
         'strong' || 'b' => const {'font-weight': '600'},
         'li' => const {'margin': '0 0 8px'},
         'figure' => const {'margin': '20px 0'},
@@ -210,6 +232,21 @@ class _ArticleHtmlState extends State<ArticleHtml> {
     }
     if (lignes.isEmpty) return null;
     return TableauJournal(entetes: entetes, lignes: lignes);
+  }
+
+  static Widget? _construireCoupon(dynamic element) {
+    final points = <CelluleTableau>[
+      for (final li in element.querySelectorAll('li') as List)
+        if ('${li.text}'.trim().replaceAll(_espaces, ' ') case final texte
+            when texte.isNotEmpty)
+          CelluleTableau(
+            texte: texte,
+            html: '${li.innerHtml}'.trim(),
+            riche: li.querySelector('a, strong, b, em, i, code') != null,
+          ),
+    ];
+    if (points.isEmpty) return null;
+    return CouponEnBref(points: points);
   }
 }
 
@@ -494,6 +531,308 @@ class _ImagesGardees extends WidgetFactory {
       excludeFromSemantics: legende == null,
       siPanne: (context) =>
           onErrorBuilder(context, tree, null, src) ?? const SizedBox.shrink(),
+    );
+  }
+
+  /// Puces et numéros de liste dans le rouge du journal.
+  @override
+  Widget? buildListMarker(
+    BuildTree tree,
+    InheritedProperties resolved,
+    String listStyleType,
+    int index,
+  ) {
+    if (listStyleType == 'none') return null;
+    final numero = getListMarkerText(listStyleType, index);
+    return Builder(
+      builder: (context) {
+        final e = context.encres;
+        final style = context.typo.corps.copyWith(
+          color: e.rouge,
+          fontWeight: FontWeight.w700,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+        if (numero.isNotEmpty) {
+          return Text(numero, style: style, textAlign: TextAlign.end);
+        }
+        return Text(
+          listStyleType == 'circle'
+              ? '◦'
+              : listStyleType == 'square'
+              ? '▪'
+              : '•',
+          style: style,
+          textAlign: TextAlign.center,
+        );
+      },
+    );
+  }
+}
+
+/// Coupon « En bref » découpé en pointillés, avec bouton de copie rapide.
+class CouponEnBref extends StatelessWidget {
+  const CouponEnBref({super.key, required this.points});
+
+  final List<CelluleTableau> points;
+
+  String get _texteBrut =>
+      ['En bref', for (final p in points) '• ${p.texte}'].join('\n');
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    final typo = context.typo;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 22),
+      child: CustomPaint(
+        foregroundPainter: _BordPointille(color: e.filetMoyen),
+        child: Material(
+          color: e.papierCreux,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.content_cut, size: 16, color: e.rouge),
+                        const SizedBox(width: 6),
+                        Text(
+                          'EN BREF',
+                          style: typo.signe.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                      ],
+                    ),
+                    _BoutonCopier(
+                      texte: _texteBrut,
+                      etiquette: 'Copier le résumé En bref',
+                      message: 'Résumé «\u00a0En bref\u00a0» copié.',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                for (final (i, p) in points.indexed) ...[
+                  if (i > 0) const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 18,
+                        child: Text(
+                          '•',
+                          style: typo.corps.copyWith(
+                            color: e.rouge,
+                            fontWeight: FontWeight.w700,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: _TexteCellule(
+                          cellule: p,
+                          style: typo.resume.copyWith(fontSize: 16),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 14),
+                Divider(height: 1, color: e.filet),
+                const SizedBox(height: 8),
+                Text(
+                  'LE BIEN HEUREUX  ·  À GARDER PRÈS DU TÉLÉPHONE',
+                  style: typo.credit.copyWith(
+                    fontSize: 10.5,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BordPointille extends CustomPainter {
+  const _BordPointille({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+    const tiret = 6.0;
+    const vide = 4.0;
+    void tracer(Offset a, Offset b) {
+      final total = (b - a).distance;
+      final dir = (b - a) / total;
+      for (var d = 0.0; d < total; d += tiret + vide) {
+        final fin = math.min(d + tiret, total);
+        canvas.drawLine(a + dir * d, a + dir * fin, paint);
+      }
+    }
+
+    const m = 0.6;
+    final hg = const Offset(m, m);
+    final hd = Offset(size.width - m, m);
+    final bd = Offset(size.width - m, size.height - m);
+    final bg = Offset(m, size.height - m);
+    tracer(hg, hd);
+    tracer(hd, bd);
+    tracer(bd, bg);
+    tracer(bg, hg);
+  }
+
+  @override
+  bool shouldRepaint(_BordPointille avant) => avant.color != color;
+}
+
+/// Un bloc de code ou de commande avec défilement horizontal et copie en un geste.
+class BlocCode extends StatelessWidget {
+  const BlocCode({super.key, required this.code});
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Material(
+        color: e.papierCreux,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              left: BorderSide(color: e.rouge, width: 3),
+              top: BorderSide(color: e.filet),
+              right: BorderSide(color: e.filet),
+              bottom: BorderSide(color: e.filet),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: _BoutonCopier(
+                    texte: code,
+                    etiquette: 'Copier le code',
+                    message: 'Code copié.',
+                  ),
+                ),
+              ),
+              Divider(height: 1, color: e.filet),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                  code,
+                  style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 14,
+                    height: 1.5,
+                    color: e.encre,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BoutonCopier extends StatefulWidget {
+  const _BoutonCopier({
+    required this.texte,
+    required this.etiquette,
+    required this.message,
+  });
+
+  final String texte;
+  final String etiquette;
+  final String message;
+
+  @override
+  State<_BoutonCopier> createState() => _BoutonCopierState();
+}
+
+class _BoutonCopierState extends State<_BoutonCopier> {
+  bool _copie = false;
+  Timer? _retour;
+
+  @override
+  void dispose() {
+    _retour?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copier() async {
+    await Clipboard.setData(ClipboardData(text: widget.texte));
+    HapticFeedback.lightImpact();
+    _retour?.cancel();
+    if (!mounted) return;
+    setState(() => _copie = true);
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(widget.message),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+    _retour = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copie = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    return Semantics(
+      button: true,
+      label: widget.etiquette,
+      child: InkWell(
+        onTap: _copier,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                _copie ? Icons.check_rounded : Icons.copy_rounded,
+                size: 15,
+                color: e.rouge,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                _copie ? 'Copié' : 'Copier',
+                style: context.typo.signe.copyWith(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
