@@ -138,7 +138,8 @@ void main() {
 
     await t.drag(find.byType(CustomScrollView).last, const Offset(0, -200));
     await t.pumpAndSettle();
-    expect(find.text('Seul article de la pause'), findsOneWidget);
+    // Toujours au bas du même article, le numéro 1.
+    expect(find.text('cest.lu/1'), findsOneWidget);
   });
 
   testWidgets('respecte le réglage d’animations réduites', (t) async {

@@ -143,4 +143,91 @@ void main() {
     expect(lire('https://lebienheureux.be/?p=1#sondage'), isNull);
     expect(lire('https://exemple.be/2026/10/article-2/'), isNull);
   });
+
+  group('cest.lu', () {
+    final partages = <Map<Object?, Object?>>[];
+
+    Future<void> lireLePremier(WidgetTester t) async {
+      partages.clear();
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('dev.fluttercommunity.plus/share'),
+        (appel) async {
+          partages.add(appel.arguments as Map<Object?, Object?>);
+          return 'ok';
+        },
+      );
+      await lancer(
+        t,
+        client: fakeWordPress(
+          [
+            [
+              wpPost(
+                id: 6701,
+                title: 'Le premier',
+                content:
+                    '<p><a href="https://cest.lu/6702">Le court</a></p>'
+                    '<p><a href="https://www.cest.lu/12/">Un ancien</a></p>'
+                    '<p><a href="https://cest.lu/6701">Lui-même</a></p>'
+                    '<p><a href="https://cest.lu/999">Une image</a></p>'
+                    '<p><a href="https://cest.lu">Le journal</a></p>',
+              ),
+              wpPost(id: 6702, title: 'La suite', content: '<p>Ici.</p>'),
+            ],
+          ],
+          extra: [wpPost(id: 12, title: 'Archive', content: '<p>Jadis.</p>')],
+        ),
+      );
+      await t.tap(find.text('Le premier').hitTestable().first);
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('un lien court ouvre l’article dans l’app', (t) async {
+      await lireLePremier(t);
+      await suivre(t, 'Le court');
+      expect(find.text('Ici.', findRichText: true), findsOne);
+      await t.tap(find.byTooltip('Retour'));
+      await t.pumpAndSettle();
+      await suivre(t, 'Un ancien');
+      expect(find.text('Jadis.', findRichText: true), findsOne);
+      expect(dehors, isEmpty);
+    });
+
+    testWidgets('ce qui n’est pas un autre article part dans la page web', (
+      t,
+    ) async {
+      await lireLePremier(t);
+      await suivre(t, 'Lui-même');
+      await suivre(t, 'Une image');
+      await suivre(t, 'Le journal');
+      expect(dehors, [
+        'https://cest.lu/6701',
+        'https://cest.lu/999',
+        'https://cest.lu',
+      ]);
+    });
+
+    testWidgets('« c’est lu » envoie l’adresse courte et le nom du journal', (
+      t,
+    ) async {
+      await lireLePremier(t);
+      const message =
+          'C’est lu sur Le Bien Heureux\u00a0: Le premier\nhttps://cest.lu/6701';
+      await t.tap(find.byTooltip('Partager'));
+      await t.pumpAndSettle();
+      expect(partages.single['text'], message);
+
+      final bouton = find.text('J’ENVOIE UN «\u00a0C’EST LU\u00a0»');
+      await t.scrollUntilVisible(
+        bouton,
+        250,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await t.pumpAndSettle();
+      expect(find.text('cest.lu/6701'), findsOne);
+      await t.tap(bouton);
+      await t.pumpAndSettle();
+      expect(partages.last['text'], message);
+      expect(partages, hasLength(2));
+    });
+  });
 }

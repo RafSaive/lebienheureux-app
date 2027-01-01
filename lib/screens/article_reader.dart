@@ -7,13 +7,13 @@ import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../config.dart';
 import '../models/article.dart';
 import '../ecoute/ecoute_controller.dart';
 import '../services/compteur.dart';
 import '../services/liens.dart';
+import '../services/partage.dart';
 import '../services/prolonger.dart';
 import '../services/wp_api.dart';
 import '../state/dossiers_controller.dart';
@@ -127,19 +127,12 @@ class _ArticleReaderState extends State<ArticleReader> {
           favorites.toggle(_current);
         },
       ),
-      IconButton(
-        tooltip: 'Partager',
-        icon: const Icon(Icons.ios_share),
-        onPressed: () {
-          context.read<Compteur>().partage('article', _current);
-          SharePlus.instance.share(
-            ShareParams(
-              subject: _current.title,
-              text:
-                  'Lu sur ${AppConfig.appName} : ${_current.title}\n${_current.link}',
-            ),
-          );
-        },
+      Builder(
+        builder: (context) => IconButton(
+          tooltip: 'Partager',
+          icon: const Icon(Icons.ios_share),
+          onPressed: () => envoyerCestLu(context, _current),
+        ),
       ),
     ];
 
@@ -876,6 +869,8 @@ class _Footer extends StatelessWidget {
           textAlign: TextAlign.center,
           style: context.typo.chapo.copyWith(fontSize: 18),
         ),
+        const SizedBox(height: 16),
+        _BoutonCestLu(article: article),
         _Prolonger(article: article, exclureId: next?.id),
         _InsertDossier(article: article),
         const Etiquette(label: 'Écrire au capybara'),
@@ -911,6 +906,37 @@ class _Footer extends StatelessWidget {
       ],
     );
   }
+}
+
+/// « J'envoie un « c'est lu » » : partager l'article qu'on vient de finir. Le
+/// nom du bouton est celui de l'adresse courte, écrite dessous.
+class _BoutonCestLu extends StatelessWidget {
+  const _BoutonCestLu({required this.article});
+
+  final Article article;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Builder(
+        builder: (context) => OutlinedButton.icon(
+          style: journalButtonStyle(context),
+          onPressed: () => envoyerCestLu(context, article),
+          icon: const Icon(
+            Icons.ios_share,
+            size: 18,
+            semanticLabel: 'Partager',
+          ),
+          label: const Text('J’ENVOIE UN «\u00a0C’EST LU\u00a0»'),
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        lienCourt(article).replaceFirst('https://', ''),
+        style: context.typo.credit,
+      ),
+    ],
+  );
 }
 
 /// Carte « Article suivant » en bas de lecture : s'anime quand on tire vers le

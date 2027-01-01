@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../services/compteur.dart';
+import '../services/partage.dart';
 import '../config.dart';
 import '../models/article.dart';
 import '../theme.dart';
@@ -72,7 +73,7 @@ class _FeuillePhraseState extends State<_FeuillePhrase> {
             XFile.fromData(png!.buffer.asUint8List(), mimeType: 'image/png'),
           ],
           fileNameOverrides: ['le-bien-heureux.png'],
-          text: widget.article.link,
+          text: lienCourt(widget.article),
           sharePositionOrigin: origine == null
               ? null
               : origine.localToGlobal(Offset.zero) & origine.size,
