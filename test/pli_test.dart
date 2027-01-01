@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'package:http/testing.dart';
 import 'package:http/http.dart' as http;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/models/pli.dart';
 import 'package:lebienheureux/screens/couverture.dart';
+import 'package:lebienheureux/state/memoire.dart';
 import 'package:lebienheureux/widgets/journal_bits.dart';
 
 import 'fixtures.dart';
@@ -32,7 +34,7 @@ void main() {
     expect(Pli(liste, heure(20), heure(17)).annonce, '1 titre depuis 17 h');
     expect(
       Pli(liste, heure(20), heure(20)).annonce,
-      'Rien de neuf depuis 20 h',
+      'À jour · 3 titres aujourd’hui',
     );
     for (final visite in [null, heure(-1)]) {
       expect(Pli(liste, heure(20), visite).annonce, '3 titres aujourd’hui');
@@ -45,28 +47,91 @@ void main() {
   });
   setUp(mockHomeWidget);
 
-  testWidgets('Rien de neuf, le numéro complet reste ouvert au lecteur', (
+  testWidgets('Rien de neuf : la une garde sa photo, la lecture se reprend', (
     t,
   ) async {
     await lancer(
       t,
       telephone: faux(maintenant: heure(20)),
       client: fakeWordPress([
-        [wpPost(id: 1, title: 'La seule nouvelle', date: heure(16))],
+        [
+          wpPost(
+            id: 1,
+            title: 'La une du jour',
+            date: heure(16),
+            imageUrl: 'https://exemple.be/1',
+          ),
+          wpPost(id: 2, title: 'Un titre entamé', date: heure(9)),
+        ],
       ]),
       reglages: {
         'accueil_fait': true,
         'memoire': jsonEncode({
           'vuLe': heure(18).toIso8601String(),
           'visiteAvant': heure(18).toIso8601String(),
+          'lectures': [
+            Lecture(
+              id: 2,
+              titre: 'Un titre entamé',
+              lien: 'https://lebienheureux.be/?p=2',
+              luLe: heure(17),
+              modifie: heure(9),
+              position: 0.4,
+            ).toJson(),
+          ],
         }),
       },
     );
-    expect(find.text('Le journal est à jour'), findsOne);
-    expect(find.text('Déplier'), findsNothing);
-    await t.tap(find.text('Voir le titre'));
+    expect(find.text('À jour · 2 titres aujourd’hui'), findsOne);
+    expect(
+      find.descendant(
+        of: find.byType(Vedette),
+        matching: find.byType(ArticleImage),
+      ),
+      findsOne,
+    );
+    await t.ensureVisible(find.text('Reprendre ma lecture'));
     await t.pumpAndSettle();
-    expect(find.text('La seule nouvelle'), findsOne);
+    await t.tap(find.text('Reprendre ma lecture'));
+    await t.pumpAndSettle();
+    expect(find.text('2 sur 2'), findsOne);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Déplier'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Déplier'));
+    await t.pumpAndSettle();
+    expect(find.text('Les 2 titres'), findsOne);
+  });
+
+  testWidgets('Un article ouvert va chercher ses photos, même jamais vues', (
+    t,
+  ) async {
+    await lancer(
+      t,
+      telephone: faux(maintenant: heure(20)),
+      client: fakeWordPress([
+        [
+          wpPost(
+            id: 1,
+            title: 'Un article illustré',
+            date: heure(16),
+            imageUrl: 'https://exemple.be/une',
+            content: '<p>Texte.</p><img src="https://exemple.be/schema.png">',
+          ),
+        ],
+      ]),
+    );
+    await t.tap(find.text('Un article illustré'));
+    await t.pumpAndSettle();
+    Finder photo(String url) => find.byWidgetPredicate((w) {
+      if (w is! Image) return false;
+      final image = w.image;
+      final source = image is ResizeImage ? image.imageProvider : image;
+      return source is CachedNetworkImageProvider && source.url == url;
+    });
+    expect(photo('https://exemple.be/une-une.jpg'), findsOne);
+    expect(photo('https://exemple.be/schema.png'), findsOne);
   });
 
   testWidgets(

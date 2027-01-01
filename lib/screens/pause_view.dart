@@ -55,10 +55,7 @@ class PauseView extends StatelessWidget {
         marge: ouvert ? 16 : margeLaterale(context).clamp(22, double.infinity),
         haut: 14,
         debut: [
-          Text(
-            jour.replaceFirst(' 1 ', ' 1er ').toUpperCase(),
-            style: context.typo.rubrique,
-          ),
+          Text(jour.toUpperCase(), style: context.typo.rubrique),
           const SizedBox(height: 6),
           if (pause == null)
             CapybaraMessage(

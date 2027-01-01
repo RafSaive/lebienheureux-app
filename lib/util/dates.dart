@@ -5,12 +5,17 @@ String signeDate(DateTime d) =>
     DateFormat('d MMMM y', 'fr_FR').format(d.toLocal()).toUpperCase();
 
 /// « DIMANCHE 25 OCTOBRE », en tête des articles.
-String kickerDate(DateTime d) =>
-    DateFormat('EEEE d MMMM', 'fr_FR').format(d.toLocal()).toUpperCase();
+String kickerDate(DateTime d) => DateFormat(
+  'EEEE d MMMM',
+  'fr_FR',
+).format(d.toLocal()).replaceFirst(' 1 ', ' 1er ').toUpperCase();
 
 /// « Jeudi 24 décembre 2026 », sous la manchette.
 String dateLongue(DateTime d) {
-  final s = DateFormat('EEEE d MMMM y', 'fr_FR').format(d.toLocal());
+  final s = DateFormat(
+    'EEEE d MMMM y',
+    'fr_FR',
+  ).format(d.toLocal()).replaceFirst(' 1 ', ' 1er ');
   return s[0].toUpperCase() + s.substring(1);
 }
 

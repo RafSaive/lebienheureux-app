@@ -149,44 +149,45 @@ class ArticleImage extends StatelessWidget {
     required this.url,
     this.semanticLabel = '',
     this.format = 3 / 2,
-    this.locale = false,
     this.secours,
   });
 
   final String? url;
   final String semanticLabel;
   final double format;
-  final bool locale;
+
+  /// La vignette déjà vue dans la liste : là tout de suite, elle attend la
+  /// grande photo, et la remplace si le réseau manque.
   final String? secours;
 
   @override
-  Widget build(BuildContext context) => locale && url != null
-      ? PhotoLocale(
-          url: url!,
-          legende: semanticLabel,
-          format: format,
-          secours: secours,
-        )
-      : AspectRatio(
-          aspectRatio: format,
-          child: ColoredBox(
-            color: context.encres.papierCreux,
-            child: url == null
-                ? null
-                : LayoutBuilder(
-                    builder: (context, c) => ImageFondue(
-                      key: ValueKey(url),
-                      image: ResizeImage.resizeIfNeeded(
-                        (c.maxWidth * MediaQuery.devicePixelRatioOf(context))
-                            .round(),
-                        null,
-                        CachedNetworkImageProvider(url!),
-                      ),
-                      semanticLabel: semanticLabel,
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: format,
+    child: ColoredBox(
+      color: context.encres.papierCreux,
+      child: url == null
+          ? null
+          : LayoutBuilder(
+              builder: (context, c) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (secours != null && secours != url)
+                    PhotoLocale(url: secours!),
+                  ImageFondue(
+                    key: ValueKey(url),
+                    image: ResizeImage.resizeIfNeeded(
+                      (c.maxWidth * MediaQuery.devicePixelRatioOf(context))
+                          .round(),
+                      null,
+                      CachedNetworkImageProvider(url!),
                     ),
+                    semanticLabel: semanticLabel,
                   ),
-          ),
-        );
+                ],
+              ),
+            ),
+    ),
+  );
 }
 
 /// Fine ligne grise entre deux articles.

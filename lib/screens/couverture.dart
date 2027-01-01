@@ -105,63 +105,6 @@ class Couverture extends StatelessWidget {
       );
     }
 
-    if (aJour) {
-      final edition = context.read<Horloge>().moment.libelle;
-      return RefreshIndicator(
-        onRefresh: rafraichir,
-        child: DoublePage(
-          nom: 'a-jour',
-          marge: ouvert
-              ? 16
-              : margeLaterale(context).clamp(22, double.infinity),
-          debut: [
-            Text(edition.toUpperCase(), style: context.typo.rubrique),
-            const SizedBox(height: 8),
-            Text(
-              'Le journal est à jour',
-              style: context.typo.titreUne.copyWith(
-                fontSize: 33,
-                height: 1.04,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Aucun nouvel article depuis votre dernière visite.',
-              style: context.typo.resume.copyWith(fontSize: 18),
-            ),
-            const SizedBox(height: 14),
-            LigneTitre(article: numero.first, articles: numero, grand: true),
-          ],
-          suite: [
-            _Porte(
-              numero.length == 1
-                  ? 'Voir le titre'
-                  : 'Voir les ${titres(numero.length)}',
-              Icons.newspaper_outlined,
-              deplier,
-            ),
-            if (reprise != null)
-              _Porte(
-                'Reprendre ma lecture',
-                Icons.auto_stories_outlined,
-                () => openArticle(context, articles, reprise),
-              ),
-            _Porte(
-              'Le numéro d’hier',
-              Icons.calendar_today_outlined,
-              () => ouvrirNumero(
-                context,
-                DateTime(date.year, date.month, date.day - 1),
-              ),
-            ),
-            _Porte('Tout le journal', Icons.menu_book_outlined, tout),
-            const SizedBox(height: 16),
-            _Durees(pause),
-          ],
-        ),
-      );
-    }
     final dateStyle = context.typo.rubrique.copyWith(
       fontSize: 12.5,
       color: e.titre,
@@ -181,10 +124,7 @@ class Couverture extends StatelessWidget {
           alignment: WrapAlignment.spaceBetween,
           spacing: 8,
           children: [
-            Text(
-              dateLongue(pli.jour).replaceFirst(' 1 ', ' 1er ').toUpperCase(),
-              style: dateStyle,
-            ),
+            Text(dateLongue(pli.jour).toUpperCase(), style: dateStyle),
             Text(
               'N° ${chiffresRomains(numeroDuJour(pli.jour))}',
               style: dateStyle,
@@ -208,6 +148,12 @@ class Couverture extends StatelessWidget {
       ),
       if (suite != null)
         LigneTitre(article: suite, articles: selection.articles, grand: true),
+      if (aJour && reprise != null)
+        _Porte(
+          'Reprendre ma lecture',
+          Icons.auto_stories_outlined,
+          () => openArticle(context, articles, reprise),
+        ),
       if (flux.suiteEnPanne && flux.hasMore)
         TextButton(
           onPressed: flux.loadMore,
@@ -635,7 +581,7 @@ class _LesTitresState extends State<LesTitres> {
     final n = liste.length;
     final haut = [
       Text(
-        dateLongue(widget.pli.jour).replaceFirst(' 1 ', ' 1er ').toUpperCase(),
+        dateLongue(widget.pli.jour).toUpperCase(),
         style: context.typo.rubrique,
       ),
       Wrap(

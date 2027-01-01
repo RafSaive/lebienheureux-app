@@ -226,11 +226,9 @@ class AvecVignette extends StatelessWidget {
     required this.article,
     required this.child,
     this.pale = false,
-    this.locale = false,
   });
 
   final Article article;
-  final bool locale;
   final Widget child;
 
   /// Un article déjà lu : sa photo pâlit avec son titre.
@@ -249,11 +247,7 @@ class AvecVignette extends StatelessWidget {
     if (url == null) return child;
     final photo = Opacity(
       opacity: pale ? palie : 1,
-      child: ArticleImage(
-        url: url,
-        semanticLabel: article.imageAlt,
-        locale: locale,
-      ),
+      child: ArticleImage(url: url, semanticLabel: article.imageAlt),
     );
     if (!petite) {
       return Column(

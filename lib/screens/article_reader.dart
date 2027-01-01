@@ -868,7 +868,6 @@ class _Entete extends StatelessWidget {
               url: photo,
               semanticLabel: a.imageAlt,
               format: 2.03,
-              locale: true,
               secours: a.thumbUrl,
             ),
           Padding(
@@ -1128,7 +1127,6 @@ class _Footer extends StatelessWidget {
                         id: suivant.id,
                         child: AvecVignette(
                           article: suivant,
-                          locale: true,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -1254,7 +1252,7 @@ class _CarteProlonger extends StatelessWidget {
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ArticleImage(url: url, semanticLabel: a.imageAlt, locale: true),
+                ArticleImage(url: url, semanticLabel: a.imageAlt),
                 const SizedBox(height: 8),
                 texte,
               ],
@@ -1264,11 +1262,7 @@ class _CarteProlonger extends StatelessWidget {
               children: [
                 SizedBox(
                   width: 96,
-                  child: ArticleImage(
-                    url: url,
-                    semanticLabel: a.imageAlt,
-                    locale: true,
-                  ),
+                  child: ArticleImage(url: url, semanticLabel: a.imageAlt),
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: texte),

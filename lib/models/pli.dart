@@ -64,10 +64,13 @@ class Pli {
 
   String get annonce {
     final n = premier.articles.length;
-    final quand = premier == complet
-        ? (aujourdHui ? 'aujourd’hui' : 'du ${jourMois(jour)}')
-        : premier.repere.toLowerCase();
-    return n == 0 ? 'Rien de neuf $quand' : '${titres(n)} $quand';
+    final journee =
+        '${titres(complet.articles.length)} '
+        '${aujourdHui ? 'aujourd’hui' : 'du ${jourMois(jour)}'}';
+    if (premier == complet) return journee;
+    return n == 0
+        ? 'À jour · $journee'
+        : '${titres(n)} ${premier.repere.toLowerCase()}';
   }
 }
 
