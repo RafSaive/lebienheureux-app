@@ -954,7 +954,7 @@ class _NewsletterCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Chaque matin à 7 h, les nouveaux articles dans votre boîte mail. '
-            'Gratuit, désinscription en un clic.',
+            'Gratuit, désinscription quand vous voulez.',
             style: context.typo.resume,
           ),
           const SizedBox(height: 12),
