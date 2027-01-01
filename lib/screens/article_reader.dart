@@ -86,11 +86,17 @@ class _ArticleReaderState extends State<ArticleReader> {
     }
   }
 
-  void _goTo(int index) => _pages.animateToPage(
-    index,
-    duration: const Duration(milliseconds: 320),
-    curve: Curves.easeOutCubic,
-  );
+  void _goTo(int index) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pages.jumpToPage(index);
+      return;
+    }
+    _pages.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -203,6 +209,11 @@ class ArticleView extends StatefulWidget {
 class _ArticleViewState extends State<ArticleView> {
   final _scroll = ScrollController();
   final _progress = ValueNotifier<double>(0);
+  final _tirage = ValueNotifier<double>(0);
+  static const _seuilSuite = 96.0;
+  bool _pretPourSuite = false;
+  double _depassement = 0;
+  bool _seuilAtteint = false;
   late final Memoire _memoire = context.read<Memoire>();
   late final Compteur _compteur = context.read<Compteur>();
   late Article _article = widget.article;
@@ -320,7 +331,60 @@ class _ArticleViewState extends State<ArticleView> {
     _cycle.dispose();
     _scroll.dispose();
     _progress.dispose();
+    _tirage.dispose();
     super.dispose();
+  }
+
+  /// En bas d'un article, un nouveau geste volontaire vers le haut ouvre
+  /// l'article suivant. Un défilement lancé plus haut s'arrête simplement en bas.
+  bool _surDefilementSuite(ScrollNotification n) {
+    if (widget.next == null || widget.onNext == null) return false;
+    if (n.metrics.axis != Axis.vertical) return false;
+    if (n is ScrollStartNotification) {
+      _pretPourSuite = n.dragDetails != null && n.metrics.extentAfter <= 2.0;
+      _depassement = 0;
+      _seuilAtteint = false;
+      _tirage.value = 0;
+    } else if (n is OverscrollNotification && _pretPourSuite) {
+      _depassement = (_depassement + n.overscroll).clamp(
+        0.0,
+        _seuilSuite * 1.4,
+      );
+      _actualiserTirage();
+    } else if (n is ScrollUpdateNotification && _pretPourSuite) {
+      if (n.metrics.pixels > n.metrics.maxScrollExtent) {
+        _depassement = (n.metrics.pixels - n.metrics.maxScrollExtent).clamp(
+          0.0,
+          _seuilSuite * 1.4,
+        );
+        _actualiserTirage();
+      } else if ((n.scrollDelta ?? 0) < 0) {
+        _depassement = (_depassement + n.scrollDelta!).clamp(
+          0.0,
+          _seuilSuite * 1.4,
+        );
+        _actualiserTirage();
+      }
+    } else if (n is ScrollEndNotification) {
+      final ouvrir = _pretPourSuite && _seuilAtteint;
+      _pretPourSuite = false;
+      _depassement = 0;
+      _seuilAtteint = false;
+      _tirage.value = 0;
+      if (ouvrir) widget.onNext?.call();
+    }
+    return false;
+  }
+
+  void _actualiserTirage() {
+    final p = (_depassement / _seuilSuite).clamp(0.0, 1.0);
+    _tirage.value = p;
+    if (p >= 1.0 && !_seuilAtteint) {
+      _seuilAtteint = true;
+      HapticFeedback.lightImpact();
+    } else if (p < 1.0 && _seuilAtteint) {
+      _seuilAtteint = false;
+    }
   }
 
   /// Un article venu de l'index n'a que son titre : le texte arrive ici.
@@ -412,48 +476,65 @@ class _ArticleViewState extends State<ArticleView> {
                     key: const ValueKey('texte'),
                     child: Scrollbar(
                       controller: _scroll,
-                      child: CustomScrollView(
-                        controller: _scroll,
-                        slivers: [
-                          SliverPadding(
-                            padding: EdgeInsets.fromLTRB(gauche, 22, droite, 0),
-                            sliver: SliverToBoxAdapter(
-                              child: pages == null
-                                  ? _Header(article: a)
-                                  : Text(a.excerpt, style: context.typo.chapo),
-                            ),
-                          ),
-                          SliverPadding(
-                            key: _texte,
-                            padding: EdgeInsets.fromLTRB(gauche, 24, droite, 0),
-                            sliver: a.sansTexte
-                                ? SliverToBoxAdapter(child: _attente(context))
-                                : ArticleHtml(
-                                    a.contentHtml,
-                                    sliver: true,
-                                    lexique: true,
-                                  ),
-                          ),
-                          if (!a.sansTexte)
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: _surDefilementSuite,
+                        child: CustomScrollView(
+                          controller: _scroll,
+                          slivers: [
                             SliverPadding(
                               padding: EdgeInsets.fromLTRB(
                                 gauche,
-                                8,
+                                22,
                                 droite,
-                                48,
+                                0,
                               ),
                               sliver: SliverToBoxAdapter(
-                                child: SelectionContainer.disabled(
-                                  child: _Footer(
-                                    key: _pied,
-                                    article: a,
-                                    next: widget.next,
-                                    onNext: widget.onNext,
+                                child: pages == null
+                                    ? _Header(article: a)
+                                    : Text(
+                                        a.excerpt,
+                                        style: context.typo.chapo,
+                                      ),
+                              ),
+                            ),
+                            SliverPadding(
+                              key: _texte,
+                              padding: EdgeInsets.fromLTRB(
+                                gauche,
+                                24,
+                                droite,
+                                0,
+                              ),
+                              sliver: a.sansTexte
+                                  ? SliverToBoxAdapter(child: _attente(context))
+                                  : ArticleHtml(
+                                      a.contentHtml,
+                                      sliver: true,
+                                      lexique: true,
+                                    ),
+                            ),
+                            if (!a.sansTexte)
+                              SliverPadding(
+                                padding: EdgeInsets.fromLTRB(
+                                  gauche,
+                                  8,
+                                  droite,
+                                  48,
+                                ),
+                                sliver: SliverToBoxAdapter(
+                                  child: SelectionContainer.disabled(
+                                    child: _Footer(
+                                      key: _pied,
+                                      article: a,
+                                      next: widget.next,
+                                      onNext: widget.onNext,
+                                      tirage: _tirage,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -743,11 +824,18 @@ class _BoutonEcouter extends StatelessWidget {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({super.key, required this.article, this.next, this.onNext});
+  const _Footer({
+    super.key,
+    required this.article,
+    this.next,
+    this.onNext,
+    required this.tirage,
+  });
 
   final Article article;
   final Article? next;
   final VoidCallback? onNext;
+  final ValueNotifier<double> tirage;
 
   @override
   Widget build(BuildContext context) {
@@ -790,40 +878,95 @@ class _Footer extends StatelessWidget {
         ),
         if (next != null) ...[
           const SizedBox(height: 8),
-          Touche(
-            onTap: onNext,
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: context.encres.papierCreux,
-                border: Border.all(color: context.encres.filet),
-              ),
-              child: AvecVignette(
-                article: next!,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'ARTICLE SUIVANT ›',
-                      style: context.typo.etiquette.copyWith(
-                        fontSize: 12,
-                        color: context.encres.rouge,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(next!.title, style: context.typo.titreCarte),
-                    const SizedBox(height: 4),
-                    Text(
-                      'ou glissez vers la gauche',
-                      style: context.typo.credit,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          _CarteSuivant(article: next!, onTap: onNext, tirage: tirage),
         ],
       ],
+    );
+  }
+}
+
+/// Carte « Article suivant » en bas de lecture : s'anime quand on tire vers le
+/// haut en fin d'article pour passer au suivant.
+class _CarteSuivant extends StatelessWidget {
+  const _CarteSuivant({
+    required this.article,
+    required this.onTap,
+    required this.tirage,
+  });
+
+  final Article article;
+  final VoidCallback? onTap;
+  final ValueNotifier<double> tirage;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    final typo = context.typo;
+    return ValueListenableBuilder<double>(
+      valueListenable: tirage,
+      builder: (context, p, _) {
+        final pret = p >= 1.0;
+        final enCours = p > 0;
+        final indication = pret
+            ? 'Relâchez pour lire l’article suivant'
+            : enCours
+            ? 'Continuez de tirer pour ouvrir…'
+            : 'Tirez vers le haut ou glissez vers la gauche';
+        return Touche(
+          onTap: onTap,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: e.papierCreux,
+              border: Border.all(
+                color: pret ? e.rouge : e.filet,
+                width: pret ? 1.5 : 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (enCours)
+                  LinearProgressIndicator(
+                    value: p,
+                    minHeight: 3,
+                    backgroundColor: e.filet,
+                    color: e.rouge,
+                  ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: AvecVignette(
+                    article: article,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'ARTICLE SUIVANT ›',
+                          style: typo.etiquette.copyWith(
+                            fontSize: 12,
+                            color: e.rouge,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(article.title, style: typo.titreCarte),
+                        const SizedBox(height: 4),
+                        Text(
+                          indication,
+                          style: pret
+                              ? typo.signe.copyWith(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                )
+                              : typo.credit,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
