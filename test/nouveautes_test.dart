@@ -95,7 +95,7 @@ void main() {
           ]),
         );
 
-        await t.tap(find.text('Le Journal'));
+        await t.tap(find.text('Journal'));
         await t.pumpAndSettle();
 
         // Première photo toujours visible sans défiler.

@@ -113,10 +113,10 @@ class PauseView extends StatelessWidget {
 
 /// 2, 5 ou 10 minutes ; et, pour qui a tout son temps, tout le journal.
 class ChoixDuree extends StatelessWidget {
-  const ChoixDuree({super.key, this.onTout});
+  const ChoixDuree({super.key, this.onTout, this.apresChoix});
 
   /// « Tout lire » : absent, on ne choisit qu'une durée.
-  final VoidCallback? onTout;
+  final VoidCallback? onTout, apresChoix;
 
   /// Sur une ligne, quitte à serrer un peu le « 10 min » des petits écrans.
   static Widget _duree(int minutes) => FittedBox(
@@ -136,8 +136,8 @@ class ChoixDuree extends StatelessWidget {
           Expanded(
             child: MergeSemantics(
               child: Semantics(
-                selected: c.minutes == minutes,
-                child: c.minutes == minutes
+                selected: apresChoix == null && c.minutes == minutes,
+                child: apresChoix == null && c.minutes == minutes
                     ? FilledButton(
                         style: FilledButton.styleFrom(padding: EdgeInsets.zero),
                         onPressed: () => _choisir(context, minutes),
@@ -183,13 +183,14 @@ class ChoixDuree extends StatelessWidget {
     ),
   );
 
-  static void _choisir(BuildContext context, int minutes) {
+  void _choisir(BuildContext context, int minutes) {
     HapticFeedback.selectionClick();
     final pause = context.read<PauseController>();
     if (pause.minutes != minutes) {
       context.read<Compteur>().pauseChoisie(minutes);
     }
     pause.choisir(minutes);
+    apresChoix?.call();
   }
 }
 

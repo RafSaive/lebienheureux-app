@@ -170,7 +170,15 @@ class _Bouton extends StatelessWidget {
       selected: actif,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(
+                color: actif ? couleur : Colors.transparent,
+                width: 3,
+              ),
+            ),
+          ),
           padding: EdgeInsets.symmetric(vertical: grand ? 10 : 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,

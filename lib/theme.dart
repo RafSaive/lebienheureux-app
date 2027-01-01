@@ -99,6 +99,15 @@ class Encres extends ThemeExtension<Encres> {
 
   /// Le rouge du journal ; une encre plus claire la nuit, pour rester lisible.
   final Color rouge;
+  Color get pli => Color.lerp(
+    papier,
+    rouge,
+    nuit
+        ? .12
+        : titre == Colors.black
+        ? .095
+        : .065,
+  )!;
   final Color jaune;
 
   /// Fond des boutons pleins et couleur de leur texte.
@@ -234,6 +243,12 @@ class Typo {
       );
 
   /// « 🛰️ ACTUALITÉS • 25 OCTOBRE 2026 »
+  TextStyle get rubrique => signe.copyWith(
+    fontFamily: Fonts.tampon,
+    fontSize: 13.5,
+    letterSpacing: 1,
+    fontWeight: FontWeight.bold,
+  );
   final TextStyle signe;
   final TextStyle titreUne;
   final TextStyle titreCarte;
@@ -389,3 +404,13 @@ ThemeData buildTheme(Encres e, {bool grandConfort = false}) {
     ),
   );
 }
+
+Duration tempsDuPli(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context)
+    ? Duration.zero
+    : const Duration(milliseconds: 180);
+
+AnimationStyle animationJournal(BuildContext context) => AnimationStyle(
+  duration: tempsDuPli(context),
+  reverseDuration: tempsDuPli(context),
+);

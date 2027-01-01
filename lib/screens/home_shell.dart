@@ -19,6 +19,10 @@ import '../widgets/ecran.dart';
 import '../widgets/manchette.dart';
 import '../widgets/mise_en_page.dart';
 import '../widgets/nav_strip.dart';
+import '../theme.dart';
+import 'article_reader.dart';
+import 'couverture.dart';
+import 'favorites_screen.dart';
 import 'a_faire_view.dart';
 import 'dossier_screen.dart';
 import 'dossiers_view.dart';
@@ -40,14 +44,8 @@ const _ecouter = 'ecouter';
 
 const List<Onglet> _onglets = [
   (
-    cle: _pause,
-    nom: 'La pause',
-    icone: Icons.free_breakfast_outlined,
-    choisi: Icons.free_breakfast,
-  ),
-  (
     cle: _journal,
-    nom: 'Le Journal',
+    nom: 'Journal',
     icone: Icons.newspaper_outlined,
     choisi: Icons.newspaper,
   ),
@@ -91,8 +89,7 @@ const Onglet _ongletSecours = (
   choisi: Icons.support,
 );
 
-/// L'écran principal : la manchette, cinq onglets et, dans « Le Journal », la
-/// une puis les rubriques.
+/// La une, les autres onglets et le journal complet.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -102,6 +99,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   static const _une = 'une';
+  static const _couverture = 'couverture';
 
   final _scaffold = GlobalKey<ScaffoldState>();
   final _feeds = <String, FeedController>{};
@@ -111,7 +109,7 @@ class _HomeShellState extends State<HomeShell> {
   String? _onglet;
 
   /// Dans « Le Journal » : la une ou une rubrique.
-  String _page = _une;
+  String _page = _couverture;
 
   /// Dernier écran compté.
   String? _compte;
@@ -207,7 +205,10 @@ class _HomeShellState extends State<HomeShell> {
   void _compter() {
     final onglets = _confort ? _ongletsConfort : _onglets;
     final onglet = _onglet ?? onglets.first.cle;
-    final ecran = onglet == _journal ? _page : onglet;
+    // Le choix de durée reste sur l'écran d'accueil historique.
+    final ecran = onglet == _journal
+        ? (_page == _couverture ? _pause : _page)
+        : onglet;
     if (ecran == _compte) return;
     _compte = ecran;
     context.read<Compteur>().ecran(ecran);
@@ -215,6 +216,10 @@ class _HomeShellState extends State<HomeShell> {
 
   /// Un onglet absent du grand confort s'ouvre comme une page.
   void _aller(String cle) {
+    if (cle == _pause) {
+      _montrer(_confort ? _pause : _journal, _pause);
+      return;
+    }
     final presents = _confort ? _ongletsConfort : _onglets;
     if (presents.any((o) => o.cle == cle)) {
       _montrer(cle);
@@ -281,7 +286,12 @@ class _HomeShellState extends State<HomeShell> {
     final onglet = onglets.any((o) => o.cle == _onglet)
         ? _onglet!
         : onglets.first.cle;
-    final accueil = onglet == onglets.first.cle;
+    final lire = onglet == _journal || onglet == _pause;
+    final couverture = lire && _page == _couverture;
+    final accueil = onglet == onglets.first.cle && (confort || couverture);
+    void menu() => _scaffold.currentState?.openDrawer();
+    void chercher() => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const SearchScreen()));
 
     final cote = coteDesOnglets(context);
     final barre = BarreOnglets(
@@ -289,16 +299,27 @@ class _HomeShellState extends State<HomeShell> {
       choisi: onglet,
       grands: confort,
       cote: cote,
-      // Retoucher « Le Journal » ramène à la une.
-      onChoix: (cle) =>
-          _montrer(cle, cle == _journal && onglet == _journal ? _une : null),
+      onChoix: (cle) {
+        if (cle == onglet && lire) {
+          _montrer(
+            cle,
+            couverture && !confort
+                ? _une
+                : (_page == _pause || _page == _une || confort
+                      ? _couverture
+                      : _une),
+          );
+        } else {
+          _montrer(cle);
+        }
+      },
     );
 
     return PopScope(
       canPop: accueil,
       onPopInvokedWithResult: (parti, _) {
         if (parti) return;
-        _montrer(null);
+        _montrer(null, _couverture);
       },
       child: Scaffold(
         key: _scaffold,
@@ -306,17 +327,27 @@ class _HomeShellState extends State<HomeShell> {
           onRubrique: _ouvrirRubrique,
           onAFaire: confort ? () => _aller(_aFaire) : null,
         ),
-        appBar: JournalTopBar(
-          onMenu: () => _scaffold.currentState?.openDrawer(),
-          onSearch: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => const SearchScreen())),
-        ),
+        appBar: couverture
+            ? _Outils(
+                menu: menu,
+                chercher: chercher,
+                ecouter: () => confort
+                    ? _montrer(_ecouter)
+                    : _pousser('Écouter', EcouterView(onRefresh: _rafraichir)),
+              )
+            : lire && _page == _pause
+            ? AppBar(
+                leading: BackButton(
+                  onPressed: () => _montrer(onglet, _couverture),
+                ),
+                title: const Text('Ma pause'),
+              )
+            : JournalTopBar(onMenu: menu, onSearch: chercher),
         body: Cadre(
           cote: cote,
           colonne: cote == null ? null : barre,
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
+            duration: tempsDuPli(context),
             switchInCurve: Curves.easeOut,
             child: KeyedSubtree(
               key: ValueKey(onglet),
@@ -325,8 +356,17 @@ class _HomeShellState extends State<HomeShell> {
                 _aFaire => const AFaireView(),
                 _secours => const SecoursView(),
                 _ecouter => EcouterView(onRefresh: _rafraichir),
-                _journal => _leJournal(),
-                _ => PauseView(onTout: _toutLeJournal, onRefresh: _rafraichir),
+                _ when couverture => Couverture(
+                  rafraichir: _rafraichir,
+                  tout: () => _toutLeJournal('haut'),
+                  pause: () => _aller(_pause),
+                  rubriques: menu,
+                ),
+                _ when _page == _pause => PauseView(
+                  onTout: _toutLeJournal,
+                  onRefresh: _rafraichir,
+                ),
+                _ => _leJournal(),
               },
             ),
           ),
@@ -360,7 +400,7 @@ class _HomeShellState extends State<HomeShell> {
         ),
         Expanded(
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
+            duration: tempsDuPli(context),
             switchInCurve: Curves.easeOut,
             child: KeyedSubtree(
               key: ValueKey(page),
@@ -376,4 +416,85 @@ class _HomeShellState extends State<HomeShell> {
       ],
     );
   }
+}
+
+class _Outils extends StatelessWidget implements PreferredSizeWidget {
+  const _Outils({
+    required this.menu,
+    required this.chercher,
+    required this.ecouter,
+  });
+  final VoidCallback menu, chercher, ecouter;
+  @override
+  Size get preferredSize => const Size.fromHeight(56);
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    bottom: false,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final afficher =
+              c.maxWidth >= 350 &&
+              MediaQuery.textScalerOf(context).scale(10) <= 13;
+          final taille = context.watch<Reglages>().grandConfort ? 56.0 : 48.0;
+          return IconButtonTheme(
+            data: IconButtonThemeData(
+              style: IconButton.styleFrom(
+                minimumSize: Size.square(taille),
+                padding: EdgeInsets.zero,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  tooltip: 'Menu',
+                  icon: const Icon(Icons.menu),
+                  onPressed: menu,
+                ),
+                IconButton(
+                  tooltip: 'Chercher dans le journal',
+                  icon: const Icon(Icons.search),
+                  onPressed: chercher,
+                ),
+                IconButton(
+                  tooltip: 'Taille du texte',
+                  icon: Text(
+                    'Aa',
+                    textScaler: TextScaler.noScaling,
+                    style: context.typo.titreCarte.copyWith(fontSize: 23),
+                  ),
+                  onPressed: () => tailleDuTexte(context),
+                ),
+                IconButton(
+                  tooltip: 'Mes favoris',
+                  icon: const Icon(Icons.bookmark_border),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const FavoritesScreen(),
+                    ),
+                  ),
+                ),
+                if (afficher)
+                  TextButton.icon(
+                    onPressed: ecouter,
+                    icon: const Icon(Icons.headphones_outlined),
+                    label: const Text('Écouter'),
+                  )
+                else
+                  IconButton(
+                    tooltip: 'Écouter',
+                    icon: const Icon(Icons.headphones_outlined),
+                    onPressed: ecouter,
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    ),
+  );
 }

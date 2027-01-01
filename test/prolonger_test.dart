@@ -139,7 +139,7 @@ void main() {
       ]),
     );
 
-    await t.tap(find.text('Le Journal'));
+    await t.tap(find.text('Journal'));
     await t.pumpAndSettle();
     await t.tap(find.text('Article principal'));
     await t.pumpAndSettle();
@@ -187,7 +187,7 @@ void main() {
         ],
       ], requests: demandes),
     );
-    await t.tap(find.text('Le Journal'));
+    await t.tap(find.text('Journal'));
     await t.pumpAndSettle();
     await t.tap(find.text('Article principal'));
     await t.pumpAndSettle();

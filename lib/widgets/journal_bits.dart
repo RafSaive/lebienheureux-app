@@ -143,14 +143,20 @@ class Etiquette extends StatelessWidget {
 /// chargement (pas de saut de mise en page) et l'image est décodée à la
 /// taille affichée, pour un défilement fluide. Elle arrive en fondu.
 class ArticleImage extends StatelessWidget {
-  const ArticleImage({super.key, required this.url, this.semanticLabel = ''});
+  const ArticleImage({
+    super.key,
+    required this.url,
+    this.semanticLabel = '',
+    this.format = 3 / 2,
+  });
 
   final String? url;
   final String semanticLabel;
+  final double format;
 
   @override
   Widget build(BuildContext context) => AspectRatio(
-    aspectRatio: 3 / 2,
+    aspectRatio: format,
     child: ColoredBox(
       color: context.encres.papierCreux,
       child: url == null

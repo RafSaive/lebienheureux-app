@@ -9,7 +9,6 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/avis/plan.dart';
 import 'package:lebienheureux/ecoute/ecoute_controller.dart';
 import 'package:lebienheureux/screens/ecouter_view.dart';
-import 'package:lebienheureux/screens/pause_view.dart';
 import 'package:lebienheureux/screens/une_view.dart';
 import 'package:lebienheureux/state/pause_controller.dart';
 import 'package:lebienheureux/state/reglages.dart';
@@ -100,7 +99,7 @@ void main() {
       await toucher(t, 'Suite');
       await toucher(t, 'Ouvrir le journal');
 
-      expect(find.text('La pause'), findsWidgets);
+      expect(find.text('Ma pause'), findsWidgets);
       expect(prefs.getBool('accueil_fait'), isTrue);
       expect(prefs.getStringList('appareils'), ['iphone']);
       expect(avertisseur.demandes, 0);
@@ -271,6 +270,7 @@ void main() {
             'ecoute_secours': false,
           },
         );
+        if (!confort) await toucher(t, '5 min');
         final bouton = find.textContaining('Écouter cette pause');
         await t.scrollUntilVisible(
           bouton,
@@ -365,8 +365,8 @@ void main() {
     expect(find.textContaining('Collez un lien'), findsOneWidget);
   });
 
-  group('les cinq onglets du bas', () {
-    const noms = ['La pause', 'Le Journal', 'Dossiers', 'À faire', 'Secours'];
+  group('les quatre onglets du bas', () {
+    const noms = ['Journal', 'Dossiers', 'À faire', 'Secours'];
     Finder onglet(String nom) => find.descendant(
       of: find.byType(BarreOnglets),
       matching: find.text(nom),
@@ -375,7 +375,7 @@ void main() {
       [for (var i = 1; i <= 3; i++) wpPost(id: i, title: 'Article $i')],
     ]);
 
-    /// Le geste de retour mène à la pause, au lieu de quitter l'app.
+    /// Le geste de retour mène à la couverture, au lieu de quitter l'app.
     bool retourPossible(WidgetTester t) => !t
         .widget<PopScope>(
           find
@@ -394,7 +394,7 @@ void main() {
       expect(find.byType(NavStrip), findsNothing);
       expect(retourPossible(t), isFalse);
 
-      await t.tap(onglet('Le Journal'));
+      await t.tap(onglet('Journal'));
       await t.pumpAndSettle();
       NavStrip bandeau() => t.widget(find.byType(NavStrip));
       expect(bandeau().selected, 'une');
@@ -405,17 +405,17 @@ void main() {
       expect(bandeau().selected, 'actualites');
       await t.tap(onglet('Dossiers'));
       await t.pumpAndSettle();
-      await t.tap(onglet('Le Journal'));
+      await t.tap(onglet('Journal'));
       await t.pumpAndSettle();
       expect(bandeau().selected, 'actualites');
-      await t.tap(onglet('Le Journal'));
+      await t.tap(onglet('Journal'));
       await t.pumpAndSettle();
       expect(bandeau().selected, 'une');
 
       expect(retourPossible(t), isTrue);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
-      expect(find.byType(PauseView), findsOne);
+      expect(find.text('Ma pause'), findsOne);
       expect(find.byType(NavStrip), findsNothing);
     });
 
@@ -569,8 +569,9 @@ void main() {
                 },
               );
               // Toute la une, et la journée d'avant.
-              await toucher(t, confort ? 'Lire' : 'Le Journal');
+              await toucher(t, confort ? 'Lire' : 'Journal');
               if (confort) {
+                await toucher(t, '5 min');
                 await t.scrollUntilVisible(
                   find.text('Ouvrir le journal ›'),
                   300,
@@ -592,15 +593,16 @@ void main() {
               }
               final onglets = confort
                   ? ['Lire', 'Secours', 'Écouter']
-                  : ['Dossiers', 'À faire', 'Secours', 'La pause'];
+                  : ['Dossiers', 'À faire', 'Secours', 'Journal'];
               for (final o in onglets) {
                 await t.tap(find.text(o).last);
                 await t.pumpAndSettle();
                 for (var i = 0; i < 4; i++) {
-                  await t.drag(
-                    find.byType(Scrollable).last,
+                  // Le milieu de la couverture est réservé à la poignée.
+                  await t.dragFrom(
+                    t.getCenter(find.byType(Scrollable).last) +
+                        const Offset(55, 0),
                     const Offset(0, -450),
-                    warnIfMissed: false,
                   );
                   await t.pumpAndSettle();
                 }

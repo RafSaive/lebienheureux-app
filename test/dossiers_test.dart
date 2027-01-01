@@ -95,7 +95,7 @@ void main() {
       telephone: faux(maintenant: DateTime(2026, 12, 24, 19)),
     );
 
-    await t.tap(find.text('Le Journal'));
+    await t.tap(find.text('Journal'));
     await t.pumpAndSettle();
 
     await t.scrollUntilVisible(
@@ -161,7 +161,7 @@ void main() {
         telephone: faux(maintenant: DateTime(2026, 12, 24, 19)),
       );
 
-      await t.tap(find.text('Le Journal'));
+      await t.tap(find.text('Journal'));
       await t.pumpAndSettle();
 
       await t.scrollUntilVisible(
@@ -192,7 +192,7 @@ void main() {
         telephone: faux(maintenant: DateTime(2026, 12, 24, 19)),
       );
 
-      await t.tap(find.text('Le Journal'));
+      await t.tap(find.text('Journal'));
       await t.pumpAndSettle();
       await t.scrollUntilVisible(
         find.text('GTA VI sur PC'),
@@ -212,7 +212,7 @@ void main() {
       client: clientAvecDossiers(),
       telephone: faux(maintenant: DateTime(2026, 12, 24, 19)),
     );
-    await t.tap(find.text('Le Journal'));
+    await t.tap(find.text('Journal'));
     await t.pumpAndSettle();
 
     final ruban = find.ancestor(

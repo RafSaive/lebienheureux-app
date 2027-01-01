@@ -1204,6 +1204,12 @@ class _InsertDossier extends StatelessWidget {
   }
 }
 
+void tailleDuTexte(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  sheetAnimationStyle: animationJournal(context),
+  builder: (_) => const _TextSizeSheet(),
+);
+
 class _TextSizeSheet extends StatelessWidget {
   const _TextSizeSheet();
 

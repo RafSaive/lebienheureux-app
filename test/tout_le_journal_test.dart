@@ -80,6 +80,8 @@ void main() {
 
   testWidgets('« Tout lire » ouvre tout le journal', (t) async {
     await ouvrir(t);
+    await t.tap(find.text('5 min'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Tout lire'));
     await t.pumpAndSettle();
     expect(find.text('Article 0').hitTestable(), findsOne);
@@ -89,6 +91,8 @@ void main() {
 
   testWidgets('à la fin de la pause, le journal plié s’ouvre', (t) async {
     await ouvrir(t);
+    await t.tap(find.text('5 min'));
+    await t.pumpAndSettle();
     await t.scrollUntilVisible(
       find.text('Ouvrir le journal ›'),
       300,
@@ -110,7 +114,7 @@ void main() {
 
   testWidgets('le journal défile jusqu’au premier numéro', (t) async {
     await ouvrir(t);
-    await t.tap(find.text('Le Journal'));
+    await t.tap(find.text('Journal'));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(
       find.textContaining('Fin du rouleau'),
@@ -142,7 +146,7 @@ void main() {
         );
       }),
     );
-    await t.tap(find.text('Le Journal'));
+    await t.tap(find.text('Journal'));
     await t.pumpAndSettle();
     await descendre(t);
     panne = true;
@@ -217,7 +221,7 @@ void main() {
         },
       ),
     );
-    await t.tap(find.text('Le Journal'));
+    await t.tap(find.text('Journal'));
     await t.pumpAndSettle();
 
     // 5 titres sous la une + 1 second article de rubrique = 6 VignetteTile.
@@ -259,7 +263,7 @@ void main() {
         ],
       ]),
     );
-    await t.tap(find.text('Le Journal'));
+    await t.tap(find.text('Journal'));
     await t.pumpAndSettle();
 
     expect(

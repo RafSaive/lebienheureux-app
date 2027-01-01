@@ -55,7 +55,7 @@ void main() {
   }
 
   Future<void> aLaUne(WidgetTester tester) async {
-    await tester.tap(find.text('Le Journal'));
+    await tester.tap(find.text('Journal'));
     await tester.pumpAndSettle();
   }
 
@@ -169,7 +169,7 @@ void main() {
     binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
-    expect(find.text('🛰️ Premier article'), findsOneWidget);
+    expect(find.text('Premier article'), findsOneWidget);
   });
 
   testWidgets('une rubrique s\'ouvre depuis le bandeau', (tester) async {

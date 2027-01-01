@@ -215,6 +215,7 @@ class DoublePage extends StatefulWidget {
     required this.debut,
     required this.suite,
     this.haut = 22,
+    this.marge,
     this.bas = 32,
   });
 
@@ -223,6 +224,7 @@ class DoublePage extends StatefulWidget {
   final List<Widget> debut;
   final List<Widget> suite;
   final double haut;
+  final double? marge;
   final double bas;
 
   @override
@@ -231,7 +233,7 @@ class DoublePage extends StatefulWidget {
 
 class _DoublePageState extends State<DoublePage> {
   final _defilement = ScrollController();
-  bool? _double;
+  (bool, double)? _forme;
 
   @override
   void dispose() {
@@ -256,9 +258,10 @@ class _DoublePageState extends State<DoublePage> {
   @override
   Widget build(BuildContext context) {
     final ouvert = deuxPages(context) != null;
-    if (_double != null && _double != ouvert) _garderSaPlace();
-    _double = ouvert;
-    final marge = margeDePage(context);
+    final forme = (ouvert, MediaQuery.textScalerOf(context).scale(16));
+    if (_forme != null && _forme != forme) _garderSaPlace();
+    _forme = forme;
+    final marge = widget.marge ?? margeDePage(context);
     return ListView(
       key: PageStorageKey(widget.nom),
       controller: _defilement,
