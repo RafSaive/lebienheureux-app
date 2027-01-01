@@ -7,17 +7,60 @@ import '../util/dates.dart';
 import 'image_fondue.dart';
 import 'touche.dart';
 
+/// Petite pastille rouge du journal : « NOUVEAU · 18 H 27 », « NOUVEL ÉPISODE ».
+class PastilleRouge extends StatelessWidget {
+  const PastilleRouge(this.texte, {super.key});
+
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: e.rouge,
+        borderRadius: BorderRadius.circular(2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+        child: Text(
+          texte,
+          style: context.typo.signe.copyWith(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.5,
+            color: e.papier,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// « 🛰️ ACTUALITÉS • 25 OCTOBRE 2026 »
 class Signe extends StatelessWidget {
-  const Signe({super.key, required this.article, this.color});
+  const Signe({
+    super.key,
+    required this.article,
+    this.color,
+    this.pastille,
+    this.pale = false,
+  });
 
   final Article article;
   final Color? color;
 
+  /// Pastille placée devant la rubrique (« NOUVEAU · 18 H 27 » ou « NOUVEAU »).
+  final String? pastille;
+
+  /// Article déjà lu : teinte adoucie et repère discret.
+  final bool pale;
+
   @override
   Widget build(BuildContext context) {
-    final style = context.typo.signe.copyWith(color: color);
-    return Text.rich(
+    final couleur = color ?? (pale ? context.encres.encrePale : null);
+    final style = context.typo.signe.copyWith(color: couleur);
+    final texte = Text.rich(
       TextSpan(
         style: style,
         children: [
@@ -31,8 +74,16 @@ class Signe extends StatelessWidget {
             const TextSpan(text: '  •  '),
           ],
           TextSpan(text: signeDate(article.date)),
+          if (pale) const TextSpan(text: '  •  LU'),
         ],
       ),
+    );
+    if (pastille == null) return texte;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [PastilleRouge(pastille!), texte],
     );
   }
 }

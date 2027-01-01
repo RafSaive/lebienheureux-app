@@ -8,6 +8,7 @@ import '../services/pause.dart';
 import '../state/feed_controller.dart';
 import '../state/horloge.dart';
 import '../state/journal_controller.dart';
+import '../state/memoire.dart';
 import '../theme.dart';
 import '../util/dates.dart';
 import '../widgets/feed_list.dart';
@@ -35,7 +36,11 @@ class UneView extends StatelessWidget {
   Widget build(BuildContext context) {
     final feed = context.watch<FeedController>();
     final journal = context.watch<JournalController>();
+    final memoire = context.watch<Memoire>();
     final maintenant = context.watch<Horloge>().maintenant;
+
+    bool lu(Article a) => memoire.lecture(a.id) != null;
+    String? pastille(Article a) => memoire.pastille(a, maintenant);
 
     return FeedList(
       controller: feed,
@@ -55,15 +60,42 @@ class UneView extends StatelessWidget {
         ].take(_une - 1).toList();
         final rows = <Ligne>[];
 
+        final nouveaux = items.where(memoire.estNouveau).length;
+        final nonLus = items.where(memoire.estNouveauNonLu).length;
+        // Où placer le repère « Vous en étiez là » parmi les titres de tête.
+        int? repereAvant;
+        if (memoire.derniereVisite != null && memoire.estNouveau(items.first)) {
+          for (var i = 0; i < titres.length; i++) {
+            if (titres[i].id == aLaUne?.id) continue;
+            if (!memoire.estNouveau(titres[i])) {
+              repereAvant = i;
+              break;
+            }
+          }
+        }
+
         Widget une() => Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: UneTile(article: items.first, list: items),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              UneTile(
+                article: items.first,
+                list: items,
+                pastille: pastille(items.first),
+                pale: lu(items.first),
+              ),
+              if (nouveaux > 0) _DepuisVisite(nonLus: nonLus),
+            ],
+          ),
         );
         Widget titre(int i) => VignetteTile(
           article: titres[i],
           list: items,
           resume: i + 1 < _withResume,
           aLaUne: titres[i].id == aLaUne?.id,
+          pastille: pastille(titres[i]),
+          pale: lu(titres[i]),
         );
         if (ouvert) {
           rows.add(
@@ -75,7 +107,10 @@ class UneView extends StatelessWidget {
                   children: [
                     const SizedBox(height: 10),
                     for (var i = 0; i < titres.length; i++) ...[
-                      if (i > 0) const Filet(),
+                      if (repereAvant == i)
+                        const _RepereVisite()
+                      else if (i > 0)
+                        const Filet(),
                       titre(i),
                     ],
                   ],
@@ -91,8 +126,11 @@ class UneView extends StatelessWidget {
             rows
               ..add(
                 Ligne(
-                  (_) =>
-                      estEpingle ? const SizedBox(height: 16) : const Filet(),
+                  (_) => repereAvant == i
+                      ? const _RepereVisite()
+                      : estEpingle
+                      ? const SizedBox(height: 16)
+                      : const Filet(),
                 ),
               )
               ..add(Ligne((_) => titre(i), [titres[i]]));
@@ -120,13 +158,16 @@ class UneView extends StatelessWidget {
           // Deux rubriques en regard.
           for (var i = 0; i < blocs.length; i += 2) {
             final (gauche, droite) = i + 1 < blocs.length
-                ? (_bloc(blocs[i]), _bloc(blocs[i + 1]))
+                ? (
+                    _bloc(blocs[i], pastille, lu),
+                    _bloc(blocs[i + 1], pastille, lu),
+                  )
                 // La dernière, seule : sa photo à gauche, ses titres en face.
                 : (
-                    _bloc(blocs[i]).take(2).toList(),
+                    _bloc(blocs[i], pastille, lu).take(2).toList(),
                     [
                       Ligne((_) => const SizedBox(height: 14)),
-                      ..._bloc(blocs[i]).skip(2),
+                      ..._bloc(blocs[i], pastille, lu).skip(2),
                     ],
                   );
             rows.add(
@@ -141,7 +182,7 @@ class UneView extends StatelessWidget {
           }
         } else {
           for (final bloc in blocs) {
-            rows.addAll(_bloc(bloc));
+            rows.addAll(_bloc(bloc, pastille, lu));
           }
         }
 
@@ -166,8 +207,18 @@ class UneView extends StatelessWidget {
                 context,
                 articles,
                 (a) => grandes.contains(a.id)
-                    ? PhotoTile(article: a, list: items)
-                    : VignetteTile(article: a, list: items),
+                    ? PhotoTile(
+                        article: a,
+                        list: items,
+                        pastille: pastille(a),
+                        pale: lu(a),
+                      )
+                    : VignetteTile(
+                        article: a,
+                        list: items,
+                        pastille: pastille(a),
+                        pale: lu(a),
+                      ),
                 filet: 18,
               ),
             );
@@ -177,8 +228,12 @@ class UneView extends StatelessWidget {
     );
   }
 
-  /// Une rubrique : sa première photo, puis ses titres.
-  List<Ligne> _bloc((Category, List<Article>) bloc) {
+  /// Une rubrique : sa première photo, puis ses titres avec vignette.
+  List<Ligne> _bloc(
+    (Category, List<Article>) bloc,
+    String? Function(Article) pastille,
+    bool Function(Article) lu,
+  ) {
     final (category, articles) = bloc;
     return [
       Ligne(
@@ -187,12 +242,26 @@ class UneView extends StatelessWidget {
           onToutVoir: () => onRubrique(category.slug),
         ),
       ),
-      Ligne((_) => PhotoTile(article: articles.first, list: articles), [
-        articles.first,
-      ]),
+      Ligne(
+        (_) => PhotoTile(
+          article: articles.first,
+          list: articles,
+          pastille: pastille(articles.first),
+          pale: lu(articles.first),
+        ),
+        [articles.first],
+      ),
       for (final a in articles.skip(1)) ...[
         Ligne((_) => const Filet()),
-        Ligne((_) => VignetteTile(article: a, list: articles), [a]),
+        Ligne(
+          (_) => VignetteTile(
+            article: a,
+            list: articles,
+            pastille: pastille(a),
+            pale: lu(a),
+          ),
+          [a],
+        ),
       ],
     ];
   }
@@ -203,4 +272,60 @@ class UneView extends StatelessWidget {
       children: [for (final l in lignes) l.construire(context)],
     ),
   );
+}
+
+/// « 3 nouveaux articles depuis votre dernière visite », sous la photo de une.
+class _DepuisVisite extends StatelessWidget {
+  const _DepuisVisite({required this.nonLus});
+
+  final int nonLus;
+
+  @override
+  Widget build(BuildContext context) {
+    final texte = nonLus == 0
+        ? 'Vous avez tout lu depuis votre dernière visite. Bonne pause\u00a0!'
+        : nonLus == 1
+        ? '1 nouvel article depuis votre dernière visite'
+        : '$nonLus nouveaux articles depuis votre dernière visite';
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Text(
+        texte,
+        style: context.typo.signe.copyWith(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+/// Repère discret entre les nouveaux articles et ceux de la visite précédente.
+class _RepereVisite extends StatelessWidget {
+  const _RepereVisite();
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Row(
+        children: [
+          Expanded(child: Divider(color: e.rouge, height: 1)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(
+              'VOUS EN ÉTIEZ LÀ',
+              style: context.typo.signe.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+          Expanded(child: Divider(color: e.rouge, height: 1)),
+        ],
+      ),
+    );
+  }
 }

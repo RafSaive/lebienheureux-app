@@ -45,34 +45,57 @@ class TuileArticle extends StatelessWidget {
 
 /// L'article de une : grande photo, crédit, titre, signe et chapô.
 class UneTile extends StatelessWidget {
-  const UneTile({super.key, required this.article, required this.list});
+  const UneTile({
+    super.key,
+    required this.article,
+    required this.list,
+    this.pastille,
+    this.pale = false,
+  });
 
   final Article article;
   final List<Article> list;
+  final String? pastille;
+  final bool pale;
 
   @override
   Widget build(BuildContext context) {
+    final e = context.encres;
     return TuileArticle(
       list: list,
       article: article,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ArticleImage(url: article.imageUrl, semanticLabel: article.imageAlt),
+          Opacity(
+            opacity: pale ? AvecVignette.palie : 1,
+            child: ArticleImage(
+              url: article.imageUrl,
+              semanticLabel: article.imageAlt,
+            ),
+          ),
           if (article.imageCredit.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(article.imageCredit, style: context.typo.credit),
             ),
           const SizedBox(height: 12),
-          Text(article.title, style: context.typo.titreUne),
+          Text(
+            article.title,
+            style: context.typo.titreUne.copyWith(
+              color: pale ? e.encrePale : null,
+            ),
+          ),
           const SizedBox(height: 8),
-          Signe(article: article),
+          Signe(article: article, pastille: pastille, pale: pale),
           if (article.excerpt.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(
               article.excerpt,
-              style: context.typo.resume.copyWith(fontSize: 16.5),
+              style: context.typo.resume.copyWith(
+                fontSize: 16.5,
+                color: pale ? e.encrePale : null,
+              ),
             ),
           ],
         ],
@@ -88,30 +111,42 @@ class TitreTile extends StatelessWidget {
     required this.article,
     required this.list,
     this.resume = false,
+    this.pastille,
+    this.pale = false,
   });
 
   final Article article;
   final List<Article> list;
   final bool resume;
+  final String? pastille;
+  final bool pale;
 
   @override
   Widget build(BuildContext context) {
+    final e = context.encres;
     return TuileArticle(
       list: list,
       article: article,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(article.title, style: context.typo.titreCarte),
+          Text(
+            article.title,
+            style: context.typo.titreCarte.copyWith(
+              color: pale ? e.encrePale : null,
+            ),
+          ),
           const SizedBox(height: 6),
-          Signe(article: article),
+          Signe(article: article, pastille: pastille, pale: pale),
           if (resume && article.excerpt.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               article.excerpt,
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
-              style: context.typo.resume,
+              style: context.typo.resume.copyWith(
+                color: pale ? e.encrePale : null,
+              ),
             ),
           ],
         ],
@@ -123,27 +158,44 @@ class TitreTile extends StatelessWidget {
 /// Photo puis titre et signe : premier article des blocs de rubrique,
 /// « Les jours précédents », favoris.
 class PhotoTile extends StatelessWidget {
-  const PhotoTile({super.key, required this.article, required this.list});
+  const PhotoTile({
+    super.key,
+    required this.article,
+    required this.list,
+    this.pastille,
+    this.pale = false,
+  });
 
   final Article article;
   final List<Article> list;
+  final String? pastille;
+  final bool pale;
 
   @override
   Widget build(BuildContext context) {
+    final e = context.encres;
     return TuileArticle(
       list: list,
       article: article,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ArticleImage(
-            url: article.imageUrl ?? article.thumbUrl,
-            semanticLabel: article.imageAlt,
+          Opacity(
+            opacity: pale ? AvecVignette.palie : 1,
+            child: ArticleImage(
+              url: article.imageUrl ?? article.thumbUrl,
+              semanticLabel: article.imageAlt,
+            ),
           ),
           const SizedBox(height: 10),
-          Text(article.title, style: context.typo.titreCarte),
+          Text(
+            article.title,
+            style: context.typo.titreCarte.copyWith(
+              color: pale ? e.encrePale : null,
+            ),
+          ),
           const SizedBox(height: 6),
-          Signe(article: article),
+          Signe(article: article, pastille: pastille, pale: pale),
         ],
       ),
     );
@@ -207,6 +259,8 @@ class VignetteTile extends StatelessWidget {
     required this.list,
     this.resume = false,
     this.aLaUne = false,
+    this.pastille,
+    this.pale = false,
   });
 
   final Article article;
@@ -215,9 +269,12 @@ class VignetteTile extends StatelessWidget {
 
   /// Article épinglé par la rédaction : filet rouge et mention « À la une ».
   final bool aLaUne;
+  final String? pastille;
+  final bool pale;
 
   @override
   Widget build(BuildContext context) {
+    final e = context.encres;
     final contenu = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -233,12 +290,18 @@ class VignetteTile extends StatelessWidget {
         ],
         AvecVignette(
           article: article,
+          pale: pale,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(article.title, style: context.typo.titreCarte),
+              Text(
+                article.title,
+                style: context.typo.titreCarte.copyWith(
+                  color: pale ? e.encrePale : null,
+                ),
+              ),
               const SizedBox(height: 6),
-              Signe(article: article),
+              Signe(article: article, pastille: pastille, pale: pale),
             ],
           ),
         ),
@@ -248,7 +311,9 @@ class VignetteTile extends StatelessWidget {
             article.excerpt,
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
-            style: context.typo.resume,
+            style: context.typo.resume.copyWith(
+              color: pale ? e.encrePale : null,
+            ),
           ),
         ],
       ],
@@ -260,9 +325,7 @@ class VignetteTile extends StatelessWidget {
           ? Container(
               padding: const EdgeInsets.only(top: 10),
               decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: context.encres.rouge, width: 3),
-                ),
+                border: Border(top: BorderSide(color: e.rouge, width: 3)),
               ),
               child: contenu,
             )
