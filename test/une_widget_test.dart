@@ -72,6 +72,8 @@ void main() {
     await launch(tester, from: 'lebienheureux://article/2?homeWidget');
 
     expect(find.byTooltip('Écouter l’article'), findsOneWidget);
+    expect(find.text('Journal'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('feuilleter le numéro')), findsNothing);
     expect(find.text('Second article'), findsOneWidget);
   });
 
@@ -81,6 +83,8 @@ void main() {
     await launch(tester, from: 'lebienheureux://article/77?homeWidget');
 
     expect(find.byTooltip('Écouter l’article'), findsOneWidget);
+    expect(find.text('Journal'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('feuilleter le numéro')), findsNothing);
     expect(find.text('Un article plus ancien'), findsOneWidget);
   });
 }

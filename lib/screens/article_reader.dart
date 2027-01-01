@@ -39,6 +39,7 @@ import '../widgets/tiles.dart';
 import 'dossier_screen.dart';
 import 'dossiers_view.dart';
 import '../widgets/touche.dart';
+import '../widgets/tranche.dart';
 
 /// Lecture d'articles : on glisse latéralement vers l'article suivant ou
 /// précédent de la liste d'où l'on vient.
@@ -72,6 +73,17 @@ class _ArticleReaderState extends State<ArticleReader> {
     super.dispose();
   }
 
+  Future<void> _feuilleter() async {
+    final page = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      sheetAnimationStyle: animationJournal(context),
+      builder: (_) => Tranche(articles: widget.articles, page: _index),
+    );
+    if (mounted && page != null && page != _index) _goTo(page);
+  }
+
   void _goTo(int index) {
     if (MediaQuery.disableAnimationsOf(context) || (index - _index).abs() > 1) {
       _pages.jumpToPage(index);
@@ -94,13 +106,33 @@ class _ArticleReaderState extends State<ArticleReader> {
     final folio = isole
         ? 'Journal'
         : '${_index + 1} sur ${widget.articles.length}';
-    final numero = FittedBox(
+    final libelle = FittedBox(
       fit: BoxFit.scaleDown,
       child: Text(
         folio,
         style: context.typo.bouton.copyWith(color: context.encres.titre),
       ),
     );
+    final numero = isole
+        ? libelle
+        : Touche(
+            etiquette: '$folio, feuilleter le numéro',
+            onTap: _feuilleter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: confort ? 56 : 48,
+                minWidth: confort ? 56 : 48,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [libelle, const Icon(Icons.expand_more, size: 20)],
+                ),
+              ),
+            ),
+          );
     final commandes = [
       IconButton(
         tooltip: 'Taille du texte',
