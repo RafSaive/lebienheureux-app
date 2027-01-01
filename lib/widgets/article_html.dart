@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
@@ -60,6 +62,8 @@ class _ArticleHtmlState extends State<ArticleHtml> {
       rebuildTriggers: [e, _html],
       customWidgetBuilder: (element) {
         switch (element.localName) {
+          case 'table':
+            return _construireTableau(element);
           case 'iframe':
             return CarteExterne.depuisIframe(element.attributes);
           case 'video':
@@ -153,6 +157,321 @@ class _ArticleHtmlState extends State<ArticleHtml> {
   static String _css(Color c) {
     String hex(double v) => (v * 255).round().toRadixString(16).padLeft(2, '0');
     return '#${hex(c.r)}${hex(c.g)}${hex(c.b)}';
+  }
+
+  static final _espaces = RegExp(r'[ \t\r\n]+');
+
+  static Widget? _construireTableau(dynamic element) {
+    // On n'importe pas package:html directement : l'élément vient du parseur
+    // interne de flutter_widget_from_html_core.
+    final entetesEls = () {
+      final ths = (element.querySelectorAll('thead tr th') as List);
+      if (ths.isNotEmpty) return ths;
+      return element.querySelectorAll('thead tr td') as List;
+    }();
+    List<dynamic> entetesBruts = entetesEls;
+    List<dynamic> lignesBrutes = element.querySelectorAll('tbody tr') as List;
+    if (entetesBruts.isEmpty) {
+      final toutes = element.querySelectorAll('tr') as List;
+      if (toutes.isNotEmpty) {
+        final premiere = toutes.first.children as List;
+        if (premiere.isNotEmpty && premiere.every((c) => c.localName == 'th')) {
+          entetesBruts = premiere;
+          lignesBrutes = toutes.skip(1).toList();
+        }
+      }
+    } else if (lignesBrutes.isEmpty) {
+      final theadTr = element.querySelector('thead tr');
+      lignesBrutes = [
+        for (final tr in element.querySelectorAll('tr') as List)
+          if (tr != theadTr) tr,
+      ];
+    }
+    final entetes = [
+      for (final th in entetesBruts)
+        '${th.text}'.trim().replaceAll(_espaces, ' '),
+    ];
+    if (entetes.length < 2) return null;
+
+    final lignes = <List<CelluleTableau>>[];
+    for (final tr in lignesBrutes) {
+      final cellules = <CelluleTableau>[
+        for (final c in tr.children as List)
+          if (c.localName == 'td' || c.localName == 'th')
+            CelluleTableau(
+              texte: '${c.text}'.trim().replaceAll(_espaces, ' '),
+              html: '${c.innerHtml}'.trim(),
+              riche: c.querySelector('a, strong, b, em, i, code') != null,
+            ),
+      ];
+      if (cellules.isNotEmpty && cellules.any((c) => c.texte.isNotEmpty)) {
+        lignes.add(cellules);
+      }
+    }
+    if (lignes.isEmpty) return null;
+    return TableauJournal(entetes: entetes, lignes: lignes);
+  }
+}
+
+class CelluleTableau {
+  const CelluleTableau({
+    required this.texte,
+    required this.html,
+    required this.riche,
+  });
+
+  final String texte;
+  final String html;
+  final bool riche;
+}
+
+/// Un tableau d'article : mis en page comme dans le journal quand il reste
+/// compact, ou transformé en fiches empilées dès qu'il a trop de colonnes,
+/// trop de texte ou que le lecteur lit en grands caractères.
+class TableauJournal extends StatelessWidget {
+  const TableauJournal({
+    super.key,
+    required this.entetes,
+    required this.lignes,
+  });
+
+  final List<String> entetes;
+  final List<List<CelluleTableau>> lignes;
+
+  int get _maxLigne {
+    var max = 0;
+    for (final l in lignes) {
+      final longueur = l.fold(0, (s, c) => s + c.texte.length);
+      if (longueur > max) max = longueur;
+    }
+    return max;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final grands = MediaQuery.textScalerOf(context).scale(10) > 12;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final etroit = c.maxWidth < 330;
+          final enFiches =
+              entetes.length >= 4 ||
+              (entetes.length >= 3 && (grands || etroit || _maxLigne > 60)) ||
+              (entetes.length == 2 && grands && _maxLigne > 55);
+          return enFiches
+              ? _fiches(context, grands || etroit)
+              : _tableau(context);
+        },
+      ),
+    );
+  }
+
+  Widget _fiches(BuildContext context, bool empilerChamps) {
+    final e = context.encres;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: e.encre, width: 2),
+          bottom: BorderSide(color: e.encre),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, ligne) in lignes.indexed) ...[
+            if (i > 0) Divider(height: 1, color: e.filet),
+            FicheTableau(
+              entetes: entetes,
+              ligne: ligne,
+              empilerChamps: empilerChamps,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _tableau(BuildContext context) {
+    final e = context.encres;
+    final typo = context.typo;
+    final styleEntete = typo.credit.copyWith(
+      fontSize: 11.5,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.4,
+    );
+    final stylePremiere = typo.note.copyWith(
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      color: e.titre,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final styleValeur = typo.note.copyWith(
+      fontSize: 14,
+      color: e.encre,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final cols = entetes.length;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: e.encre, width: 2),
+          bottom: BorderSide(color: e.encre),
+        ),
+      ),
+      child: Table(
+        defaultVerticalAlignment: TableCellVerticalAlignment.top,
+        border: TableBorder(horizontalInside: BorderSide(color: e.filet)),
+        children: [
+          TableRow(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: e.encre)),
+            ),
+            children: [
+              for (var i = 0; i < cols; i++)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(i == 0 ? 0 : 10, 9, 0, 9),
+                  child: Text(entetes[i].toUpperCase(), style: styleEntete),
+                ),
+            ],
+          ),
+          for (final ligne in lignes)
+            TableRow(
+              children: [
+                for (var i = 0; i < cols; i++)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(i == 0 ? 0 : 10, 9, 0, 9),
+                    child: i < ligne.length
+                        ? _TexteCellule(
+                            cellule: ligne[i],
+                            style: i == 0 ? stylePremiere : styleValeur,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Une ligne de tableau large présentée comme une fiche lisible sur téléphone.
+class FicheTableau extends StatelessWidget {
+  const FicheTableau({
+    super.key,
+    required this.entetes,
+    required this.ligne,
+    required this.empilerChamps,
+  });
+
+  final List<String> entetes;
+  final List<CelluleTableau> ligne;
+  final bool empilerChamps;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    final typo = context.typo;
+    final styleTitre = typo.titreCarte.copyWith(fontSize: 18);
+    final styleCle = typo.credit.copyWith(
+      fontSize: 11.5,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.4,
+    );
+    final styleValeur = typo.note.copyWith(
+      fontSize: 14.5,
+      color: e.encre,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final nb = math.min(entetes.length, ligne.length);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (ligne.isNotEmpty)
+            _TexteCellule(cellule: ligne.first, style: styleTitre),
+          for (var i = 1; i < nb; i++)
+            if (ligne[i].texte.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              if (empilerChamps ||
+                  entetes[i].length > 22 ||
+                  ligne[i].texte.length > 28) ...[
+                Text(entetes[i].toUpperCase(), style: styleCle),
+                const SizedBox(height: 2),
+                _TexteCellule(cellule: ligne[i], style: styleValeur),
+              ] else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(entetes[i].toUpperCase(), style: styleCle),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 6,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: _TexteCellule(
+                          cellule: ligne[i],
+                          style: styleValeur,
+                          alignerDroite: true,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TexteCellule extends StatelessWidget {
+  const _TexteCellule({
+    required this.cellule,
+    required this.style,
+    this.alignerDroite = false,
+  });
+
+  final CelluleTableau cellule;
+  final TextStyle style;
+  final bool alignerDroite;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!cellule.riche) {
+      return Text(
+        cellule.texte,
+        style: style,
+        textAlign: alignerDroite ? TextAlign.right : TextAlign.left,
+      );
+    }
+    final e = context.encres;
+    return HtmlWidget(
+      cellule.html,
+      textStyle: style,
+      customStylesBuilder: (el) => switch (el.localName) {
+        'a' when el.classes.contains('mot') => {
+          'color': _ArticleHtmlState._css(e.encre),
+          'text-decoration':
+              'underline dotted ${_ArticleHtmlState._css(e.rouge)}',
+        },
+        'a' => {
+          'color': _ArticleHtmlState._css(e.rouge),
+          'text-decoration': 'underline',
+        },
+        'strong' || 'b' => const {'font-weight': '600'},
+        _ => null,
+      },
+      onTapUrl: (url) => ouvrirLien(context, url),
+    );
   }
 }
 
