@@ -121,7 +121,8 @@ class _ArticleHtmlState extends State<ArticleHtml> {
         },
         'a' => {'color': rouge, 'text-decoration': 'underline'},
         'code' => {
-          'font-family': 'monospace',
+          // L'iPhone ne connaît pas « monospace ».
+          'font-family': 'monospace, Menlo',
           'font-size': '15px',
           'background-color': _css(e.papierCreux),
           'padding': '1px 4px',
@@ -186,6 +187,10 @@ class _ArticleHtmlState extends State<ArticleHtml> {
   static Widget? _construireTableau(dynamic element) {
     // On n'importe pas package:html directement : l'élément vient du parseur
     // interne de flutter_widget_from_html_core.
+    // Cellules fusionnées, légende ou pied : le rendu d'origine les respecte.
+    if (element.querySelector('[colspan], [rowspan], caption, tfoot') != null) {
+      return null;
+    }
     final entetesEls = () {
       final ths = (element.querySelectorAll('thead tr th') as List);
       if (ths.isNotEmpty) return ths;
@@ -223,7 +228,7 @@ class _ArticleHtmlState extends State<ArticleHtml> {
             CelluleTableau(
               texte: '${c.text}'.trim().replaceAll(_espaces, ' '),
               html: '${c.innerHtml}'.trim(),
-              riche: c.querySelector('a, strong, b, em, i, code') != null,
+              riche: (c.children as List).isNotEmpty,
             ),
       ];
       if (cellules.isNotEmpty && cellules.any((c) => c.texte.isNotEmpty)) {
@@ -242,7 +247,7 @@ class _ArticleHtmlState extends State<ArticleHtml> {
           CelluleTableau(
             texte: texte,
             html: '${li.innerHtml}'.trim(),
-            riche: li.querySelector('a, strong, b, em, i, code') != null,
+            riche: (li.children as List).isNotEmpty,
           ),
     ];
     if (points.isEmpty) return null;
@@ -747,6 +752,7 @@ class BlocCode extends StatelessWidget {
                   code,
                   style: TextStyle(
                     fontFamily: 'monospace',
+                    fontFamilyFallback: const ['Menlo'],
                     fontSize: 14,
                     height: 1.5,
                     color: e.encre,

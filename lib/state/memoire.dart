@@ -249,6 +249,8 @@ class Memoire extends ChangeNotifier {
   void oublier() {
     _lectures.clear();
     _suitesVues.clear();
+    _vuLe = null;
+    _visiteAvant = null;
     _changements = const [];
     _sauver();
     notifyListeners();

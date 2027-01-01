@@ -278,6 +278,17 @@ void main() {
       expect(memoire.changements.single.estUneSuite, isTrue);
     });
 
+    test('tout oublier efface aussi l’heure des visites', () {
+      var heure = matin;
+      final memoire = Memoire(store, maintenant: () => heure)..noterVisite();
+      heure = heure.add(const Duration(hours: 2));
+      memoire.noterVisite();
+      expect(memoire.derniereVisite, matin);
+      memoire.oublier();
+      expect(memoire.derniereVisite, isNull);
+      expect(Memoire(store).derniereVisite, isNull);
+    });
+
     test('tout oublier garde le rang', () {
       final memoire = Memoire(store, maintenant: () => matin)
         ..ouvrir(article(1))

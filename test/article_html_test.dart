@@ -125,6 +125,30 @@ void main() {
       expect(find.byType(FicheTableau), findsOneWidget);
     });
 
+    testWidgets('un retour à la ligne ne colle pas deux mots', (t) async {
+      await monter(
+        t,
+        '<table><thead><tr><th>Offre</th><th>Détail</th></tr></thead>'
+        '<tbody><tr><td>Base</td><td>5G<br>Wi-Fi</td></tr></tbody></table>',
+      );
+      expect(find.textContaining('5GWi-Fi', findRichText: true), findsNothing);
+    });
+
+    testWidgets('des cellules fusionnées gardent le rendu d’origine', (
+      t,
+    ) async {
+      await monter(
+        t,
+        '<table><thead><tr><th>A</th><th>B</th></tr></thead>'
+        '<tbody><tr><td colspan="2">Toute la ligne</td></tr></tbody></table>',
+      );
+      expect(find.byType(TableauJournal), findsNothing);
+      expect(
+        find.textContaining('Toute la ligne', findRichText: true),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('un tableau sans en-têtes reste lisible sans erreur', (
       t,
     ) async {
