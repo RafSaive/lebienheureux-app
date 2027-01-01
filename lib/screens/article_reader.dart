@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart' show Drag;
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -210,7 +211,7 @@ class _ArticleViewState extends State<ArticleView> {
   final _scroll = ScrollController();
   final _progress = ValueNotifier<double>(0);
   final _tirage = ValueNotifier<double>(0);
-  static const _seuilSuite = 96.0;
+  static const _seuilSuite = 140.0;
   bool _pretPourSuite = false;
   double _depassement = 0;
   bool _seuilAtteint = false;
@@ -337,43 +338,70 @@ class _ArticleViewState extends State<ArticleView> {
 
   /// En bas d'un article, un nouveau geste volontaire vers le haut ouvre
   /// l'article suivant. Un défilement lancé plus haut s'arrête simplement en bas.
+  ///
+  /// On mesure le chemin du doigt, pas celui de la page : Android la retient,
+  /// l'iPhone la laisse filer avec un élastique.
   bool _surDefilementSuite(ScrollNotification n) {
     if (widget.next == null || widget.onNext == null) return false;
     if (n.metrics.axis != Axis.vertical) return false;
     if (n is ScrollStartNotification) {
+      _finirTirage();
       _pretPourSuite = n.dragDetails != null && n.metrics.extentAfter <= 2.0;
-      _depassement = 0;
-      _seuilAtteint = false;
-      _tirage.value = 0;
-    } else if (n is OverscrollNotification && _pretPourSuite) {
-      _depassement = (_depassement + n.overscroll).clamp(
-        0.0,
-        _seuilSuite * 1.4,
-      );
-      _actualiserTirage();
-    } else if (n is ScrollUpdateNotification && _pretPourSuite) {
-      if (n.metrics.pixels > n.metrics.maxScrollExtent) {
-        _depassement = (n.metrics.pixels - n.metrics.maxScrollExtent).clamp(
-          0.0,
-          _seuilSuite * 1.4,
-        );
-        _actualiserTirage();
-      } else if ((n.scrollDelta ?? 0) < 0) {
-        _depassement = (_depassement + n.scrollDelta!).clamp(
-          0.0,
-          _seuilSuite * 1.4,
-        );
-        _actualiserTirage();
-      }
-    } else if (n is ScrollEndNotification) {
-      final ouvrir = _pretPourSuite && _seuilAtteint;
-      _pretPourSuite = false;
-      _depassement = 0;
-      _seuilAtteint = false;
-      _tirage.value = 0;
-      if (ouvrir) widget.onNext?.call();
+      return false;
     }
+    if (!_pretPourSuite) return false;
+    final m = n.metrics;
+    final DragUpdateDetails? doigt;
+    var avance = 0.0;
+    switch (n) {
+      case OverscrollNotification():
+        doigt = n.dragDetails;
+        avance = n.overscroll;
+      case ScrollUpdateNotification():
+        doigt = n.dragDetails;
+        if (m.pixels > m.maxScrollExtent) {
+          // Moins ce que la page avait encore à parcourir jusqu'en bas.
+          final reste = m.maxScrollExtent - (m.pixels - (n.scrollDelta ?? 0));
+          avance = -(doigt?.primaryDelta ?? 0) - math.max(0, reste);
+        } else if (m.extentAfter > 2.0) {
+          avance = -_depassement;
+        }
+      case ScrollEndNotification():
+        doigt = null;
+      default:
+        return false;
+    }
+    if (doigt != null) {
+      _depassement = (_depassement + avance).clamp(0.0, _seuilSuite * 1.4);
+      _actualiserTirage();
+      return false;
+    }
+    // Le doigt est levé. Sur Android le défilement s'arrête aussitôt ; sur
+    // iPhone la page revient d'abord à sa place, sans attendre la fin.
+    final ouvrir = _seuilAtteint;
+    _finirTirage();
+    if (ouvrir) _horsMiseEnPage(() => widget.onNext?.call());
     return false;
+  }
+
+  /// La fin d'un défilement peut être annoncée pendant la mise en page : ce qui
+  /// redessine attend alors la fin de l'image en cours.
+  void _horsMiseEnPage(VoidCallback suite) {
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      suite();
+      return;
+    }
+    scheduler.addPostFrameCallback((_) {
+      if (mounted) suite();
+    });
+  }
+
+  void _finirTirage() {
+    _pretPourSuite = false;
+    _depassement = 0;
+    _seuilAtteint = false;
+    if (_tirage.value != 0) _horsMiseEnPage(() => _tirage.value = 0);
   }
 
   void _actualiserTirage() {
@@ -917,21 +945,18 @@ class _CarteSuivant extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: e.papierCreux,
-              border: Border.all(
-                color: pret ? e.rouge : e.filet,
-                width: pret ? 1.5 : 1,
-              ),
+              border: Border.all(color: pret ? e.rouge : e.filet),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (enCours)
-                  LinearProgressIndicator(
-                    value: p,
-                    minHeight: 3,
-                    backgroundColor: e.filet,
-                    color: e.rouge,
-                  ),
+                // Toujours là, pour que la page ne bouge pas sous le doigt.
+                LinearProgressIndicator(
+                  value: p,
+                  minHeight: 3,
+                  backgroundColor: enCours ? e.filet : e.papierCreux,
+                  color: e.rouge,
+                ),
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: AvecVignette(
@@ -972,45 +997,13 @@ class _CarteSuivant extends StatelessWidget {
 }
 
 /// « Pour prolonger cette lecture » : jusqu'à trois articles reliés, avec leur
-/// photo et la raison de la suggestion.
-class _Prolonger extends StatefulWidget {
+/// photo et la raison de la suggestion. Ils sont pris parmi ceux que l'appareil
+/// a déjà : rien n'est demandé au site, qui saurait sinon ce qu'on vient de lire.
+class _Prolonger extends StatelessWidget {
   const _Prolonger({required this.article, this.exclureId});
 
   final Article article;
   final int? exclureId;
-
-  @override
-  State<_Prolonger> createState() => _ProlongerState();
-}
-
-class _ProlongerState extends State<_Prolonger> {
-  final _citesCharges = <Article>[];
-  bool _cherche = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _chargerCite());
-  }
-
-  Future<void> _chargerCite() async {
-    if (_cherche || !mounted) return;
-    _cherche = true;
-    final slugs = slugsCites(widget.article);
-    if (slugs.isEmpty) return;
-    final connus = _connus(context);
-    final deja = {
-      for (final a in connus) ?CibleInterne.lire(Uri.parse(a.link))?.article,
-    };
-    final manquant = slugs.where((s) => !deja.contains(s)).firstOrNull;
-    if (manquant == null) return;
-    try {
-      final a = await context.read<WpApi>().fetchBySlug(manquant);
-      if (a != null && mounted) setState(() => _citesCharges.add(a));
-    } on ApiException {
-      // Hors-ligne : on se contente des articles déjà sur l'appareil.
-    }
-  }
 
   List<Article> _connus(BuildContext context) {
     final feed = Provider.of<FeedController?>(context, listen: false);
@@ -1019,7 +1012,6 @@ class _ProlongerState extends State<_Prolonger> {
       ...?feed?.articles,
       if (journal != null)
         for (final slug in AppConfig.homeSections) ...journal.section(slug),
-      ..._citesCharges,
     ];
   }
 
@@ -1027,13 +1019,13 @@ class _ProlongerState extends State<_Prolonger> {
   Widget build(BuildContext context) {
     final dossiers = context.watch<DossiersController>();
     final memoire = context.watch<Memoire>();
-    final dossier = dossiers.pour(widget.article);
+    final dossier = dossiers.pour(article);
     final suggestions = choisirProlongements(
-      article: widget.article,
+      article: article,
       connus: _connus(context),
       ouverts: memoire.ouverts,
       dossierId: dossier?.id,
-      exclus: {?widget.exclureId},
+      exclus: {?exclureId},
     );
     if (suggestions.isEmpty) return const SizedBox.shrink();
     final liste = [for (final s in suggestions) s.article];

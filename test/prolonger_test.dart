@@ -165,4 +165,46 @@ void main() {
     expect(find.text('ÉCOUTER L’ARTICLE'), findsOneWidget);
     expect(find.text('Article cité dans le texte'), findsWidgets);
   });
+
+  testWidgets('un article cité mais absent du téléphone n’est pas demandé', (
+    t,
+  ) async {
+    final demandes = <Uri>[];
+    await lancer(
+      t,
+      client: fakeWordPress([
+        [
+          wpPost(
+            id: 1,
+            title: 'Article principal',
+            categoryId: 1,
+            content:
+                '<p>Voir <a href="https://lebienheureux.be/2026/10/ancien/">'
+                'un ancien article</a>.</p>',
+          ),
+          wpPost(id: 2, title: 'Article juste après'),
+          wpPost(id: 3, title: 'Encore un autre', categoryId: 1),
+        ],
+      ], requests: demandes),
+    );
+    await t.tap(find.text('Le Journal'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Article principal'));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(
+      find.text('POUR PROLONGER CETTE LECTURE'),
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await t.pumpAndSettle();
+
+    expect(find.text('POUR PROLONGER CETTE LECTURE'), findsOneWidget);
+    expect(
+      demandes.where(
+        (u) =>
+            u.path.endsWith('/posts') && u.queryParameters.containsKey('slug'),
+      ),
+      isEmpty,
+    );
+  });
 }

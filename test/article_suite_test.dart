@@ -4,6 +4,10 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'fixtures.dart';
 
+/// L'iPhone a un élastique en bas de page, Android non : le geste est essayé
+/// sur les deux.
+const _telephones = {TargetPlatform.iOS, TargetPlatform.android};
+
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('fr_FR');
@@ -71,7 +75,43 @@ void main() {
       find.text('Contenu du deuxième article.', findRichText: true),
       findsOneWidget,
     );
-  });
+  }, variant: const TargetPlatformVariant(_telephones));
+
+  testWidgets('un élan venu de plus haut s’arrête en bas', (t) async {
+    await lancer(
+      t,
+      client: fakeWordPress([
+        [
+          wpPost(id: 1, title: 'Article A', content: '<p>Corps A.</p>' * 40),
+          wpPost(id: 2, title: 'Article B', content: '<p>Corps B.</p>'),
+        ],
+      ]),
+    );
+    await t.tap(find.text('Le Journal'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Article A'));
+    await t.pumpAndSettle();
+
+    for (var i = 0; i < 4; i++) {
+      final vue = find.byType(CustomScrollView).last;
+      final pos = t.widget<CustomScrollView>(vue).controller!.position;
+      if (pos.extentAfter <= 2) break;
+      await t.fling(vue, const Offset(0, -500), 6000);
+      await t.pumpAndSettle();
+    }
+    expect(find.text('ARTICLE SUIVANT ›'), findsOneWidget);
+    expect(find.text('Corps B.', findRichText: true), findsNothing);
+
+    // Remonter puis redescendre du même geste n'ouvre rien non plus.
+    final doigt = await t.startGesture(const Offset(195, 300));
+    for (final dy in [40.0, 200.0, -40.0, -160.0]) {
+      await doigt.moveBy(Offset(0, dy));
+      await t.pump();
+    }
+    await doigt.up();
+    await t.pumpAndSettle();
+    expect(find.text('Corps B.', findRichText: true), findsNothing);
+  }, variant: const TargetPlatformVariant(_telephones));
 
   testWidgets('aucune invite sur le dernier article de la liste', (t) async {
     await lancer(
