@@ -5,16 +5,19 @@ import '../config.dart';
 import '../models/article.dart';
 import '../models/category.dart';
 import '../services/pause.dart';
+import '../state/dossiers_controller.dart';
 import '../state/feed_controller.dart';
 import '../state/horloge.dart';
 import '../state/journal_controller.dart';
 import '../state/memoire.dart';
 import '../theme.dart';
 import '../util/dates.dart';
+import '../widgets/dossier_carte.dart';
 import '../widgets/feed_list.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/mise_en_page.dart';
 import '../widgets/tiles.dart';
+import 'dossier_screen.dart';
 
 /// La une, mise en page comme celle du site : l'article principal, les titres
 /// suivants, les blocs de rubrique, puis les jours précédents, un par un, sans
@@ -36,6 +39,7 @@ class UneView extends StatelessWidget {
   Widget build(BuildContext context) {
     final feed = context.watch<FeedController>();
     final journal = context.watch<JournalController>();
+    final dossiersCtrl = Provider.of<DossiersController?>(context);
     final memoire = context.watch<Memoire>();
     final maintenant = context.watch<Horloge>().maintenant;
 
@@ -139,6 +143,63 @@ class UneView extends StatelessWidget {
         rows.add(
           Ligne((_) => FiletDePage(color: context.encres.encre, margin: 22)),
         );
+
+        final dossiersUne =
+            dossiersCtrl?.dossiers.take(4).toList() ?? const <Dossier>[];
+        if (dossiersUne.isNotEmpty) {
+          bool aNouvelEpisode(Dossier d) =>
+              d.nouveauxEpisodes > 0 ||
+              items.any(
+                (a) =>
+                    (a.categoryIds.contains(d.id) ||
+                        a.categories.contains(d.nom)) &&
+                    (memoire.estNouveauNonLu(a) ||
+                        maintenant.difference(a.date).inHours < 24),
+              );
+          rows.add(
+            Ligne(
+              (_) => Etiquette(
+                label: 'Dossiers suivis',
+                action: 'TOUS LES DOSSIERS ›',
+                onToutVoir: () => onRubrique(DossiersController.slugRacine),
+              ),
+            ),
+          );
+          if (ouvert) {
+            for (var i = 0; i < dossiersUne.length; i += 2) {
+              if (i > 0) rows.add(Ligne((_) => const SizedBox(height: 12)));
+              final g = dossiersUne[i];
+              final dr = i + 1 < dossiersUne.length ? dossiersUne[i + 1] : null;
+              rows.add(
+                Ligne(
+                  (c) => EnRegard(
+                    gauche: CarteDossier(
+                      dossier: g,
+                      nouvelEpisode: aNouvelEpisode(g),
+                      onTap: () => ouvrirDossier(c, g.id),
+                    ),
+                    droite: dr == null
+                        ? const SizedBox()
+                        : CarteDossier(
+                            dossier: dr,
+                            nouvelEpisode: aNouvelEpisode(dr),
+                            onTap: () => ouvrirDossier(c, dr.id),
+                          ),
+                  ),
+                ),
+              );
+            }
+          } else {
+            rows.add(
+              Ligne(
+                (_) => _RubanDossiers(
+                  dossiers: dossiersUne,
+                  nouvelEpisode: aNouvelEpisode,
+                ),
+              ),
+            );
+          }
+        }
 
         // Un article déjà affiché plus haut n'est pas répété dans les blocs.
         final shown = {items.first.id, for (final a in titres) a.id};
@@ -326,6 +387,63 @@ class _RepereVisite extends StatelessWidget {
           Expanded(child: Divider(color: e.rouge, height: 1)),
         ],
       ),
+    );
+  }
+}
+
+/// Ruban horizontal des dossiers en une : glissable en taille classique,
+/// empilé en grands caractères pour garder une lecture confortable.
+class _RubanDossiers extends StatelessWidget {
+  const _RubanDossiers({required this.dossiers, required this.nouvelEpisode});
+
+  final List<Dossier> dossiers;
+  final bool Function(Dossier) nouvelEpisode;
+
+  @override
+  Widget build(BuildContext context) {
+    final grand = MediaQuery.textScalerOf(context).scale(10) > 12;
+    if (grand || dossiers.length == 1) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, d) in dossiers.indexed) ...[
+            if (i > 0) const SizedBox(height: 12),
+            CarteDossier(
+              dossier: d,
+              nouvelEpisode: nouvelEpisode(d),
+              onTap: () => ouvrirDossier(context, d.id),
+            ),
+          ],
+        ],
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, c) {
+        final largeur = (c.maxWidth * 0.78).clamp(220.0, 320.0);
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, d) in dossiers.indexed) ...[
+                  if (i > 0) const SizedBox(width: 12),
+                  SizedBox(
+                    width: largeur,
+                    child: CarteDossier(
+                      dossier: d,
+                      nouvelEpisode: nouvelEpisode(d),
+                      etendre: true,
+                      onTap: () => ouvrirDossier(context, d.id),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -90,35 +90,51 @@ class Signe extends StatelessWidget {
 
 /// En-tête de bloc souligné de noir : « BIEN EXPLIQUÉ ……… TOUT VOIR › »
 class Etiquette extends StatelessWidget {
-  const Etiquette({super.key, required this.label, this.onToutVoir});
+  const Etiquette({
+    super.key,
+    required this.label,
+    this.onToutVoir,
+    this.action = 'TOUT VOIR ›',
+  });
 
   final String label;
   final VoidCallback? onToutVoir;
+  final String action;
 
   @override
   Widget build(BuildContext context) {
+    final grand = MediaQuery.textScalerOf(context).scale(10) > 12;
+    final titre = Text(label.toUpperCase(), style: context.typo.etiquette);
+    final lien = onToutVoir == null
+        ? null
+        : Touche(
+            onTap: onToutVoir,
+            child: Text(
+              action,
+              style: context.typo.etiquette.copyWith(fontSize: 12),
+            ),
+          );
     return Container(
       margin: const EdgeInsets.only(top: 28, bottom: 14),
       padding: const EdgeInsets.only(bottom: 4),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: context.encres.encre)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Text(label.toUpperCase(), style: context.typo.etiquette),
-          ),
-          if (onToutVoir != null)
-            Touche(
-              onTap: onToutVoir,
-              child: Text(
-                'TOUT VOIR ›',
-                style: context.typo.etiquette.copyWith(fontSize: 12),
-              ),
+      child: grand && lien != null
+          ? Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: 12,
+              runSpacing: 4,
+              children: [titre, lien],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: titre),
+                if (lien != null) ...[const SizedBox(width: 8), lien],
+              ],
             ),
-        ],
-      ),
     );
   }
 }

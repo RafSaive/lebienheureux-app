@@ -6,6 +6,7 @@ import '../services/local_store.dart';
 import '../services/wp_api.dart';
 import '../state/dossiers_controller.dart';
 import '../state/feed_controller.dart';
+import '../state/memoire.dart';
 import '../theme.dart';
 import '../util/dates.dart';
 import '../widgets/ecran.dart';
@@ -167,11 +168,29 @@ class _DossierScreenState extends State<DossierScreen> {
           ),
       ];
     }
+    final memoire = Provider.of<Memoire?>(context);
+    bool lu(Article a) => memoire?.lecture(a.id) != null;
+    final suite = items.skip(1).toList();
+    final dernierNouveau =
+        (_enArrivant?.nouveauxEpisodes ?? 0) > 0 ||
+        (memoire != null && memoire.estNouveauNonLu(items.first));
+
     return [
-      for (final (i, a) in items.indexed) ...[
-        if (i > 0) const Filet(margin: 12),
-        _Episode(article: a, liste: items),
-      ],
+      _DernierEpisode(
+        article: items.first,
+        liste: items,
+        nouveau: dernierNouveau,
+        pale: lu(items.first),
+      ),
+      if (suite.isNotEmpty) const SizedBox(height: 20),
+      for (final (i, a) in suite.indexed)
+        _Episode(
+          article: a,
+          liste: items,
+          premier: i == 0,
+          dernier: i == suite.length - 1,
+          pale: lu(a),
+        ),
       if (_episodes.loadingMore)
         const Padding(
           padding: EdgeInsets.all(20),
@@ -224,31 +243,220 @@ class _Point extends StatelessWidget {
   }
 }
 
-/// Un épisode, date dans la marge.
-class _Episode extends StatelessWidget {
-  const _Episode({required this.article, required this.liste});
+/// Le dernier épisode du dossier, mis en tête de la chronologie.
+class _DernierEpisode extends StatelessWidget {
+  const _DernierEpisode({
+    required this.article,
+    required this.liste,
+    required this.nouveau,
+    required this.pale,
+  });
 
   final Article article;
   final List<Article> liste;
+  final bool nouveau;
+  final bool pale;
 
   @override
   Widget build(BuildContext context) {
-    final d = article.date.toLocal();
-    return Touche(
-      onTap: () => openArticle(context, liste, article),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: MediaQuery.textScalerOf(context).scale(62),
-            child: Text(
-              jourMois(d).replaceFirst(' ', '\n'),
-              style: context.typo.signe.copyWith(fontSize: 13, height: 1.35),
+    final e = context.encres;
+    final typo = context.typo;
+    final photo = article.imageUrl ?? article.thumbUrl;
+    return Material(
+      color: e.papierCreux,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: e.rouge, width: 3),
+            left: BorderSide(color: e.filet),
+            right: BorderSide(color: e.filet),
+            bottom: BorderSide(color: e.filet),
+          ),
+        ),
+        child: Touche(
+          onTap: () => openArticle(context, liste, article),
+          splashColor: e.papier,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'DERNIER ÉPISODE',
+                      style: typo.signe.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    if (nouveau) const PastilleRouge('NOUVEAU'),
+                  ],
+                ),
+                if (photo != null) ...[
+                  const SizedBox(height: 10),
+                  Opacity(
+                    opacity: pale ? AvecVignette.palie : 1,
+                    child: ArticleImage(
+                      url: photo,
+                      semanticLabel: article.imageAlt,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Text(signeDate(article.date), style: typo.credit),
+                const SizedBox(height: 4),
+                Text(
+                  article.title,
+                  style: typo.titreCarte.copyWith(
+                    fontSize: 22,
+                    color: pale ? e.encrePale : null,
+                  ),
+                ),
+                if (article.excerpt.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    article.excerpt,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: typo.resume.copyWith(
+                      color: pale ? e.encrePale : null,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Text(
+                  'Lire l’épisode ›',
+                  style: typo.bouton.copyWith(color: e.rouge, fontSize: 14),
+                ),
+              ],
             ),
           ),
-          Expanded(child: Text(article.title, style: context.typo.titreCarte)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un épisode sur le fil chronologique rouge, avec date complète et vignette.
+class _Episode extends StatelessWidget {
+  const _Episode({
+    required this.article,
+    required this.liste,
+    required this.premier,
+    required this.dernier,
+    required this.pale,
+  });
+
+  final Article article;
+  final List<Article> liste;
+  final bool premier;
+  final bool dernier;
+  final bool pale;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    final typo = context.typo;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 22,
+            child: CustomPaint(
+              painter: _FilChrono(
+                couleur: e.rouge,
+                trait: e.rouge.withValues(alpha: 0.45),
+                haut: !premier,
+                bas: !dernier,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: dernier ? 0 : 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Touche(
+                    onTap: () => openArticle(context, liste, article),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          signeDate(article.date),
+                          style: typo.signe.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: pale ? e.encrePale : null,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        AvecVignette(
+                          article: article,
+                          pale: pale,
+                          child: Text(
+                            article.title,
+                            style: typo.titreCarte.copyWith(
+                              color: pale ? e.encrePale : null,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!dernier)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Divider(color: e.filet, height: 1),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
+}
+
+class _FilChrono extends CustomPainter {
+  const _FilChrono({
+    required this.couleur,
+    required this.trait,
+    required this.haut,
+    required this.bas,
+  });
+
+  final Color couleur;
+  final Color trait;
+  final bool haut;
+  final bool bas;
+
+  static const _centrePoint = 8.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = size.width / 2 - 2;
+    final ligne = Paint()
+      ..color = trait
+      ..strokeWidth = 2;
+    if (haut) {
+      canvas.drawLine(Offset(x, 0), Offset(x, _centrePoint), ligne);
+    }
+    if (bas) {
+      canvas.drawLine(Offset(x, _centrePoint), Offset(x, size.height), ligne);
+    }
+    canvas.drawCircle(Offset(x, _centrePoint), 4.5, Paint()..color = couleur);
+  }
+
+  @override
+  bool shouldRepaint(_FilChrono avant) =>
+      avant.couleur != couleur ||
+      avant.trait != trait ||
+      avant.haut != haut ||
+      avant.bas != bas;
 }
