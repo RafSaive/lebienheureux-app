@@ -89,6 +89,11 @@ const Onglet _ongletSecours = (
   choisi: Icons.support,
 );
 
+/// Ramène à la couverture depuis la dernière page, même après plusieurs routes.
+class RetourAuJournal extends ChangeNotifier {
+  void refermer() => notifyListeners();
+}
+
 /// La une, les autres onglets et le journal complet.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -104,6 +109,7 @@ class _HomeShellState extends State<HomeShell> {
   final _scaffold = GlobalKey<ScaffoldState>();
   final _feeds = <String, FeedController>{};
   late final Portier _portier;
+  late final RetourAuJournal _retour;
 
   /// Null = le premier onglet de la présentation choisie.
   String? _onglet;
@@ -117,18 +123,22 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
+    _retour = context.read<RetourAuJournal>()..addListener(_refermer);
     _portier = Portier(context.read(), _entrer);
     _compter();
   }
 
   @override
   void dispose() {
+    _retour.removeListener(_refermer);
     _portier.fermer();
     for (final f in _feeds.values) {
       f.dispose();
     }
     super.dispose();
   }
+
+  void _refermer() => _montrer(_confort ? _pause : _journal, _couverture);
 
   // ---- Entrées
 
@@ -340,7 +350,15 @@ class _HomeShellState extends State<HomeShell> {
                 leading: BackButton(
                   onPressed: () => _montrer(onglet, _couverture),
                 ),
-                title: const Text('Ma pause'),
+                centerTitle: false,
+                title: const Text('Le journal'),
+                actions: [
+                  IconButton(
+                    tooltip: 'Taille du texte',
+                    onPressed: () => tailleDuTexte(context),
+                    icon: const Icon(Icons.text_fields),
+                  ),
+                ],
               )
             : JournalTopBar(onMenu: menu, onSearch: chercher),
         body: Cadre(

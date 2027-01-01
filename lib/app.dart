@@ -77,6 +77,7 @@ class LebienheureuxApp extends StatelessWidget {
           create: (c) => JournalController(api, c.read())..init(),
         ),
         ChangeNotifierProvider(create: (c) => FavoritesController(c.read())),
+        ChangeNotifierProvider(create: (_) => RetourAuJournal()),
         ChangeNotifierProvider(
           create: (c) => Memoire(c.read(), maintenant: t.maintenant),
         ),

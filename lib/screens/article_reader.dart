@@ -37,6 +37,7 @@ import '../widgets/coin_corne.dart';
 import '../widgets/mise_en_page.dart';
 import '../widgets/tiles.dart';
 import 'dossier_screen.dart';
+import 'la_der.dart';
 import 'dossiers_view.dart';
 import '../widgets/touche.dart';
 import '../widgets/tranche.dart';
@@ -71,6 +72,41 @@ class _ArticleReaderState extends State<ArticleReader> {
   void dispose() {
     _pages.dispose();
     super.dispose();
+  }
+
+  bool _der = false;
+  late final List<Article> _numero;
+
+  @override
+  void initState() {
+    super.initState();
+    // Figer aussi les autres titres, avant la première page lue.
+    final articles = widget.feuille == Feuille.numero
+        ? widget.articles
+        : context.read<FeedController>().articles;
+    final date = widget.feuille == Feuille.pause
+        ? context.read<Horloge>().maintenant
+        : widget.articles.first.date.toLocal();
+    _numero = [
+      for (final a in articles)
+        if (DateUtils.isSameDay(a.date.toLocal(), date)) a,
+    ];
+  }
+
+  Future<void> _terminer() async {
+    if (_der || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    setState(() => _der = true);
+    await Navigator.push(
+      context,
+      PageRouteBuilder<void>(
+        transitionDuration: tempsDuPli(context),
+        reverseTransitionDuration: tempsDuPli(context),
+        pageBuilder: (_, _, _) => LaDer(numero: _numero, lien: _current.link),
+        transitionsBuilder: (_, animation, _, page) =>
+            FadeTransition(opacity: animation, child: page),
+      ),
+    );
+    if (mounted) setState(() => _der = false);
   }
 
   Future<void> _feuilleter() async {
@@ -218,9 +254,13 @@ class _ArticleReaderState extends State<ArticleReader> {
                 ? widget.articles[i + 1]
                 : null,
             pageSuivante: '${i + 2} SUR ${widget.articles.length}',
-            onNext: i + 1 < widget.articles.length ? () => _goTo(i + 1) : null,
+            onNext: i + 1 < widget.articles.length
+                ? () => _goTo(i + 1)
+                : widget.feuille.aUneDer
+                ? _terminer
+                : null,
             pages: _pages,
-            affiche: i == _index,
+            affiche: !_der && i == _index,
           ),
         ),
       ),
@@ -400,11 +440,14 @@ class _ArticleViewState extends State<ArticleView> {
   /// On mesure le chemin du doigt, pas celui de la page : Android la retient,
   /// l'iPhone la laisse filer avec un élastique.
   bool _surDefilementSuite(ScrollNotification n) {
-    if (widget.next == null || widget.onNext == null) return false;
+    if (!widget.affiche || widget.onNext == null) return false;
     if (n.metrics.axis != Axis.vertical) return false;
     if (n is ScrollStartNotification) {
       _finirTirage();
-      _pretPourSuite = n.dragDetails != null && n.metrics.extentAfter <= 2.0;
+      _pretPourSuite =
+          n.dragDetails != null &&
+          n.dragDetails!.globalPosition.dx >= 24 &&
+          n.metrics.extentAfter <= 2.0;
       return false;
     }
     if (!_pretPourSuite) return false;
@@ -542,6 +585,7 @@ class _ArticleViewState extends State<ArticleView> {
             onSelectionChanged: (s) => _selection = s?.plainText ?? '',
             contextMenuBuilder: _menu,
             child: _Feuilleter(
+              terminer: widget.next == null ? widget.onNext : null,
               pages: widget.pages,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -565,6 +609,7 @@ class _ArticleViewState extends State<ArticleView> {
                       child: NotificationListener<ScrollNotification>(
                         onNotification: _surDefilementSuite,
                         child: CustomScrollView(
+                          dragStartBehavior: DragStartBehavior.down,
                           physics: const AlwaysScrollableScrollPhysics(),
                           controller: _scroll,
                           slivers: [
@@ -692,7 +737,8 @@ class _ArticleViewState extends State<ArticleView> {
 /// Tourne la page quand on glisse sur le côté. La zone de sélection du texte
 /// prendrait ce geste pour elle sur Android : on le saisit avant.
 class _Feuilleter extends StatefulWidget {
-  const _Feuilleter({required this.pages, required this.child});
+  const _Feuilleter({required this.pages, required this.child, this.terminer});
+  final VoidCallback? terminer;
 
   final PageController? pages;
   final Widget child;
@@ -703,6 +749,7 @@ class _Feuilleter extends StatefulWidget {
 
 class _FeuilleterState extends State<_Feuilleter> {
   Drag? _geste;
+  double? _depart;
 
   @override
   Widget build(BuildContext context) {
@@ -712,14 +759,20 @@ class _FeuilleterState extends State<_Feuilleter> {
       excludeFromSemantics: true,
       dragStartBehavior: DragStartBehavior.down,
       onHorizontalDragStart: (d) {
-        if (d.globalPosition.dx >= 24) {
+        _depart = d.globalPosition.dx >= 24 ? d.globalPosition.dx : null;
+        if (_depart != null) {
           _geste = pages.position.drag(d, () => _geste = null);
         }
       },
       onHorizontalDragUpdate: (d) => _geste?.update(d),
       onHorizontalDragEnd: (d) {
+        final debut = _depart;
         _geste?.end(d);
         _geste = null;
+        _depart = null;
+        if (debut != null && debut - d.globalPosition.dx >= 72) {
+          widget.terminer?.call();
+        }
       },
       onHorizontalDragCancel: () => _geste?.cancel(),
       child: widget.child,
@@ -1054,7 +1107,12 @@ class _Footer extends StatelessWidget {
                       color: e.rouge,
                     ),
                     const SizedBox(height: 14),
-                    if (suivant != null)
+                    if (suivant == null)
+                      Text(
+                        'Terminer',
+                        style: context.typo.titreCarte.copyWith(color: e.rouge),
+                      )
+                    else
                       CoinCorne(
                         id: suivant.id,
                         child: AvecVignette(
@@ -1082,7 +1140,9 @@ class _Footer extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       p >= 1
-                          ? 'Relâchez pour lire l’article suivant'
+                          ? (suivant == null
+                                ? 'Relâchez pour terminer'
+                                : 'Relâchez pour lire l’article suivant')
                           : 'Tirez vers le haut ou glissez vers la gauche',
                       style: context.typo.credit,
                     ),

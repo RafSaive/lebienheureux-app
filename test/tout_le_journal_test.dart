@@ -82,6 +82,7 @@ void main() {
     await ouvrir(t);
     await t.tap(find.text('5 min'));
     await t.pumpAndSettle();
+    await jusqua(t, find.text('Tout lire'));
     await t.tap(find.text('Tout lire'));
     await t.pumpAndSettle();
     expect(find.text('Article 0').hitTestable(), findsOne);
