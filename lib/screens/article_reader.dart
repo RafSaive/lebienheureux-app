@@ -131,7 +131,7 @@ class _ArticleReaderState extends State<ArticleReader> {
         builder: (context) => IconButton(
           tooltip: 'Partager',
           icon: const Icon(Icons.ios_share),
-          onPressed: () => envoyerCestLu(context, _current),
+          onPressed: () => envoyerArticle(context, _current),
         ),
       ),
     ];
@@ -870,7 +870,7 @@ class _Footer extends StatelessWidget {
           style: context.typo.chapo.copyWith(fontSize: 18),
         ),
         const SizedBox(height: 16),
-        _BoutonCestLu(article: article),
+        _FaireLire(article: article),
         _Prolonger(article: article, exclureId: next?.id),
         _InsertDossier(article: article),
         const Etiquette(label: 'Écrire au capybara'),
@@ -908,35 +908,60 @@ class _Footer extends StatelessWidget {
   }
 }
 
-/// « J'envoie un « c'est lu » » : partager l'article qu'on vient de finir. Le
-/// nom du bouton est celui de l'adresse courte, écrite dessous.
-class _BoutonCestLu extends StatelessWidget {
-  const _BoutonCestLu({required this.article});
+/// Faire lire l'article à quelqu'un : l'envoyer, ou dicter son adresse courte.
+class _FaireLire extends StatelessWidget {
+  const _FaireLire({required this.article});
 
   final Article article;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Builder(
-        builder: (context) => OutlinedButton.icon(
-          style: journalButtonStyle(context),
-          onPressed: () => envoyerCestLu(context, article),
-          icon: const Icon(
-            Icons.ios_share,
-            size: 18,
-            semanticLabel: 'Partager',
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    final typo = context.typo;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: e.papierCreux,
+        border: Border.all(color: e.filet),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Faire lire cet article', style: typo.titreCarte),
+          const SizedBox(height: 10),
+          Builder(
+            builder: (context) => OutlinedButton.icon(
+              style: journalButtonStyle(context),
+              onPressed: () => envoyerArticle(context, article),
+              icon: const Icon(Icons.ios_share, size: 18),
+              label: const Text('ENVOYER L’ARTICLE'),
+            ),
           ),
-          label: const Text('J’ENVOIE UN «\u00a0C’EST LU\u00a0»'),
-        ),
+          const SizedBox(height: 12),
+          Text(
+            'Au téléphone ou sur un bout de papier, son adresse courte '
+            'suffit\u00a0:',
+            style: typo.note,
+          ),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                adresseCourte(article),
+                style: typo.titreCarte.copyWith(fontSize: 26, color: e.rouge),
+              ),
+              BoutonCopier(
+                texte: lienCourt(article),
+                etiquette: 'Copier l’adresse courte',
+                message: 'Adresse copiée.',
+              ),
+            ],
+          ),
+        ],
       ),
-      const SizedBox(height: 4),
-      Text(
-        lienCourt(article).replaceFirst('https://', ''),
-        style: context.typo.credit,
-      ),
-    ],
-  );
+    );
+  }
 }
 
 /// Carte « Article suivant » en bas de lecture : s'anime quand on tire vers le
@@ -1165,7 +1190,7 @@ class _InsertDossier extends StatelessWidget {
                     child: TextButton(
                       style: TextButton.styleFrom(padding: EdgeInsets.zero),
                       onPressed: () => ouvrirDossier(context, d.id),
-                      child: const Text('Où en est-on ›'),
+                      child: const Text('Voir la chronologie ›'),
                     ),
                   ),
                 ),

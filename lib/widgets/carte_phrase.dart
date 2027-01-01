@@ -7,7 +7,6 @@ import 'package:share_plus/share_plus.dart';
 
 import '../services/compteur.dart';
 import '../services/partage.dart';
-import '../config.dart';
 import '../models/article.dart';
 import '../theme.dart';
 import 'ecran.dart';
@@ -202,7 +201,7 @@ class CartePhrase extends StatelessWidget {
             style: typo.resume.copyWith(fontSize: 14),
           ),
           const SizedBox(height: 4),
-          Text(Uri.parse(AppConfig.siteUrl).host, style: typo.signe),
+          Text(adresseCourte(article), style: typo.signe),
         ],
       ),
     );

@@ -159,7 +159,7 @@ class UneView extends StatelessWidget {
           rows.add(
             Ligne(
               (_) => Etiquette(
-                label: 'Dossiers suivis',
+                label: 'Nos dossiers',
                 action: 'TOUS LES DOSSIERS ›',
                 onToutVoir: () => onRubrique(DossiersController.slugRacine),
               ),

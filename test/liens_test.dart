@@ -206,28 +206,29 @@ void main() {
       ]);
     });
 
-    testWidgets('« c’est lu » envoie l’adresse courte et le nom du journal', (
-      t,
-    ) async {
-      await lireLePremier(t);
-      const message =
-          'C’est lu sur Le Bien Heureux\u00a0: Le premier\nhttps://cest.lu/6701';
-      await t.tap(find.byTooltip('Partager'));
-      await t.pumpAndSettle();
-      expect(partages.single['text'], message);
+    testWidgets(
+      'envoyer l’article joint son adresse courte et le nom du journal',
+      (t) async {
+        await lireLePremier(t);
+        const message =
+            'Lu sur Le Bien Heureux\u00a0: Le premier\nhttps://cest.lu/6701';
+        await t.tap(find.byTooltip('Partager'));
+        await t.pumpAndSettle();
+        expect(partages.single['text'], message);
 
-      final bouton = find.text('J’ENVOIE UN «\u00a0C’EST LU\u00a0»');
-      await t.scrollUntilVisible(
-        bouton,
-        250,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await t.pumpAndSettle();
-      expect(find.text('cest.lu/6701'), findsOne);
-      await t.tap(bouton);
-      await t.pumpAndSettle();
-      expect(partages.last['text'], message);
-      expect(partages, hasLength(2));
-    });
+        final bouton = find.text('ENVOYER L’ARTICLE');
+        await t.scrollUntilVisible(
+          bouton,
+          250,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await t.pumpAndSettle();
+        expect(find.text('cest.lu/6701'), findsOne);
+        await t.tap(bouton);
+        await t.pumpAndSettle();
+        expect(partages.last['text'], message);
+        expect(partages, hasLength(2));
+      },
+    );
   });
 }

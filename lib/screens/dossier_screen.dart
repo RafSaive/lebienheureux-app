@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/article.dart';
+import '../models/etat_des_lieux.dart';
 import '../services/local_store.dart';
 import '../services/wp_api.dart';
 import '../state/dossiers_controller.dart';
@@ -20,7 +23,8 @@ void ouvrirDossier(BuildContext context, int id) =>
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => DossierScreen(id: id)));
 
-/// Un dossier : où en est-on, les questions ouvertes, puis la chronologie.
+/// Un dossier : sa chronologie d'abord, la plus récente en tête, avec l'état des
+/// lieux plié au-dessus. Journal ouvert, les deux sont en regard.
 class DossierScreen extends StatefulWidget {
   const DossierScreen({super.key, required this.id});
 
@@ -37,6 +41,9 @@ class _DossierScreenState extends State<DossierScreen> {
   /// Ce qui était nouveau en arrivant : ça le reste tant que la page est
   /// ouverte.
   Dossier? _enArrivant;
+
+  /// L'état des lieux peut tenir sur dix écrans : il attend d'être demandé.
+  bool _etatOuvert = false;
 
   @override
   void initState() {
@@ -87,7 +94,7 @@ class _DossierScreenState extends State<DossierScreen> {
             debut: _entete(context, dossier),
             suite: [
               const Etiquette(label: 'La chronologie'),
-              ..._chronologie(context),
+              ..._chronologie(context, dossier.categorie.count),
             ],
           ),
         ),
@@ -113,27 +120,44 @@ class _DossierScreenState extends State<DossierScreen> {
           ),
         ],
       if (d.categorie.compteur.isNotEmpty) ...[
-        const SizedBox(height: 16),
-        Encart(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        const SizedBox(height: 10),
+        Text.rich(
+          TextSpan(
             children: [
-              Text(
-                d.categorie.compteur,
+              TextSpan(
+                text: d.categorie.compteur,
                 style: typo.titreArticle.copyWith(
-                  fontSize: 38,
+                  fontSize: 30,
                   color: context.encres.rouge,
                 ),
               ),
-              Text(d.categorie.compteurLegende, style: typo.resume),
+              TextSpan(text: '  ${d.categorie.compteurLegende}'),
             ],
           ),
+          style: typo.resume,
         ),
       ],
-      if (etat.intro.isNotEmpty) ...[
+      if (!etat.vide) ...[
         const SizedBox(height: 16),
-        Text(etat.intro, style: typo.resume.copyWith(fontSize: 17)),
+        if (deuxPages(context) != null)
+          ..._etatDesLieux(context, etat)
+        else
+          _EtatPlie(
+            etat: etat,
+            ouvert: _etatOuvert,
+            onTap: () => setState(() => _etatOuvert = !_etatOuvert),
+            enfants: _etatDesLieux(context, etat),
+          ),
       ],
+    ];
+  }
+
+  List<Widget> _etatDesLieux(BuildContext context, EtatDesLieux etat) {
+    final typo = context.typo;
+    final avant = _enArrivant;
+    return [
+      if (etat.intro.isNotEmpty)
+        Text(etat.intro, style: typo.resume.copyWith(fontSize: 17)),
       if (etat.faits.isNotEmpty) ...[
         const Etiquette(label: 'Où en est-on'),
         for (final f in etat.faits)
@@ -152,7 +176,7 @@ class _DossierScreenState extends State<DossierScreen> {
     ];
   }
 
-  List<Widget> _chronologie(BuildContext context) {
+  List<Widget> _chronologie(BuildContext context, int nombre) {
     final items = _episodes.articles;
     if (items.isEmpty) {
       return [
@@ -170,25 +194,29 @@ class _DossierScreenState extends State<DossierScreen> {
     }
     final memoire = Provider.of<Memoire?>(context);
     bool lu(Article a) => memoire?.lecture(a.id) != null;
-    final suite = items.skip(1).toList();
     final dernierNouveau =
         (_enArrivant?.nouveauxEpisodes ?? 0) > 0 ||
         (memoire != null && memoire.estNouveauNonLu(items.first));
+    final total = math.max(nombre, items.length);
 
     return [
-      _DernierEpisode(
-        article: items.first,
-        liste: items,
-        nouveau: dernierNouveau,
-        pale: lu(items.first),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Text(
+          total == 1
+              ? 'Un seul épisode pour l’instant.'
+              : '$total épisodes, le plus récent en premier.',
+          style: context.typo.note,
+        ),
       ),
-      if (suite.isNotEmpty) const SizedBox(height: 20),
-      for (final (i, a) in suite.indexed)
+      for (final (i, a) in items.indexed)
         _Episode(
           article: a,
           liste: items,
+          numero: total - i,
           premier: i == 0,
-          dernier: i == suite.length - 1,
+          dernier: i == items.length - 1,
+          nouveau: i == 0 && dernierNouveau,
           pale: lu(a),
         ),
       if (_episodes.loadingMore)
@@ -243,17 +271,117 @@ class _Point extends StatelessWidget {
   }
 }
 
-/// Le dernier épisode du dossier, mis en tête de la chronologie.
-class _DernierEpisode extends StatelessWidget {
-  const _DernierEpisode({
+/// L'état des lieux, plié : une ligne dit ce qu'on y trouve.
+class _EtatPlie extends StatelessWidget {
+  const _EtatPlie({
+    required this.etat,
+    required this.ouvert,
+    required this.onTap,
+    required this.enfants,
+  });
+
+  final EtatDesLieux etat;
+  final bool ouvert;
+  final VoidCallback onTap;
+  final List<Widget> enfants;
+
+  String get _contenu {
+    final f = etat.faits.length;
+    final q = etat.questions.length;
+    return [
+      if (f > 0) f == 1 ? '1 fait' : '$f faits',
+      if (q > 0) q == 1 ? '1 question ouverte' : '$q questions ouvertes',
+    ].join(', ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    final typo = context.typo;
+    final contenu = _contenu;
+    return DecoratedBox(
+      decoration: BoxDecoration(border: Border.all(color: e.filet)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            expanded: ouvert,
+            child: Material(
+              color: e.papierCreux,
+              child: Touche(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'L’essentiel du dossier',
+                              style: typo.titreCarte.copyWith(fontSize: 18),
+                            ),
+                            if (contenu.isNotEmpty)
+                              Text(contenu, style: typo.note),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(
+                        ouvert ? Icons.expand_less : Icons.expand_more,
+                        color: e.rouge,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (ouvert)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ...enfants,
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: onTap,
+                      child: Text(
+                        'REPLIER',
+                        style: typo.bouton.copyWith(color: e.rouge),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Un épisode sur le fil rouge : son numéro, sa date, son titre. Le plus récent
+/// ouvre le fil avec sa grande photo.
+class _Episode extends StatelessWidget {
+  const _Episode({
     required this.article,
     required this.liste,
+    required this.numero,
+    required this.premier,
+    required this.dernier,
     required this.nouveau,
     required this.pale,
   });
 
   final Article article;
   final List<Article> liste;
+  final int numero;
+  final bool premier;
+  final bool dernier;
   final bool nouveau;
   final bool pale;
 
@@ -261,106 +389,15 @@ class _DernierEpisode extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = context.encres;
     final typo = context.typo;
+    final encre = pale ? e.encrePale : null;
     final photo = article.imageUrl ?? article.thumbUrl;
-    return Material(
-      color: e.papierCreux,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: e.rouge, width: 3),
-            left: BorderSide(color: e.filet),
-            right: BorderSide(color: e.filet),
-            bottom: BorderSide(color: e.filet),
-          ),
-        ),
-        child: Touche(
-          onTap: () => openArticle(context, liste, article),
-          splashColor: e.papier,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      'DERNIER ÉPISODE',
-                      style: typo.signe.copyWith(
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                    if (nouveau) const PastilleRouge('NOUVEAU'),
-                  ],
-                ),
-                if (photo != null) ...[
-                  const SizedBox(height: 10),
-                  Opacity(
-                    opacity: pale ? AvecVignette.palie : 1,
-                    child: ArticleImage(
-                      url: photo,
-                      semanticLabel: article.imageAlt,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 10),
-                Text(signeDate(article.date), style: typo.credit),
-                const SizedBox(height: 4),
-                Text(
-                  article.title,
-                  style: typo.titreCarte.copyWith(
-                    fontSize: 22,
-                    color: pale ? e.encrePale : null,
-                  ),
-                ),
-                if (article.excerpt.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    article.excerpt,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: typo.resume.copyWith(
-                      color: pale ? e.encrePale : null,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 10),
-                Text(
-                  'Lire l’épisode ›',
-                  style: typo.bouton.copyWith(color: e.rouge, fontSize: 14),
-                ),
-              ],
-            ),
-          ),
-        ),
+    final titre = Text(
+      article.title,
+      style: typo.titreCarte.copyWith(
+        fontSize: premier ? 22 : null,
+        color: encre,
       ),
     );
-  }
-}
-
-/// Un épisode sur le fil chronologique rouge, avec date complète et vignette.
-class _Episode extends StatelessWidget {
-  const _Episode({
-    required this.article,
-    required this.liste,
-    required this.premier,
-    required this.dernier,
-    required this.pale,
-  });
-
-  final Article article;
-  final List<Article> liste;
-  final bool premier;
-  final bool dernier;
-  final bool pale;
-
-  @override
-  Widget build(BuildContext context) {
-    final e = context.encres;
-    final typo = context.typo;
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -378,42 +415,55 @@ class _Episode extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(bottom: dernier ? 0 : 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Touche(
-                    onTap: () => openArticle(context, liste, article),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              padding: EdgeInsets.only(bottom: dernier ? 0 : 20),
+              child: Touche(
+                onTap: () => openArticle(context, liste, article),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        if (nouveau) const PastilleRouge('NOUVEAU'),
                         Text(
-                          signeDate(article.date),
+                          '${premier ? 'DERNIER ÉPISODE' : 'ÉPISODE $numero'}'
+                          ' · ${signeDate(article.date)}',
                           style: typo.signe.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: pale ? e.encrePale : null,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        AvecVignette(
-                          article: article,
-                          pale: pale,
-                          child: Text(
-                            article.title,
-                            style: typo.titreCarte.copyWith(
-                              color: pale ? e.encrePale : null,
-                            ),
+                            color: encre,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  if (!dernier)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 14),
-                      child: Divider(color: e.filet, height: 1),
-                    ),
-                ],
+                    const SizedBox(height: 6),
+                    if (!premier)
+                      AvecVignette(article: article, pale: pale, child: titre)
+                    else ...[
+                      if (photo != null) ...[
+                        Opacity(
+                          opacity: pale ? AvecVignette.palie : 1,
+                          child: ArticleImage(
+                            url: photo,
+                            semanticLabel: article.imageAlt,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      titre,
+                      if (article.excerpt.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          article.excerpt,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: typo.resume.copyWith(color: encre),
+                        ),
+                      ],
+                    ],
+                  ],
+                ),
               ),
             ),
           ),

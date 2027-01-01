@@ -619,7 +619,7 @@ class CouponEnBref extends StatelessWidget {
                         ),
                       ],
                     ),
-                    _BoutonCopier(
+                    BoutonCopier(
                       texte: _texteBrut,
                       etiquette: 'Copier le résumé En bref',
                       message: 'Résumé «\u00a0En bref\u00a0» copié.',
@@ -737,7 +737,7 @@ class BlocCode extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: _BoutonCopier(
+                  child: BoutonCopier(
                     texte: code,
                     etiquette: 'Copier le code',
                     message: 'Code copié.',
@@ -767,8 +767,10 @@ class BlocCode extends StatelessWidget {
   }
 }
 
-class _BoutonCopier extends StatefulWidget {
-  const _BoutonCopier({
+/// « Copier », puis « Copié » deux secondes.
+class BoutonCopier extends StatefulWidget {
+  const BoutonCopier({
+    super.key,
     required this.texte,
     required this.etiquette,
     required this.message,
@@ -779,10 +781,10 @@ class _BoutonCopier extends StatefulWidget {
   final String message;
 
   @override
-  State<_BoutonCopier> createState() => _BoutonCopierState();
+  State<BoutonCopier> createState() => _BoutonCopierState();
 }
 
-class _BoutonCopierState extends State<_BoutonCopier> {
+class _BoutonCopierState extends State<BoutonCopier> {
   bool _copie = false;
   Timer? _retour;
 

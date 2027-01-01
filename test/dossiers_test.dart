@@ -114,15 +114,11 @@ void main() {
     await t.tap(find.text('GTA VI sur PC'));
     await t.pumpAndSettle();
 
-    await t.scrollUntilVisible(
-      find.text('DERNIER ÉPISODE'),
-      250,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await t.pumpAndSettle();
-
+    // La chronologie commence sans défiler, la plus récente en tête.
+    final kicker = find.text('DERNIER ÉPISODE · 24 DÉCEMBRE 2026');
+    expect(t.getTopLeft(kicker).dy, lessThan(500));
+    expect(find.text('22 épisodes, le plus récent en premier.'), findsOne);
     expect(find.text('Dernier épisode GTA VI'), findsOneWidget);
-    expect(find.text('Lire l’épisode ›'), findsOneWidget);
     expect(find.byType(ArticleImage), findsAtLeast(1));
 
     await t.scrollUntilVisible(
@@ -132,34 +128,56 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.text('Épisode précédent sur PC'), findsOneWidget);
-    expect(find.text('20 DÉCEMBRE 2026'), findsOneWidget);
+    expect(find.text('ÉPISODE 21 · 20 DÉCEMBRE 2026'), findsOneWidget);
   });
 
-  testWidgets('« Tout voir › » sur Dossiers suivis ouvre l’onglet Dossiers', (
-    t,
-  ) async {
+  testWidgets('l’état des lieux est plié et s’ouvre d’un toucher', (t) async {
     await lancer(
       t,
       client: clientAvecDossiers(),
       telephone: faux(maintenant: DateTime(2026, 12, 24, 19)),
     );
-
-    await t.tap(find.text('Le Journal'));
+    await t.tap(find.text('Dossiers'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('GTA VI sur PC'));
     await t.pumpAndSettle();
 
-    await t.scrollUntilVisible(
-      find.text('TOUS LES DOSSIERS ›'),
-      300,
-      scrollable: find.byType(Scrollable).last,
-    );
+    expect(find.text('1 fait'), findsOneWidget);
+    expect(find.text('Sortie console passée.'), findsNothing);
+    await t.tap(find.text('L’essentiel du dossier'));
     await t.pumpAndSettle();
-
-    await t.tap(find.text('TOUS LES DOSSIERS ›'));
+    expect(find.textContaining('Sortie console passée.'), findsOneWidget);
+    await t.tap(find.text('REPLIER'));
     await t.pumpAndSettle();
-
-    expect(find.text('Les dossiers'), findsOneWidget);
-    expect(find.byType(CarteDossier), findsNWidgets(2));
+    expect(find.textContaining('Sortie console passée.'), findsNothing);
   });
+
+  testWidgets(
+    '« Tous les dossiers › » dans Le Journal ouvre l’onglet Dossiers',
+    (t) async {
+      await lancer(
+        t,
+        client: clientAvecDossiers(),
+        telephone: faux(maintenant: DateTime(2026, 12, 24, 19)),
+      );
+
+      await t.tap(find.text('Le Journal'));
+      await t.pumpAndSettle();
+
+      await t.scrollUntilVisible(
+        find.text('TOUS LES DOSSIERS ›'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await t.pumpAndSettle();
+
+      await t.tap(find.text('TOUS LES DOSSIERS ›'));
+      await t.pumpAndSettle();
+
+      expect(find.text('Les dossiers'), findsOneWidget);
+      expect(find.byType(CarteDossier), findsNWidgets(2));
+    },
+  );
 
   testWidgets(
     'les cartes dossiers restent lisibles en très grands caractères',
