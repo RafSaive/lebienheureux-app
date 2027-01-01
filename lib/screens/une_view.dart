@@ -421,6 +421,8 @@ class _RubanDossiers extends StatelessWidget {
       builder: (context, c) {
         final largeur = (c.maxWidth * 0.78).clamp(220.0, 320.0);
         return SingleChildScrollView(
+          // Sans clé à lui, le ruban reprend la position verticale de la page.
+          key: const PageStorageKey('ruban-dossiers'),
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
           child: IntrinsicHeight(

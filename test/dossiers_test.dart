@@ -185,4 +185,33 @@ void main() {
       expect(find.byType(CarteDossier), findsAtLeast(1));
     },
   );
+
+  testWidgets('le ruban des dossiers commence toujours par le premier', (
+    t,
+  ) async {
+    await lancer(
+      t,
+      client: clientAvecDossiers(),
+      telephone: faux(maintenant: DateTime(2026, 12, 24, 19)),
+    );
+    await t.tap(find.text('Le Journal'));
+    await t.pumpAndSettle();
+
+    final ruban = find.ancestor(
+      of: find.byType(CarteDossier),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is SingleChildScrollView && w.scrollDirection == Axis.horizontal,
+      ),
+    );
+    for (var i = 0; i < 12 && ruban.evaluate().isEmpty; i++) {
+      await t.dragFrom(const Offset(195, 600), const Offset(0, -150));
+      await t.pumpAndSettle();
+    }
+    final defilement = find.descendant(
+      of: ruban.first,
+      matching: find.byType(Scrollable),
+    );
+    expect(t.state<ScrollableState>(defilement).position.pixels, 0);
+  });
 }
