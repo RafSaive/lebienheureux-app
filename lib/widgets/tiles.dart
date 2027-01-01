@@ -198,29 +198,77 @@ class AvecVignette extends StatelessWidget {
   }
 }
 
-/// Titre, signe et petite photo : la suite d'une journée.
+/// Titre, signe et petite photo : titres de tête, rubriques et suite d'une
+/// journée.
 class VignetteTile extends StatelessWidget {
-  const VignetteTile({super.key, required this.article, required this.list});
+  const VignetteTile({
+    super.key,
+    required this.article,
+    required this.list,
+    this.resume = false,
+    this.aLaUne = false,
+  });
 
   final Article article;
   final List<Article> list;
+  final bool resume;
+
+  /// Article épinglé par la rédaction : filet rouge et mention « À la une ».
+  final bool aLaUne;
 
   @override
-  Widget build(BuildContext context) => TuileArticle(
-    list: list,
-    article: article,
-    child: AvecVignette(
-      article: article,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(article.title, style: context.typo.titreCarte),
+  Widget build(BuildContext context) {
+    final contenu = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (aLaUne) ...[
+          Text(
+            'À LA UNE',
+            style: context.typo.signe.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+            ),
+          ),
           const SizedBox(height: 6),
-          Signe(article: article),
         ],
-      ),
-    ),
-  );
+        AvecVignette(
+          article: article,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(article.title, style: context.typo.titreCarte),
+              const SizedBox(height: 6),
+              Signe(article: article),
+            ],
+          ),
+        ),
+        if (resume && article.excerpt.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            article.excerpt,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: context.typo.resume,
+          ),
+        ],
+      ],
+    );
+    return TuileArticle(
+      list: list,
+      article: article,
+      child: aLaUne
+          ? Container(
+              padding: const EdgeInsets.only(top: 10),
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: context.encres.rouge, width: 3),
+                ),
+              ),
+              child: contenu,
+            )
+          : contenu,
+    );
+  }
 }
 
 /// Carte des pages de rubrique : photo pleine largeur, titre en blanc sur

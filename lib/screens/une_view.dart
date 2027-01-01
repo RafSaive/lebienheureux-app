@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../config.dart';
 import '../models/article.dart';
 import '../models/category.dart';
+import '../services/pause.dart';
 import '../state/feed_controller.dart';
 import '../state/horloge.dart';
 import '../state/journal_controller.dart';
@@ -43,17 +44,26 @@ class UneView extends StatelessWidget {
       rows: (context) {
         final ouvert = deuxPages(context) != null;
         final items = feed.articles;
-        final titres = items.take(_une).skip(1).toList();
+        final epingle = articleDeUne(items, maintenant);
+        final aLaUne = epingle != null && epingle.id != items.first.id
+            ? epingle
+            : null;
+        final titres = [
+          ?aLaUne,
+          for (final a in items.skip(1))
+            if (a.id != aLaUne?.id) a,
+        ].take(_une - 1).toList();
         final rows = <Ligne>[];
 
         Widget une() => Padding(
           padding: const EdgeInsets.only(top: 12),
           child: UneTile(article: items.first, list: items),
         );
-        Widget titre(int i) => TitreTile(
+        Widget titre(int i) => VignetteTile(
           article: titres[i],
           list: items,
           resume: i + 1 < _withResume,
+          aLaUne: titres[i].id == aLaUne?.id,
         );
         if (ouvert) {
           rows.add(
@@ -77,8 +87,14 @@ class UneView extends StatelessWidget {
         } else {
           rows.add(Ligne((_) => une(), [items.first]));
           for (var i = 0; i < titres.length; i++) {
+            final estEpingle = titres[i].id == aLaUne?.id;
             rows
-              ..add(Ligne((_) => const Filet()))
+              ..add(
+                Ligne(
+                  (_) =>
+                      estEpingle ? const SizedBox(height: 16) : const Filet(),
+                ),
+              )
               ..add(Ligne((_) => titre(i), [titres[i]]));
           }
         }
@@ -87,7 +103,7 @@ class UneView extends StatelessWidget {
         );
 
         // Un article déjà affiché plus haut n'est pas répété dans les blocs.
-        final shown = {for (final a in items.take(_une)) a.id};
+        final shown = {items.first.id, for (final a in titres) a.id};
         final blocs = <(Category, List<Article>)>[];
         for (final slug in AppConfig.homeSections) {
           final section = journal
@@ -130,7 +146,7 @@ class UneView extends StatelessWidget {
         }
 
         final jours = <DateTime, List<Article>>{};
-        for (final a in items.skip(_une)) {
+        for (final a in items) {
           if (shown.contains(a.id)) continue;
           (jours[DateUtilsJour.jour(a.date.toLocal())] ??= []).add(a);
         }
@@ -176,7 +192,7 @@ class UneView extends StatelessWidget {
       ]),
       for (final a in articles.skip(1)) ...[
         Ligne((_) => const Filet()),
-        Ligne((_) => TitreTile(article: a, list: articles), [a]),
+        Ligne((_) => VignetteTile(article: a, list: articles), [a]),
       ],
     ];
   }
