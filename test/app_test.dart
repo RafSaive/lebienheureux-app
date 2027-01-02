@@ -42,21 +42,16 @@ void main() {
   Future<Finder> dansLeBandeau(WidgetTester tester, String rubrique) async {
     final bandeau = find.byType(NavStrip);
     final titre = find.descendant(of: bandeau, matching: find.text(rubrique));
-    await tester.scrollUntilVisible(
-      titre,
-      120,
-      scrollable: find.descendant(
-        of: bandeau,
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 20 && titre.hitTestable().evaluate().isEmpty; i++) {
+      await tester.drag(bandeau, const Offset(-120, 0));
+      await tester.pumpAndSettle();
+    }
+    expect(titre.hitTestable(), findsOne);
     return titre;
   }
 
   Future<void> aLaUne(WidgetTester tester) async {
-    await tester.tap(find.text('Le Journal'));
-    await tester.pumpAndSettle();
+    await ouvrirToutLeJournal(tester);
   }
 
   testWidgets('la une reprend la mise en page du journal', (tester) async {
@@ -76,10 +71,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('La clé valait 4'),
       300,
-      scrollable: find.descendant(
-        of: find.byKey(const PageStorageKey('une')),
-        matching: find.byType(Scrollable),
-      ),
+      scrollable: leDefilement(),
     );
     expect(find.text('TOUT VOIR ›'), findsOneWidget);
     expect(find.text('🔑 BIEN EXPLIQUÉ  •  20 OCTOBRE 2026'), findsOneWidget);
@@ -124,12 +116,10 @@ void main() {
     await tester.tap(find.text('Premier article'));
     await tester.pumpAndSettle();
 
-    expect(find.text('🛰️  ACTUALITÉS'), findsOneWidget);
-    expect(
-      find.text('MARDI 20 OCTOBRE  ·  ≈ 1 MIN DE LECTURE'),
-      findsOneWidget,
-    );
-    expect(find.text('ÉCOUTER L’ARTICLE'), findsOneWidget);
+    expect(find.text('ACTUALITÉS'), findsOneWidget);
+    expect(find.textContaining('1 MIN'), findsOneWidget);
+    expect(find.text('1 sur 3'), findsOneWidget);
+    expect(find.byTooltip('Écouter l’article'), findsOneWidget);
     expect(find.text('Intertitre', findRichText: true), findsOneWidget);
 
     await tester.tap(find.byTooltip('Garder pour la prochaine pause'));
@@ -142,15 +132,23 @@ void main() {
     expect(find.text('Second article'), findsWidgets);
     expect(find.byTooltip('Garder pour la prochaine pause'), findsOneWidget);
 
-    // Fin d'article : la newsletter est clairement gratuite.
+    // La date et la newsletter restent dans le menu de l'article.
+    await tester.tap(find.byTooltip('Cet article'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('MARDI 20 OCTOBRE  ·  ≈ 1 MIN DE LECTURE'),
+      findsOneWidget,
+    );
     await tester.scrollUntilVisible(
       find.text('NEWSLETTER GRATUITE'),
       300,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     expect(find.text('M’INSCRIRE GRATUITEMENT'), findsOneWidget);
     expect(find.textContaining('abonnement'), findsNothing);
 
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
 
@@ -169,7 +167,7 @@ void main() {
     binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
-    expect(find.text('🛰️ Premier article'), findsOneWidget);
+    expect(find.text('Premier article'), findsOneWidget);
   });
 
   testWidgets('une rubrique s\'ouvre depuis le bandeau', (tester) async {

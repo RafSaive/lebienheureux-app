@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../ecoute/ecoute_controller.dart';
 import '../models/appareils.dart';
 import '../models/article.dart';
+import '../models/feuille.dart';
+import '../widgets/coin_corne.dart';
 import '../services/compteur.dart';
 import '../services/emporteur.dart';
 import '../services/pause.dart';
@@ -16,7 +18,6 @@ import '../state/memoire.dart';
 import '../state/pause_controller.dart';
 import '../state/reglages.dart';
 import '../theme.dart';
-import '../util/attentions.dart';
 import '../util/dates.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
@@ -27,7 +28,7 @@ import '../widgets/tiles.dart';
 import '../widgets/touche.dart';
 import 'changements_screen.dart';
 
-/// La pause : une question, quelques articles, une fin.
+/// La pause choisie sur la couverture, dans son ordre de lecture.
 class PauseView extends StatelessWidget {
   const PauseView({super.key, required this.onTout, required this.onRefresh});
 
@@ -43,18 +44,16 @@ class PauseView extends StatelessWidget {
     final horloge = context.watch<Horloge>();
     final pause = controleur.pause;
     final ouvert = deuxPages(context) != null;
-    final jour = dateLongue(horloge.maintenant);
     final edition = horloge.moment.libelle;
 
     if (pause == null && feed.loading) return const UneSkeleton();
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: DoublePage(
-        nom: 'pause',
-        haut: 0,
+        nom: 'pause-${controleur.minutes}',
+        enTete: true,
+        haut: 4,
         debut: [
-          Folio(ouvert ? jour : '$jour · $edition'),
-          const SizedBox(height: 18),
           if (pause == null)
             CapybaraMessage(
               title: 'Pas de réseau dans la pièce ?',
@@ -69,27 +68,34 @@ class PauseView extends StatelessWidget {
             Semantics(
               header: true,
               child: Text(
-                'Vous avez combien de temps ?',
-                style: context.typo.titreUne,
+                'Ma pause de ${controleur.minutes} min',
+                style: context.typo.titreUne.copyWith(
+                  fontSize: 33,
+                  height: 1.04,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-            ChoixDuree(onTout: () => onTout('haut')),
-            ArticlesDeLaPause(
-              pause: pause,
-              articles: ouvert ? pause.articles.take(1) : pause.articles,
-            ),
+            ArticlesDeLaPause(pause: pause, articles: pause.articles.take(1)),
             if (pause.articles.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              BoutonEcouterPause(pause: pause),
-            ],
-            // Le journal ouvert : la une et le mot de la fin à gauche, les
-            // autres articles et la suite du journal en face.
-            if (ouvert) ...const [
-              SizedBox(height: 24),
-              _MotDeLaFin(),
-              SizedBox(height: 14),
-              _CommentChoisi(),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: context.encres.rouge,
+                  foregroundColor: context.encres.papier,
+                ),
+                onPressed: () => openArticle(
+                  context,
+                  pause.articles,
+                  pause.articles.firstWhere(
+                    (a) => !controleur.ouvert(a),
+                    orElse: () => pause.articles.first,
+                  ),
+                  feuille: Feuille.pause,
+                ),
+                icon: const Icon(Icons.menu_book_outlined),
+                label: const Text('Lire ma pause'),
+              ),
             ],
           ],
         ],
@@ -97,13 +103,22 @@ class PauseView extends StatelessWidget {
           if (ouvert)
             Folio('${edition[0].toUpperCase()}${edition.substring(1)}'),
           if (pause != null) ...[
-            if (ouvert && pause.articles.length > 1)
+            if (pause.articles.length > 1)
               ArticlesDeLaPause(pause: pause, articles: pause.articles.skip(1)),
+            const Filet(margin: 10),
+            if (pause.articles.isNotEmpty) BoutonEcouterPause(pause: pause),
+            const _CommentChoisi(),
             const _Changements(),
-            const SizedBox(height: 24),
-            if (!ouvert) ...const [_MotDeLaFin(), SizedBox(height: 12)],
+            const SizedBox(height: 14),
+            ChoixDuree(onTout: () => onTout('haut')),
+            if (controleur.finie)
+              OutlinedButton(
+                onPressed: controleur.encore,
+                child: const Text('Encore une pause'),
+              ),
+            if (horloge.capybaraDort) const _DelireNocturne(),
+            const SizedBox(height: 16),
             _LeReste(onTap: () => onTout('fin')),
-            if (!ouvert) ...const [SizedBox(height: 14), _CommentChoisi()],
           ],
         ],
       ),
@@ -113,10 +128,10 @@ class PauseView extends StatelessWidget {
 
 /// 2, 5 ou 10 minutes ; et, pour qui a tout son temps, tout le journal.
 class ChoixDuree extends StatelessWidget {
-  const ChoixDuree({super.key, this.onTout});
+  const ChoixDuree({super.key, this.onTout, this.apresChoix});
 
   /// « Tout lire » : absent, on ne choisit qu'une durée.
-  final VoidCallback? onTout;
+  final VoidCallback? onTout, apresChoix;
 
   /// Sur une ligne, quitte à serrer un peu le « 10 min » des petits écrans.
   static Widget _duree(int minutes) => FittedBox(
@@ -136,8 +151,8 @@ class ChoixDuree extends StatelessWidget {
           Expanded(
             child: MergeSemantics(
               child: Semantics(
-                selected: c.minutes == minutes,
-                child: c.minutes == minutes
+                selected: apresChoix == null && c.minutes == minutes,
+                child: apresChoix == null && c.minutes == minutes
                     ? FilledButton(
                         style: FilledButton.styleFrom(padding: EdgeInsets.zero),
                         onPressed: () => _choisir(context, minutes),
@@ -183,13 +198,14 @@ class ChoixDuree extends StatelessWidget {
     ),
   );
 
-  static void _choisir(BuildContext context, int minutes) {
+  void _choisir(BuildContext context, int minutes) {
     HapticFeedback.selectionClick();
     final pause = context.read<PauseController>();
     if (pause.minutes != minutes) {
       context.read<Compteur>().pauseChoisie(minutes);
     }
     pause.choisir(minutes);
+    apresChoix?.call();
   }
 }
 
@@ -301,14 +317,16 @@ class _LignePause extends StatelessWidget {
     final entame = lu && lecture.position > 0.05 && lecture.position < 0.85;
     final rendezVous = a.estBricABrac;
 
-    final signe = rendezVous
-        ? 'LE RENDEZ-VOUS DU SOIR'
+    final rang = liste.indexOf(a) + 1;
+    final rubrique = rendezVous
+        ? 'CE SOIR'
         : [
             ?a.rubrique?.toUpperCase(),
             '${a.readingMinutes} MIN',
             ?_pourVous(context),
           ].join(' · ');
 
+    final signe = '$rang SUR ${liste.length}  ·  $rubrique';
     final textes = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -317,7 +335,7 @@ class _LignePause extends StatelessWidget {
             Expanded(
               child: Text(
                 signe,
-                style: typo.signe.copyWith(
+                style: typo.rubrique.copyWith(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: lu ? e.encrePale : null,
@@ -337,42 +355,43 @@ class _LignePause extends StatelessWidget {
         ),
         const SizedBox(height: 3),
         Text(
-          a.mark.isEmpty ? a.title : '${a.mark} ${a.title}',
-          style: (premier ? typo.titreUne : typo.titreCarte).copyWith(
-            fontSize: premier ? null : 20,
+          a.title,
+          style: typo.titreCarte.copyWith(
+            fontSize: 22,
+            height: 1.09,
             color: lu ? e.encrePale : null,
           ),
         ),
-        if (premier && !lu && a.excerpt.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(a.excerpt, style: typo.resume.copyWith(fontSize: 16.5)),
-        ],
       ],
     );
-
     return Touche(
-      onTap: () => openArticle(context, liste, a),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (filet) const Filet(margin: 14) else const SizedBox(height: 14),
-          if (premier) ...[
-            if (a.imageUrl ?? a.thumbUrl case final url?) ...[
-              Opacity(
-                opacity: lu ? AvecVignette.palie : 1,
-                child: ArticleImage(url: url, semanticLabel: a.imageAlt),
-              ),
-              if (a.imageCredit.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 5),
-                  child: Text(a.imageAuteur, style: typo.credit),
-                ),
-              const SizedBox(height: 10),
+      onTap: () => openArticle(context, liste, a, feuille: Feuille.pause),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: CoinCorne(
+          id: a.id,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (filet) const Filet(margin: 8),
+              if (premier) ...[
+                if (a.imageUrl ?? a.thumbUrl case final url?) ...[
+                  Opacity(
+                    opacity: lu ? AvecVignette.palie : 1,
+                    child: ArticleImage(
+                      url: url,
+                      semanticLabel: a.imageAlt,
+                      format: 2.08,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                textes,
+              ] else
+                AvecVignette(article: a, pale: lu, child: textes),
             ],
-            textes,
-          ] else
-            AvecVignette(article: a, pale: lu, child: textes),
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -431,49 +450,7 @@ class BoutonEcouterPause extends StatelessWidget {
     );
     return plein
         ? FilledButton.icon(onPressed: appuyer, icon: icone, label: texte)
-        : OutlinedButton.icon(onPressed: appuyer, icon: icone, label: texte);
-  }
-}
-
-/// La vraie fin de la pause, dite par le capybara.
-class _MotDeLaFin extends StatefulWidget {
-  const _MotDeLaFin();
-
-  @override
-  State<_MotDeLaFin> createState() => _MotDeLaFinState();
-}
-
-class _MotDeLaFinState extends State<_MotDeLaFin> {
-  int _touches = 0;
-  String? _confidence;
-
-  @override
-  Widget build(BuildContext context) {
-    final pause = context.watch<PauseController>();
-    final horloge = context.watch<Horloge>();
-    final (titre, texte) = Attentions.fin(pause, horloge);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        MotDuCapybara(
-          titre: titre,
-          texte: _confidence ?? texte,
-          dort: horloge.capybaraDort,
-          onTap: () => setState(() {
-            _confidence = Attentions.confidence(horloge.maintenant, _touches);
-            _touches++;
-          }),
-        ),
-        const SizedBox(height: 16),
-        if (pause.finie)
-          OutlinedButton(
-            onPressed: pause.encore,
-            child: const Text('Encore une pause'),
-          ),
-        if (horloge.capybaraDort) const _DelireNocturne(),
-      ],
-    );
+        : LigneLien(titre: texte.data!, onTap: appuyer);
   }
 }
 
@@ -525,7 +502,12 @@ class _CommentChoisiState extends State<_CommentChoisi> {
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Row(
               children: [
-                Expanded(child: Text('Comment c’est choisi', style: typo.note)),
+                Expanded(
+                  child: Text(
+                    'Comment ces titres sont choisis',
+                    style: typo.bouton,
+                  ),
+                ),
                 Icon(
                   _regle ? Icons.expand_less : Icons.expand_more,
                   color: context.encres.encrePale,

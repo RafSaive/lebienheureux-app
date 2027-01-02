@@ -6,12 +6,12 @@ import '../state/horloge.dart';
 import '../state/journal_controller.dart';
 import '../theme.dart';
 import '../util/dates.dart';
+import '../widgets/dossier_carte.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/mise_en_page.dart';
 import 'dossier_screen.dart';
 import 'numeros_screen.dart';
-import '../widgets/touche.dart';
 
 /// L'onglet « Dossiers » : les affaires qui durent, puis les anciens numéros.
 class DossiersView extends StatelessWidget {
@@ -28,6 +28,7 @@ class DossiersView extends StatelessWidget {
       onRefresh: context.read<JournalController>().refresh,
       child: DoublePage(
         nom: 'dossiers',
+        enTete: true,
         debut: [
           const TitrePage(
             'Les dossiers',
@@ -67,67 +68,14 @@ class _CarteDossier extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final d = dossier;
-    final typo = context.typo;
-    final nouveautes = resumeNouveautes(d);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Touche(
-                onTap: () => ouvrirDossier(context, d.id),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(d.nom, style: typo.titreCarte),
-                      const SizedBox(height: 4),
-                      if (d.categorie.compteur.isNotEmpty)
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: '${d.categorie.compteur} ',
-                                style: typo.titreCarte.copyWith(
-                                  color: context.encres.rouge,
-                                ),
-                              ),
-                              TextSpan(text: d.categorie.compteurLegende),
-                            ],
-                          ),
-                          style: typo.note,
-                        )
-                      else
-                        Text(
-                          d.categorie.count == 1
-                              ? '1 épisode'
-                              : '${d.categorie.count} épisodes',
-                          style: typo.note,
-                        ),
-                      if (nouveautes != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          nouveautes,
-                          style: typo.signe.copyWith(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            BoutonSuivre(dossier: d),
-          ],
-        ),
-        const Filet(margin: 6),
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: CarteDossier(
+        dossier: dossier,
+        noteNouveautes: resumeNouveautes(dossier),
+        onTap: () => ouvrirDossier(context, dossier.id),
+        action: BoutonSuivre(dossier: dossier),
+      ),
     );
   }
 }

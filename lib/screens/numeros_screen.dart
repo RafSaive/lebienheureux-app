@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 
 import '../ecoute/ecoute_controller.dart';
 import '../models/article.dart';
+import '../models/feuille.dart';
 import '../services/wp_api.dart';
 import '../state/horloge.dart';
 import '../util/dates.dart';
 import '../widgets/ecran.dart';
+import '../widgets/en_tete.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/mise_en_page.dart';
 import '../widgets/tiles.dart';
@@ -23,12 +25,12 @@ class CollectionScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final aujourdhui = DateUtilsJour.jour(context.read<Horloge>().maintenant);
     final nombre = DateUtilsJour.ecart(premierJour, aujourdhui);
-    final marge = margeLaterale(context);
     DateTime jour(int i) =>
         DateTime(aujourdhui.year, aujourdhui.month, aujourdhui.day - 1 - i);
 
     return Ecran(
       titre: 'La collection',
+      onglet: 'journal',
       actions: [
         IconButton(
           tooltip: 'Choisir une date',
@@ -45,26 +47,33 @@ class CollectionScreen extends StatelessWidget {
           },
         ),
       ],
-      corps: ListView.builder(
-        padding: EdgeInsets.fromLTRB(marge, 8, marge, 40),
-        itemCount: nombre,
-        itemBuilder: (context, i) {
-          final d = jour(i);
-          final nouveauMois = i == 0 || jour(i - 1).month != d.month;
-          final mois = DateFormat('MMMM y', 'fr_FR').format(d);
-          final semaine = DateFormat('EEEE d', 'fr_FR').format(d);
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (nouveauMois) Etiquette(label: mois),
-              LigneLien(
-                titre:
-                    '${semaine[0].toUpperCase()}${semaine.substring(1)}'
-                    '${d.day == 1 ? 'er' : ''}',
-                texte: 'Numéro ${chiffresRomains(numeroDuJour(d))}',
-                onTap: () => ouvrirNumero(context, d),
-              ),
-            ],
+      corps: Builder(
+        builder: (context) {
+          final marge = margeDEnTete(context);
+          return ListView.builder(
+            padding: EdgeInsets.fromLTRB(marge, 0, marge, 40),
+            itemCount: nombre,
+            itemBuilder: (context, i) {
+              final d = jour(i);
+              final nouveauMois = i == 0 || jour(i - 1).month != d.month;
+              final mois = DateFormat('MMMM y', 'fr_FR').format(d);
+              final semaine = DateFormat('EEEE d', 'fr_FR').format(d);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (i == 0)
+                    const EnDeux(debut: [EnTete(), TitrePage('La collection')]),
+                  if (nouveauMois) Etiquette(label: mois),
+                  LigneLien(
+                    titre:
+                        '${semaine[0].toUpperCase()}${semaine.substring(1)}'
+                        '${d.day == 1 ? 'er' : ''}',
+                    texte: 'Numéro ${chiffresRomains(numeroDuJour(d))}',
+                    onTap: () => ouvrirNumero(context, d),
+                  ),
+                ],
+              );
+            },
           );
         },
       ),
@@ -99,6 +108,7 @@ class _NumeroScreenState extends State<NumeroScreen> {
     final hier = DateUtilsJour.jour(context.read<Horloge>().maintenant);
     return Ecran(
       titre: 'Numéro ${chiffresRomains(numeroDuJour(_jour))}',
+      onglet: 'journal',
       actions: [
         IconButton(
           tooltip: 'La veille',
@@ -118,7 +128,9 @@ class _NumeroScreenState extends State<NumeroScreen> {
           final items = snap.data ?? const <Article>[];
           return DoublePage(
             nom: 'numero-$_jour',
-            haut: 20,
+            enTete: true,
+            jour: _jour,
+            haut: 8,
             bas: 40,
             debut: [
               TitrePage(
@@ -148,13 +160,17 @@ class _NumeroScreenState extends State<NumeroScreen> {
                   text: 'Le capybara avait pris sa journée.',
                 )
               else
-                UneTile(article: items.first, list: items),
+                UneTile(
+                  feuille: Feuille.numero,
+                  article: items.first,
+                  list: items,
+                ),
             ],
             suite: [
               if (items.isNotEmpty) ...[
                 for (final (i, a) in items.skip(1).indexed) ...[
                   if (i > 0 || deuxPages(context) == null) const Filet(),
-                  TitreTile(article: a, list: items),
+                  TitreTile(feuille: Feuille.numero, article: a, list: items),
                 ],
                 const SizedBox(height: 24),
                 OutlinedButton.icon(

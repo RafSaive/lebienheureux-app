@@ -8,12 +8,13 @@ import '../state/memoire.dart';
 import '../theme.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/manchette.dart';
+import 'article_reader.dart' show tailleDuTexte;
 import 'favorites_screen.dart';
 import 'page_screen.dart';
 import 'reglages_screen.dart';
 import '../widgets/touche.dart';
 
-/// Menu latéral : favoris, réglages, toutes les rubriques et les pages du
+/// Menu latéral : favoris, taille du texte, réglages, toutes les rubriques et les pages du
 /// journal.
 class JournalDrawer extends StatelessWidget {
   const JournalDrawer({super.key, required this.onRubrique, this.onAFaire});
@@ -52,6 +53,14 @@ class JournalDrawer extends StatelessWidget {
               label: 'Mes favoris',
               icon: Icons.bookmark_border,
               onTap: () => push(const FavoritesScreen()),
+            ),
+            _Link(
+              label: 'Taille du texte',
+              icon: Icons.format_size,
+              onTap: () {
+                final navigateur = Navigator.of(context)..pop();
+                tailleDuTexte(navigateur.context);
+              },
             ),
             if (onAFaire case final ouvrir?)
               _Link(

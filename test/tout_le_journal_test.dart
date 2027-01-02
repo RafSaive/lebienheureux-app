@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/util/dates.dart';
 import 'package:lebienheureux/widgets/journal_bits.dart';
 import 'package:lebienheureux/widgets/journal_plie.dart';
+import 'package:lebienheureux/widgets/tiles.dart';
 
 import 'fixtures.dart';
 
@@ -50,12 +51,12 @@ void main() {
       quoi,
       300,
       maxScrolls: 60,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     await t.pumpAndSettle();
   }
 
-  Finder liste() => find.byType(ListView).last;
+  Finder liste() => laPage();
 
   Future<void> descendre(WidgetTester t, {int fois = 1}) async {
     for (var i = 0; i < fois; i++) {
@@ -69,8 +70,7 @@ void main() {
       t,
     ) async {
       await ouvrir(t);
-      await t.tap(find.text('$minutes min'));
-      await t.pumpAndSettle();
+      await choisirDuree(t, '$minutes min');
       expect(find.byType(ArticleImage), findsWidgets);
       final hautPhoto = t.getTopLeft(find.byType(ArticleImage).first).dy;
       expect(hautPhoto, lessThan(500), reason: 'visible sans défiler');
@@ -79,6 +79,8 @@ void main() {
 
   testWidgets('« Tout lire » ouvre tout le journal', (t) async {
     await ouvrir(t);
+    await choisirDuree(t, '5 min');
+    await jusqua(t, find.text('Tout lire'));
     await t.tap(find.text('Tout lire'));
     await t.pumpAndSettle();
     expect(find.text('Article 0').hitTestable(), findsOne);
@@ -88,10 +90,11 @@ void main() {
 
   testWidgets('à la fin de la pause, le journal plié s’ouvre', (t) async {
     await ouvrir(t);
+    await choisirDuree(t, '5 min');
     await t.scrollUntilVisible(
       find.text('Ouvrir le journal ›'),
       300,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     await t.pumpAndSettle();
     expect(
@@ -109,13 +112,12 @@ void main() {
 
   testWidgets('le journal défile jusqu’au premier numéro', (t) async {
     await ouvrir(t);
-    await t.tap(find.text('Le Journal'));
-    await t.pumpAndSettle();
+    await ouvrirToutLeJournal(t);
     await t.scrollUntilVisible(
       find.textContaining('Fin du rouleau'),
       1500,
       maxScrolls: 60,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     expect(find.text('Article 119'), findsOne);
 
@@ -141,15 +143,14 @@ void main() {
         );
       }),
     );
-    await t.tap(find.text('Le Journal'));
-    await t.pumpAndSettle();
+    await ouvrirToutLeJournal(t);
     await descendre(t);
     panne = true;
     await t.scrollUntilVisible(
       find.text('Réessayer'),
       1500,
       maxScrolls: 30,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     await t.pumpAndSettle();
     final avant = demandes;
@@ -174,6 +175,102 @@ void main() {
     expect(
       teteDeJournee(DateTime(2026, 12, 31), DateTime(2027, 1, 2)),
       'Jeudi 31 décembre 2026',
+    );
+  });
+
+  testWidgets('les titres sous la une et les rubriques ont leur photo', (
+    t,
+  ) async {
+    await lancer(
+      t,
+      taille: const Size(390, 4000),
+      telephone: faux(maintenant: noel),
+      client: fakeWordPress(
+        [
+          [
+            for (var i = 0; i < 6; i++)
+              wpPost(
+                id: 100 - i,
+                title: 'Titre $i',
+                imageUrl: i == 3 ? null : 'https://exemple.be/$i',
+                date: DateTime.utc(2026, 12, 24, 16 - i),
+              ),
+          ],
+        ],
+        byCategory: {
+          4: [
+            wpPost(
+              id: 201,
+              title: 'Expliqué 1',
+              category: 'Bien expliqu&eacute;',
+              categoryId: 4,
+              imageUrl: 'https://exemple.be/e1',
+            ),
+            wpPost(
+              id: 202,
+              title: 'Expliqué 2',
+              category: 'Bien expliqu&eacute;',
+              categoryId: 4,
+              imageUrl: 'https://exemple.be/e2',
+            ),
+          ],
+        },
+      ),
+    );
+    await ouvrirToutLeJournal(t);
+
+    // 5 titres sous la une + 1 second article de rubrique = 6 VignetteTile.
+    expect(find.byType(VignetteTile), findsNWidgets(6));
+    // L'article sans photo (Titre 3) s'affiche sans image ; les autres en ont.
+    expect(find.text('Titre 3'), findsOneWidget);
+    expect(find.byType(ArticleImage), findsNWidgets(7));
+  });
+
+  testWidgets('un article épinglé ressort sous la une avec « À LA UNE »', (
+    t,
+  ) async {
+    final debut = DateTime.utc(2026, 12, 24, 12).millisecondsSinceEpoch ~/ 1000;
+    await lancer(
+      t,
+      taille: const Size(390, 4000),
+      telephone: faux(maintenant: noel),
+      client: fakeWordPress([
+        [
+          wpPost(
+            id: 1,
+            title: 'Le tout dernier',
+            imageUrl: 'https://exemple.be/1',
+            date: DateTime.utc(2026, 12, 24, 18),
+          ),
+          wpPost(
+            id: 2,
+            title: 'Un autre sujet',
+            imageUrl: 'https://exemple.be/2',
+            date: DateTime.utc(2026, 12, 24, 17),
+          ),
+          wpPost(
+            id: 3,
+            title: 'Le sujet épinglé',
+            imageUrl: 'https://exemple.be/3',
+            date: DateTime.utc(2026, 12, 24, 12),
+            meta: {'lbn_une_debut': debut, 'lbn_une_heures': 24},
+          ),
+        ],
+      ]),
+    );
+    await ouvrirToutLeJournal(t);
+
+    expect(
+      find.descendant(
+        of: find.byType(VignetteTile),
+        matching: find.text('À LA UNE'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Le sujet épinglé'), findsOneWidget);
+    expect(
+      t.getTopLeft(find.text('Le sujet épinglé')).dy,
+      lessThan(t.getTopLeft(find.text('Un autre sujet')).dy),
     );
   });
 }

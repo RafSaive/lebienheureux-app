@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../models/article.dart';
+import '../models/feuille.dart';
+import 'coin_corne.dart';
 import '../screens/article_reader.dart';
 import '../theme.dart';
 import '../util/garde_place.dart';
@@ -8,13 +10,19 @@ import 'journal_bits.dart';
 import 'touche.dart';
 
 /// Ouvre un article ; on peut ensuite glisser vers les articles voisins de [list].
-void openArticle(BuildContext context, List<Article> list, Article article) {
+void openArticle(
+  BuildContext context,
+  List<Article> list,
+  Article article, {
+  Feuille feuille = Feuille.liste,
+}) {
   ArticleTouche(article.id, context).dispatch(context);
   final index = list.indexWhere((a) => a.id == article.id);
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => ArticleReader(
-        articles: index < 0 ? [article] : list,
+        articles: index < 0 ? [article] : List<Article>.unmodifiable(list),
+        feuille: feuille,
         initialIndex: index < 0 ? 0 : index,
       ),
     ),
@@ -28,51 +36,79 @@ class TuileArticle extends StatelessWidget {
     required this.list,
     required this.article,
     required this.child,
+    this.feuille = Feuille.liste,
   });
 
   final List<Article> list;
+  final Feuille feuille;
   final Article article;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Touche(
-    onTap: () => openArticle(context, list, article),
+    onTap: () => openArticle(context, list, article, feuille: feuille),
     splashColor: context.encres.papierCreux,
     highlightColor: context.encres.papierCreux.withValues(alpha: 0.5),
-    child: child,
+    child: CoinCorne(id: article.id, child: child),
   );
 }
 
 /// L'article de une : grande photo, crédit, titre, signe et chapô.
 class UneTile extends StatelessWidget {
-  const UneTile({super.key, required this.article, required this.list});
+  const UneTile({
+    super.key,
+    required this.article,
+    required this.list,
+    this.pastille,
+    this.pale = false,
+    this.feuille = Feuille.liste,
+  });
 
   final Article article;
   final List<Article> list;
+  final String? pastille;
+  final bool pale;
+  final Feuille feuille;
 
   @override
   Widget build(BuildContext context) {
+    final e = context.encres;
     return TuileArticle(
+      feuille: feuille,
       list: list,
       article: article,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ArticleImage(url: article.imageUrl, semanticLabel: article.imageAlt),
+          Opacity(
+            opacity: pale ? AvecVignette.palie : 1,
+            child: ArticleImage(
+              url: article.imageUrl,
+              semanticLabel: article.imageAlt,
+            ),
+          ),
           if (article.imageCredit.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(article.imageCredit, style: context.typo.credit),
             ),
           const SizedBox(height: 12),
-          Text(article.title, style: context.typo.titreUne),
+          Text(
+            article.title,
+            style: context.typo.titreUne.copyWith(
+              color: pale ? e.encrePale : null,
+            ),
+          ),
           const SizedBox(height: 8),
-          Signe(article: article),
+          Signe(article: article, pastille: pastille, pale: pale),
           if (article.excerpt.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(
               article.excerpt,
-              style: context.typo.resume.copyWith(fontSize: 16.5),
+              style: context.typo.resume.copyWith(
+                fontSize: 16.5,
+                color: pale ? e.encrePale : null,
+              ),
             ),
           ],
         ],
@@ -88,30 +124,45 @@ class TitreTile extends StatelessWidget {
     required this.article,
     required this.list,
     this.resume = false,
+    this.pastille,
+    this.pale = false,
+    this.feuille = Feuille.liste,
   });
 
   final Article article;
   final List<Article> list;
   final bool resume;
+  final String? pastille;
+  final bool pale;
+  final Feuille feuille;
 
   @override
   Widget build(BuildContext context) {
+    final e = context.encres;
     return TuileArticle(
+      feuille: feuille,
       list: list,
       article: article,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(article.title, style: context.typo.titreCarte),
+          Text(
+            article.title,
+            style: context.typo.titreCarte.copyWith(
+              color: pale ? e.encrePale : null,
+            ),
+          ),
           const SizedBox(height: 6),
-          Signe(article: article),
+          Signe(article: article, pastille: pastille, pale: pale),
           if (resume && article.excerpt.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               article.excerpt,
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
-              style: context.typo.resume,
+              style: context.typo.resume.copyWith(
+                color: pale ? e.encrePale : null,
+              ),
             ),
           ],
         ],
@@ -123,27 +174,44 @@ class TitreTile extends StatelessWidget {
 /// Photo puis titre et signe : premier article des blocs de rubrique,
 /// « Les jours précédents », favoris.
 class PhotoTile extends StatelessWidget {
-  const PhotoTile({super.key, required this.article, required this.list});
+  const PhotoTile({
+    super.key,
+    required this.article,
+    required this.list,
+    this.pastille,
+    this.pale = false,
+  });
 
   final Article article;
   final List<Article> list;
+  final String? pastille;
+  final bool pale;
 
   @override
   Widget build(BuildContext context) {
+    final e = context.encres;
     return TuileArticle(
       list: list,
       article: article,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ArticleImage(
-            url: article.imageUrl ?? article.thumbUrl,
-            semanticLabel: article.imageAlt,
+          Opacity(
+            opacity: pale ? AvecVignette.palie : 1,
+            child: ArticleImage(
+              url: article.imageUrl ?? article.thumbUrl,
+              semanticLabel: article.imageAlt,
+            ),
           ),
           const SizedBox(height: 10),
-          Text(article.title, style: context.typo.titreCarte),
+          Text(
+            article.title,
+            style: context.typo.titreCarte.copyWith(
+              color: pale ? e.encrePale : null,
+            ),
+          ),
           const SizedBox(height: 6),
-          Signe(article: article),
+          Signe(article: article, pastille: pastille, pale: pale),
         ],
       ),
     );
@@ -198,29 +266,88 @@ class AvecVignette extends StatelessWidget {
   }
 }
 
-/// Titre, signe et petite photo : la suite d'une journée.
+/// Titre, signe et petite photo : titres de tête, rubriques et suite d'une
+/// journée.
 class VignetteTile extends StatelessWidget {
-  const VignetteTile({super.key, required this.article, required this.list});
+  const VignetteTile({
+    super.key,
+    required this.article,
+    required this.list,
+    this.resume = false,
+    this.aLaUne = false,
+    this.pastille,
+    this.pale = false,
+  });
 
   final Article article;
   final List<Article> list;
+  final bool resume;
+
+  /// Article épinglé par la rédaction : filet rouge et mention « À la une ».
+  final bool aLaUne;
+  final String? pastille;
+  final bool pale;
 
   @override
-  Widget build(BuildContext context) => TuileArticle(
-    list: list,
-    article: article,
-    child: AvecVignette(
-      article: article,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(article.title, style: context.typo.titreCarte),
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    final contenu = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (aLaUne) ...[
+          Text(
+            'À LA UNE',
+            style: context.typo.signe.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+            ),
+          ),
           const SizedBox(height: 6),
-          Signe(article: article),
         ],
-      ),
-    ),
-  );
+        AvecVignette(
+          article: article,
+          pale: pale,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                article.title,
+                style: context.typo.titreCarte.copyWith(
+                  color: pale ? e.encrePale : null,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Signe(article: article, pastille: pastille, pale: pale),
+            ],
+          ),
+        ),
+        if (resume && article.excerpt.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            article.excerpt,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: context.typo.resume.copyWith(
+              color: pale ? e.encrePale : null,
+            ),
+          ),
+        ],
+      ],
+    );
+    return TuileArticle(
+      list: list,
+      article: article,
+      child: aLaUne
+          ? Container(
+              padding: const EdgeInsets.only(top: 10),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: e.rouge, width: 3)),
+              ),
+              child: contenu,
+            )
+          : contenu,
+    );
+  }
 }
 
 /// Carte des pages de rubrique : photo pleine largeur, titre en blanc sur

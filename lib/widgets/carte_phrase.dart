@@ -6,7 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../services/compteur.dart';
-import '../config.dart';
+import '../services/partage.dart';
 import '../models/article.dart';
 import '../theme.dart';
 import 'ecran.dart';
@@ -72,7 +72,7 @@ class _FeuillePhraseState extends State<_FeuillePhrase> {
             XFile.fromData(png!.buffer.asUint8List(), mimeType: 'image/png'),
           ],
           fileNameOverrides: ['le-bien-heureux.png'],
-          text: widget.article.link,
+          text: lienCourt(widget.article),
           sharePositionOrigin: origine == null
               ? null
               : origine.localToGlobal(Offset.zero) & origine.size,
@@ -201,7 +201,7 @@ class CartePhrase extends StatelessWidget {
             style: typo.resume.copyWith(fontSize: 14),
           ),
           const SizedBox(height: 4),
-          Text(Uri.parse(AppConfig.siteUrl).host, style: typo.signe),
+          Text(adresseCourte(article), style: typo.signe),
         ],
       ),
     );

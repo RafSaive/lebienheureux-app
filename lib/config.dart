@@ -6,6 +6,9 @@ abstract final class AppConfig {
   /// Adresse du site WordPress (sans slash final).
   static const siteUrl = 'https://lebienheureux.be';
 
+  /// Adresse courte du journal, suivie du numéro de l'article.
+  static const siteCourt = 'https://cest.lu';
+
   /// Racine de l'API REST WordPress.
   static const apiRoot = '$siteUrl/wp-json/wp/v2';
 

@@ -269,12 +269,17 @@ void main() {
     Map<String, dynamic>? evenement(String nom) =>
         recus.map(unite).where((u) => u['name'] == nom).lastOrNull;
 
-    /// Descend jusqu'en bas, [pas] par écran.
+    /// Descend jusqu'en bas, [pas] par écran, sans tirer au-delà pour ne pas
+    /// déclencher le passage volontaire à l'article suivant.
     Future<void> lire(WidgetTester t, Duration pas) async {
       for (var i = 0; i < 14; i++) {
         heure = heure.add(pas);
-        await t.drag(find.byType(CustomScrollView).last, const Offset(0, -500));
-        await t.pumpAndSettle();
+        final vue = find.byType(CustomScrollView).last;
+        final pos = t.widget<CustomScrollView>(vue).controller!.position;
+        if (pos.extentAfter > 2) {
+          await t.drag(vue, const Offset(0, -500));
+          await t.pumpAndSettle();
+        }
       }
     }
 

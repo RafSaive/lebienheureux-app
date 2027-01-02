@@ -25,6 +25,7 @@ class GardePlace {
     this.cleDe,
     this.rangDe,
     this.hauteurDe,
+    this.sous,
   });
 
   final ScrollPosition? Function() position;
@@ -40,6 +41,11 @@ class GardePlace {
   /// À quelle hauteur de [racine] se dessine un élément touché, null s'il n'est
   /// pas construit : une seule ligne peut en ranger plusieurs.
   final double? Function(Object cle)? hauteurDe;
+
+  /// La hauteur d'un bandeau qui reste en haut de l'écran : la page se lit
+  /// dessous.
+  final double Function()? sous;
+  double get _sous => sous?.call() ?? 0;
 
   static const _essaisMax = 12;
 
@@ -91,20 +97,20 @@ class GardePlace {
     _ecart = boite
         .localToGlobal(Offset.zero, ancestor: liste)
         .dy
-        .clamp(0, p.viewportDimension / 4);
+        .clamp(_sous, p.viewportDimension / 4);
     _pose = p.pixels;
   }
 
   void _retenir(ScrollPosition p) {
     _cle = null;
     _pose = null;
-    _ecart = 0;
+    _ecart = _sous;
     _touche = false;
     if (p.pixels <= 4) return;
     final liste = _liste(racine());
     if (liste == null) return;
     final entete = liste.constraints.precedingScrollExtent;
-    final haut = p.pixels - entete;
+    final haut = p.pixels + _sous - entete;
     if (haut < 0) {
       _cle = _entete;
       _part = p.pixels / entete;
@@ -189,8 +195,11 @@ class GardePlace {
   }
 
   static RenderSliverMultiBoxAdaptor? _liste(RenderObject? racine) {
-    if (racine == null || racine is RenderSliverMultiBoxAdaptor) {
-      return racine as RenderSliverMultiBoxAdaptor?;
+    if (racine == null) return null;
+    // Le bandeau des rubriques défile de côté : ce n'est pas la page.
+    if (racine is RenderSliverMultiBoxAdaptor &&
+        racine.constraints.axis == Axis.vertical) {
+      return racine;
     }
     RenderSliverMultiBoxAdaptor? trouvee;
     racine.visitChildren((c) => trouvee ??= _liste(c));

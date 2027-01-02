@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -450,4 +451,58 @@ class MoteurFactice implements MoteurVocal {
 
   @override
   Future<void> arreter() async {}
+}
+
+/// De la couverture au journal complet, par sa porte.
+Future<void> ouvrirToutLeJournal(WidgetTester t) async {
+  final porte = find.text('Tout le journal');
+  if (find
+      .byKey(const PageStorageKey('couverture'))
+      .hitTestable()
+      .evaluate()
+      .isEmpty) {
+    await t.tap(find.text('Journal').hitTestable().last);
+    await t.pumpAndSettle();
+  }
+  await descendreLaCouverture(t, porte);
+  await t.tap(porte);
+  await t.pumpAndSettle();
+}
+
+/// La page qui défile, pas le bandeau des rubriques.
+Finder laPage() => find
+    .byWidgetPredicate(
+      (w) => w is ScrollView && w.scrollDirection == Axis.vertical,
+    )
+    .last;
+
+/// Son défilement, pour `scrollUntilVisible`.
+Finder leDefilement() => find
+    .byWidgetPredicate(
+      (w) =>
+          w is Scrollable &&
+          axisDirectionToAxis(w.axisDirection) == Axis.vertical,
+    )
+    .last;
+
+/// « 5 min » et les autres durées de la couverture, sous les titres du jour.
+Future<void> choisirDuree(WidgetTester t, String duree) async {
+  final choix = find.text(duree);
+  await descendreLaCouverture(t, choix);
+  await t.tap(choix);
+  await t.pumpAndSettle();
+}
+
+/// Comme le pouce, sur le côté : au milieu, la poignée déplie les titres.
+Future<void> descendreLaCouverture(WidgetTester t, Finder quoi) async {
+  final page = find.byKey(const PageStorageKey('couverture'));
+  final zone = t.getRect(page);
+  for (var i = 0; i < 60 && quoi.hitTestable().evaluate().isEmpty; i++) {
+    await t.dragFrom(
+      Offset(zone.right - 12, zone.center.dy),
+      const Offset(0, -120),
+    );
+    await t.pumpAndSettle();
+  }
+  expect(quoi.hitTestable(), findsOne);
 }

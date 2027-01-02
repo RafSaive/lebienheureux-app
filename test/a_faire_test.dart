@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -142,7 +141,7 @@ void main() {
       await t.scrollUntilVisible(
         find.textContaining(message),
         300,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: leDefilement(),
       );
       expect(find.textContaining('deux derniers mois'), findsNothing);
     });

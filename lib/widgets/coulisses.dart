@@ -62,6 +62,7 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _horloge.demarrer();
+    _memoire.noterVisite(notifier: false);
     _une.addListener(_surUne);
     _pause.addListener(_plusTard);
     _aFaire.addListener(_plusTard);
@@ -94,6 +95,7 @@ class _CoulissesState extends State<Coulisses> with WidgetsBindingObserver {
     switch (state) {
       case AppLifecycleState.resumed:
         _horloge.demarrer();
+        _memoire.noterVisite();
         _compteur.ouvrir();
         // Un widget vient peut-être d'être posé.
         _plusTard();

@@ -1,22 +1,25 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/gestures.dart' show Drag;
+import 'package:flutter/gestures.dart' show Drag, DragStartBehavior;
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../config.dart';
 import '../models/article.dart';
 import '../ecoute/ecoute_controller.dart';
 import '../services/compteur.dart';
 import '../services/liens.dart';
+import '../services/partage.dart';
+import '../services/prolonger.dart';
 import '../services/wp_api.dart';
 import '../state/dossiers_controller.dart';
 import '../state/favorites_controller.dart';
+import '../state/feed_controller.dart';
 import '../state/horloge.dart';
+import '../state/journal_controller.dart';
 import '../state/memoire.dart';
 import '../state/reglages.dart';
 import '../theme.dart';
@@ -30,10 +33,15 @@ import '../widgets/courrier_capybara.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/manchette.dart';
+import '../models/feuille.dart';
+import '../widgets/coin_corne.dart';
 import '../widgets/mise_en_page.dart';
+import '../widgets/tiles.dart';
 import 'dossier_screen.dart';
+import 'la_der.dart';
 import 'dossiers_view.dart';
 import '../widgets/touche.dart';
+import '../widgets/tranche.dart';
 
 /// Lecture d'articles : on glisse latéralement vers l'article suivant ou
 /// précédent de la liste d'où l'on vient.
@@ -42,10 +50,12 @@ class ArticleReader extends StatefulWidget {
     super.key,
     required this.articles,
     this.initialIndex = 0,
+    this.feuille = Feuille.liste,
   });
 
   final List<Article> articles;
   final int initialIndex;
+  final Feuille feuille;
 
   @override
   State<ArticleReader> createState() => _ArticleReaderState();
@@ -60,51 +70,117 @@ class _ArticleReaderState extends State<ArticleReader> {
   Article get _current => widget.articles[_index];
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _precacheAround(_index);
-  }
-
-  @override
   void dispose() {
     _pages.dispose();
     super.dispose();
   }
 
-  /// Télécharge à l'avance les images des articles voisins.
-  void _precacheAround(int index) {
-    for (final i in [index - 1, index + 1]) {
-      if (i < 0 || i >= widget.articles.length) continue;
-      final url = widget.articles[i].imageUrl;
-      if (url != null) {
-        precacheImage(CachedNetworkImageProvider(url), context).ignore();
-      }
-    }
+  bool _der = false;
+  late final List<Article> _numero;
+
+  @override
+  void initState() {
+    super.initState();
+    // Figer aussi les autres titres, avant la première page lue.
+    final articles = widget.feuille == Feuille.numero
+        ? widget.articles
+        : context.read<FeedController>().articles;
+    final date = widget.feuille == Feuille.pause
+        ? context.read<Horloge>().maintenant
+        : widget.articles.first.date.toLocal();
+    _numero = [
+      for (final a in articles)
+        if (DateUtils.isSameDay(a.date.toLocal(), date)) a,
+    ];
   }
 
-  void _goTo(int index) => _pages.animateToPage(
-    index,
-    duration: const Duration(milliseconds: 320),
-    curve: Curves.easeOutCubic,
-  );
+  Future<void> _terminer() async {
+    if (_der || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    setState(() => _der = true);
+    await Navigator.push(
+      context,
+      PageRouteBuilder<void>(
+        transitionDuration: tempsDuPli(context),
+        reverseTransitionDuration: tempsDuPli(context),
+        pageBuilder: (_, _, _) => LaDer(numero: _numero, lien: _current.link),
+        transitionsBuilder: (_, animation, _, page) =>
+            FadeTransition(opacity: animation, child: page),
+      ),
+    );
+    if (mounted) setState(() => _der = false);
+  }
+
+  Future<void> _feuilleter() async {
+    final page = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      sheetAnimationStyle: animationJournal(context),
+      builder: (_) => Tranche(articles: widget.articles, page: _index),
+    );
+    if (mounted && page != null && page != _index) _goTo(page);
+  }
+
+  void _goTo(int index) {
+    if (MediaQuery.disableAnimationsOf(context) || (index - _index).abs() > 1) {
+      _pages.jumpToPage(index);
+      return;
+    }
+    _pages.animateToPage(
+      index,
+      duration: tempsDuPli(context),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final favorites = context.watch<FavoritesController>();
     final saved = favorites.contains(_current.id);
-
-    // Sur l'iPhone Duo, l'heure et la caméra tiennent une colonne sur le côté :
-    // les commandes les y rejoignent, et l'article prend toute la hauteur.
     final cote = colonneDuSysteme(context);
+    final confort = context.select<Reglages, bool>((r) => r.grandConfort);
+    final isole = widget.feuille == Feuille.lien;
+    final folio = isole
+        ? 'Journal'
+        : '${_index + 1} sur ${widget.articles.length}';
+    final libelle = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        folio,
+        style: context.typo.bouton.copyWith(color: context.encres.titre),
+      ),
+    );
+    final numero = isole
+        ? libelle
+        : Touche(
+            etiquette: '$folio, feuilleter le numéro',
+            onTap: _feuilleter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: confort ? 56 : 48,
+                minWidth: confort ? 56 : 48,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [libelle, const Icon(Icons.expand_more, size: 20)],
+                ),
+              ),
+            ),
+          );
     final commandes = [
       IconButton(
         tooltip: 'Taille du texte',
-        icon: const Icon(Icons.text_fields),
-        onPressed: () => showModalBottomSheet<void>(
-          context: context,
-          builder: (_) => const _TextSizeSheet(),
+        icon: Text(
+          'Aa',
+          textScaler: TextScaler.noScaling,
+          style: context.typo.titreCarte.copyWith(fontSize: 23),
         ),
+        onPressed: () => tailleDuTexte(context),
       ),
+      _BoutonEcouter(_current),
       IconButton(
         tooltip: saved
             ? 'Retirer des favoris'
@@ -117,27 +193,53 @@ class _ArticleReaderState extends State<ArticleReader> {
         },
       ),
       IconButton(
-        tooltip: 'Partager',
-        icon: const Icon(Icons.ios_share),
-        onPressed: () {
-          context.read<Compteur>().partage('article', _current);
-          SharePlus.instance.share(
-            ShareParams(
-              subject: _current.title,
-              text:
-                  'Lu sur ${AppConfig.appName} : ${_current.title}\n${_current.link}',
-            ),
-          );
-        },
+        tooltip: 'Cet article',
+        icon: const Icon(Icons.more_horiz),
+        onPressed: () => _menuArticle(
+          context,
+          _current,
+          _index + 1 < widget.articles.length
+              ? widget.articles[_index + 1]
+              : null,
+        ),
       ),
     ];
-
+    final commandesLarges = confort && MediaQuery.sizeOf(context).width < 400;
+    final barre = Row(
+      children: [
+        const BackButton(),
+        Expanded(
+          child: Align(alignment: Alignment.centerLeft, child: numero),
+        ),
+        if (!commandesLarges) ...commandes,
+      ],
+    );
     return Scaffold(
       appBar: cote != null
           ? null
-          : BarreDeTitre(
-              contenu: const Manchette(size: 21, logo: false),
-              actions: commandes,
+          : PreferredSize(
+              preferredSize: Size.fromHeight(commandesLarges ? 112 : 56),
+              child: SafeArea(
+                bottom: false,
+                child: IconButtonTheme(
+                  data: IconButtonThemeData(
+                    style: IconButton.styleFrom(
+                      minimumSize: Size.square(confort ? 56 : 48),
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      barre,
+                      if (commandesLarges)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: commandes,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ),
       body: Cadre(
         cote: cote,
@@ -145,25 +247,28 @@ class _ArticleReaderState extends State<ArticleReader> {
             ? null
             : ColonneCommandes(
                 cote: cote,
-                haut: const [BackButton()],
+                haut: [const BackButton(), numero],
                 bas: commandes,
               ),
         child: PageView.builder(
           controller: _pages,
+          physics: const NeverScrollableScrollPhysics(),
           itemCount: widget.articles.length,
-          onPageChanged: (i) {
-            setState(() => _index = i);
-            _precacheAround(i);
-          },
+          onPageChanged: (i) => setState(() => _index = i),
           itemBuilder: (context, i) => ArticleView(
             key: ValueKey(widget.articles[i].id),
             article: widget.articles[i],
             next: i + 1 < widget.articles.length
                 ? widget.articles[i + 1]
                 : null,
-            onNext: () => _goTo(i + 1),
+            pageSuivante: '${i + 2} SUR ${widget.articles.length}',
+            onNext: i + 1 < widget.articles.length
+                ? () => _goTo(i + 1)
+                : widget.feuille.aUneDer
+                ? _terminer
+                : null,
             pages: _pages,
-            affiche: i == _index,
+            affiche: !_der && i == _index,
           ),
         ),
       ),
@@ -177,6 +282,7 @@ class ArticleView extends StatefulWidget {
     super.key,
     required this.article,
     this.next,
+    this.pageSuivante = '',
     this.onNext,
     this.pages,
     this.affiche = true,
@@ -184,6 +290,7 @@ class ArticleView extends StatefulWidget {
 
   final Article article;
   final Article? next;
+  final String pageSuivante;
   final VoidCallback? onNext;
 
   /// Pour glisser vers l'article voisin.
@@ -199,6 +306,11 @@ class ArticleView extends StatefulWidget {
 class _ArticleViewState extends State<ArticleView> {
   final _scroll = ScrollController();
   final _progress = ValueNotifier<double>(0);
+  final _tirage = ValueNotifier<double>(0);
+  static const _seuilSuite = 140.0;
+  bool _pretPourSuite = false;
+  double _depassement = 0;
+  bool _seuilAtteint = false;
   late final Memoire _memoire = context.read<Memoire>();
   late final Compteur _compteur = context.read<Compteur>();
   late Article _article = widget.article;
@@ -214,7 +326,7 @@ class _ArticleViewState extends State<ArticleView> {
   late final Chrono _chrono;
   final _pied = GlobalKey();
   final _texte = GlobalKey();
-  double? _largeur;
+  (double, double, double)? _forme;
   late final _place = GardePlace(
     position: () => _scroll.hasClients ? _scroll.position : null,
     racine: () => _texte.currentContext?.findRenderObject(),
@@ -247,7 +359,7 @@ class _ArticleViewState extends State<ArticleView> {
     });
     final position = _memoire.lecture(_article.id)?.position ?? 0;
     if (position > 0.05 && position < 0.85) _reprise = position;
-    if (_article.sansTexte) {
+    if (_article.sansTexte && widget.affiche) {
       _charger();
     } else {
       _presenter();
@@ -257,15 +369,25 @@ class _ArticleViewState extends State<ArticleView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final largeur = MediaQuery.sizeOf(context).width;
-    if (_largeur != null && _largeur != largeur) _place.garder();
-    _largeur = largeur;
+    final forme = (
+      MediaQuery.sizeOf(context).width,
+      MediaQuery.textScalerOf(context).scale(16),
+      Provider.of<Reglages>(context).textScale,
+    );
+    if (_forme != null && _forme != forme) _place.garder();
+    _forme = forme;
   }
 
   @override
   void didUpdateWidget(ArticleView avant) {
     super.didUpdateWidget(avant);
-    if (widget.affiche && !avant.affiche) _presenter();
+    if (widget.affiche && !avant.affiche) {
+      if (_article.sansTexte) {
+        _charger();
+      } else {
+        _presenter();
+      }
+    }
     if (!widget.affiche && avant.affiche) _quitter();
   }
 
@@ -316,7 +438,90 @@ class _ArticleViewState extends State<ArticleView> {
     _cycle.dispose();
     _scroll.dispose();
     _progress.dispose();
+    _tirage.dispose();
     super.dispose();
+  }
+
+  /// En bas d'un article, un nouveau geste volontaire vers le haut ouvre
+  /// l'article suivant. Un défilement lancé plus haut s'arrête simplement en bas.
+  ///
+  /// On mesure le chemin du doigt, pas celui de la page : Android la retient,
+  /// l'iPhone la laisse filer avec un élastique.
+  bool _surDefilementSuite(ScrollNotification n) {
+    if (!widget.affiche || widget.onNext == null) return false;
+    if (n.metrics.axis != Axis.vertical) return false;
+    if (n is ScrollStartNotification) {
+      _finirTirage();
+      _pretPourSuite =
+          n.dragDetails != null &&
+          n.dragDetails!.globalPosition.dx >= 24 &&
+          n.metrics.extentAfter <= 2.0;
+      return false;
+    }
+    if (!_pretPourSuite) return false;
+    final m = n.metrics;
+    final DragUpdateDetails? doigt;
+    var avance = 0.0;
+    switch (n) {
+      case OverscrollNotification():
+        doigt = n.dragDetails;
+        avance = n.overscroll;
+      case ScrollUpdateNotification():
+        doigt = n.dragDetails;
+        if (m.pixels > m.maxScrollExtent) {
+          // Moins ce que la page avait encore à parcourir jusqu'en bas.
+          final reste = m.maxScrollExtent - (m.pixels - (n.scrollDelta ?? 0));
+          avance = -(doigt?.primaryDelta ?? 0) - math.max(0, reste);
+        } else if (m.extentAfter > 2.0) {
+          avance = -_depassement;
+        }
+      case ScrollEndNotification():
+        doigt = null;
+      default:
+        return false;
+    }
+    if (doigt != null) {
+      _depassement = (_depassement + avance).clamp(0.0, _seuilSuite * 1.4);
+      _actualiserTirage();
+      return false;
+    }
+    // Le doigt est levé. Sur Android le défilement s'arrête aussitôt ; sur
+    // iPhone la page revient d'abord à sa place, sans attendre la fin.
+    final ouvrir = _seuilAtteint;
+    _finirTirage();
+    if (ouvrir) _horsMiseEnPage(() => widget.onNext?.call());
+    return false;
+  }
+
+  /// La fin d'un défilement peut être annoncée pendant la mise en page : ce qui
+  /// redessine attend alors la fin de l'image en cours.
+  void _horsMiseEnPage(VoidCallback suite) {
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      suite();
+      return;
+    }
+    scheduler.addPostFrameCallback((_) {
+      if (mounted) suite();
+    });
+  }
+
+  void _finirTirage() {
+    _pretPourSuite = false;
+    _depassement = 0;
+    _seuilAtteint = false;
+    if (_tirage.value != 0) _horsMiseEnPage(() => _tirage.value = 0);
+  }
+
+  void _actualiserTirage() {
+    final p = (_depassement / _seuilSuite).clamp(0.0, 1.0);
+    _tirage.value = p;
+    if (p >= 1.0 && !_seuilAtteint) {
+      _seuilAtteint = true;
+      HapticFeedback.lightImpact();
+    } else if (p < 1.0 && _seuilAtteint) {
+      _seuilAtteint = false;
+    }
   }
 
   /// Un article venu de l'index n'a que son titre : le texte arrive ici.
@@ -337,7 +542,7 @@ class _ArticleViewState extends State<ArticleView> {
   void _presenter() {
     if (!widget.affiche || _article.sansTexte) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || !widget.affiche) return;
       _memoire.ouvrir(_article);
       _compteur.article(_article);
       _chrono.partir();
@@ -370,7 +575,7 @@ class _ArticleViewState extends State<ArticleView> {
     final pages = deuxPages(context);
     // Le journal ouvert : la photo et le titre à gauche, le texte à droite.
     // Sinon, une colonne de lecture limitée à ~680 px sur tablette.
-    final side = math.max(20.0, margeLaterale(context));
+    final side = math.max(22.0, margeLaterale(context));
     final (gauche, droite) = pages == null ? (side, side) : (0.0, 20.0);
     // Taille choisie dans l'app, en plus du réglage du téléphone.
     final scale = context.watch<Reglages>().textScale;
@@ -388,6 +593,7 @@ class _ArticleViewState extends State<ArticleView> {
             onSelectionChanged: (s) => _selection = s?.plainText ?? '',
             contextMenuBuilder: _menu,
             child: _Feuilleter(
+              terminer: widget.next == null ? widget.onNext : null,
               pages: widget.pages,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -400,7 +606,7 @@ class _ArticleViewState extends State<ArticleView> {
                         child: SingleChildScrollView(
                           primary: false,
                           padding: const EdgeInsets.fromLTRB(20, 22, 0, 32),
-                          child: _Affiche(article: a),
+                          child: _Entete(a, ouvert: true),
                         ),
                       ),
                     ),
@@ -408,48 +614,62 @@ class _ArticleViewState extends State<ArticleView> {
                     key: const ValueKey('texte'),
                     child: Scrollbar(
                       controller: _scroll,
-                      child: CustomScrollView(
-                        controller: _scroll,
-                        slivers: [
-                          SliverPadding(
-                            padding: EdgeInsets.fromLTRB(gauche, 22, droite, 0),
-                            sliver: SliverToBoxAdapter(
-                              child: pages == null
-                                  ? _Header(article: a)
-                                  : Text(a.excerpt, style: context.typo.chapo),
-                            ),
-                          ),
-                          SliverPadding(
-                            key: _texte,
-                            padding: EdgeInsets.fromLTRB(gauche, 24, droite, 0),
-                            sliver: a.sansTexte
-                                ? SliverToBoxAdapter(child: _attente(context))
-                                : ArticleHtml(
-                                    a.contentHtml,
-                                    sliver: true,
-                                    lexique: true,
-                                  ),
-                          ),
-                          if (!a.sansTexte)
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: _surDefilementSuite,
+                        child: CustomScrollView(
+                          dragStartBehavior: DragStartBehavior.down,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          controller: _scroll,
+                          slivers: [
                             SliverPadding(
+                              padding: pages == null
+                                  ? EdgeInsets.zero
+                                  : EdgeInsets.only(top: 22, right: droite),
+                              sliver: SliverToBoxAdapter(
+                                child: pages == null
+                                    ? _Entete(a, marge: side)
+                                    : _Chapo(a),
+                              ),
+                            ),
+                            SliverPadding(
+                              key: _texte,
                               padding: EdgeInsets.fromLTRB(
                                 gauche,
-                                8,
+                                14,
                                 droite,
-                                48,
+                                0,
                               ),
-                              sliver: SliverToBoxAdapter(
-                                child: SelectionContainer.disabled(
-                                  child: _Footer(
-                                    key: _pied,
-                                    article: a,
-                                    next: widget.next,
-                                    onNext: widget.onNext,
+                              sliver: a.sansTexte
+                                  ? SliverToBoxAdapter(child: _attente(context))
+                                  : ArticleHtml(
+                                      a.contentHtml,
+                                      sliver: true,
+                                      lexique: true,
+                                    ),
+                            ),
+                            if (!a.sansTexte)
+                              SliverPadding(
+                                padding: EdgeInsets.fromLTRB(
+                                  gauche,
+                                  8,
+                                  droite,
+                                  48,
+                                ),
+                                sliver: SliverToBoxAdapter(
+                                  child: SelectionContainer.disabled(
+                                    child: _Footer(
+                                      key: _pied,
+                                      article: a,
+                                      next: widget.next,
+                                      pageSuivante: widget.pageSuivante,
+                                      onNext: widget.onNext,
+                                      tirage: _tirage,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -479,11 +699,15 @@ class _ArticleViewState extends State<ArticleView> {
             bottom: 12,
             child: _Reprise(
               onDebut: () {
-                _scroll.animateTo(
-                  0,
-                  duration: const Duration(milliseconds: 350),
-                  curve: Curves.easeOut,
-                );
+                if (MediaQuery.disableAnimationsOf(context)) {
+                  _scroll.jumpTo(0);
+                } else {
+                  _scroll.animateTo(
+                    0,
+                    duration: tempsDuPli(context),
+                    curve: Curves.easeOut,
+                  );
+                }
                 setState(() => _repris = false);
               },
               onFermer: () => setState(() => _repris = false),
@@ -525,7 +749,8 @@ class _ArticleViewState extends State<ArticleView> {
 /// Tourne la page quand on glisse sur le côté. La zone de sélection du texte
 /// prendrait ce geste pour elle sur Android : on le saisit avant.
 class _Feuilleter extends StatefulWidget {
-  const _Feuilleter({required this.pages, required this.child});
+  const _Feuilleter({required this.pages, required this.child, this.terminer});
+  final VoidCallback? terminer;
 
   final PageController? pages;
   final Widget child;
@@ -536,6 +761,7 @@ class _Feuilleter extends StatefulWidget {
 
 class _FeuilleterState extends State<_Feuilleter> {
   Drag? _geste;
+  double? _depart;
 
   @override
   Widget build(BuildContext context) {
@@ -543,10 +769,23 @@ class _FeuilleterState extends State<_Feuilleter> {
     if (pages == null) return widget.child;
     return GestureDetector(
       excludeFromSemantics: true,
-      onHorizontalDragStart: (d) =>
-          _geste = pages.position.drag(d, () => _geste = null),
+      dragStartBehavior: DragStartBehavior.down,
+      onHorizontalDragStart: (d) {
+        _depart = d.globalPosition.dx >= 24 ? d.globalPosition.dx : null;
+        if (_depart != null) {
+          _geste = pages.position.drag(d, () => _geste = null);
+        }
+      },
       onHorizontalDragUpdate: (d) => _geste?.update(d),
-      onHorizontalDragEnd: (d) => _geste?.end(d),
+      onHorizontalDragEnd: (d) {
+        final debut = _depart;
+        _geste?.end(d);
+        _geste = null;
+        _depart = null;
+        if (debut != null && debut - d.globalPosition.dx >= 72) {
+          widget.terminer?.call();
+        }
+      },
       onHorizontalDragCancel: () => _geste?.cancel(),
       child: widget.child,
     );
@@ -608,110 +847,109 @@ class _RepriseState extends State<_Reprise> {
 }
 
 /// Le haut d'un article, sur une seule colonne.
-class _Header extends StatelessWidget {
-  const _Header({required this.article});
-
+class _Entete extends StatelessWidget {
+  const _Entete(this.article, {this.marge = 0, this.ouvert = false});
   final Article article;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _Titre(article),
-      const Filet(margin: 16),
-      if (article.excerpt.isNotEmpty) ...[
-        Text(article.excerpt, style: context.typo.chapo),
-        const SizedBox(height: 18),
-      ],
-      _BoutonEcouter(article),
-      if (article.imageUrl != null) ...[
-        const SizedBox(height: 22),
-        _Photo(article),
-      ],
-    ],
-  );
-}
-
-/// La page de gauche du journal ouvert : la photo, le titre, et l'écoute. Le
-/// chapô est en tête du texte, en face.
-class _Affiche extends StatelessWidget {
-  const _Affiche({required this.article});
-
-  final Article article;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (article.imageUrl != null) ...[
-        _Photo(article),
-        const SizedBox(height: 18),
-      ],
-      _Titre(article),
-      const SizedBox(height: 18),
-      _BoutonEcouter(article),
-    ],
-  );
-}
-
-class _Titre extends StatelessWidget {
-  const _Titre(this.article);
-
-  final Article article;
+  final double marge;
+  final bool ouvert;
 
   @override
   Widget build(BuildContext context) {
     final a = article;
-    final kicker = context.typo.etiquette.copyWith(color: context.encres.rouge);
+    final photo = a.imageUrl ?? a.thumbUrl;
+    final t = context.typo;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text.rich(
-          TextSpan(
-            style: kicker,
+        SelectionContainer.disabled(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: marge),
+            child: TitreCourant(a.date),
+          ),
+        ),
+        CoinCorne(
+          id: a.id,
+          taille: 42,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (a.mark.isNotEmpty) TextSpan(text: '${a.mark}  '),
-              TextSpan(text: (a.rubrique ?? AppConfig.appName).toUpperCase()),
+              if (photo != null)
+                ArticleImage(
+                  url: photo,
+                  semanticLabel: a.imageAlt,
+                  format: 2.03,
+                  secours: a.thumbUrl,
+                ),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: marge),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (photo != null && a.imageCredit.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          a.imageCredit,
+                          style: t.credit.copyWith(fontSize: 11.2),
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        Text(
+                          (a.rubrique ?? AppConfig.appName).toUpperCase(),
+                          style: t.rubrique,
+                        ),
+                        Text(
+                          '·  ${heure(a.date).toUpperCase()}  ·  ${a.readingMinutes} MIN',
+                          style: t.rubrique,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      a.title,
+                      style: t.titreArticle.copyWith(
+                        fontSize: 32,
+                        height: 1.04,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    if (!ouvert && a.excerpt.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _Chapo(a),
+                    ],
+                  ],
+                ),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          '${kickerDate(a.date)}  ·  ≈ ${a.readingMinutes} MIN DE LECTURE',
-          style: context.typo.etiquette.copyWith(
-            color: context.encres.encrePale,
-            fontSize: 12.5,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text(a.title, style: context.typo.titreArticle),
       ],
     );
   }
 }
 
-class _Photo extends StatelessWidget {
-  const _Photo(this.article);
-
+class _Chapo extends StatelessWidget {
+  const _Chapo(this.article);
   final Article article;
-
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      ArticleImage(url: article.imageUrl, semanticLabel: article.imageAlt),
-      if (article.imageCredit.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(article.imageCredit, style: context.typo.credit),
-        ),
-    ],
+  Widget build(BuildContext context) => Text(
+    article.excerpt,
+    style: context.typo.chapo.copyWith(
+      fontFamily: Fonts.titre,
+      fontStyle: FontStyle.italic,
+      fontWeight: FontWeight.normal,
+      fontSize: 19,
+      height: 1.3,
+      color: context.encres.encreDoux,
+    ),
   );
 }
 
 class _BoutonEcouter extends StatelessWidget {
   const _BoutonEcouter(this.article);
-
   final Article article;
 
   @override
@@ -719,100 +957,329 @@ class _BoutonEcouter extends StatelessWidget {
     final ecoute = context.watch<EcouteController>();
     final lit = ecoute.lit(article.id);
     final (icone, texte) = switch (ecoute.etat) {
-      _ when !lit => (Icons.play_arrow_rounded, 'ÉCOUTER L’ARTICLE'),
-      EtatEcoute.lecture => (Icons.pause_rounded, 'METTRE EN PAUSE'),
-      EtatEcoute.prepare => (Icons.hourglass_top_rounded, 'LA VOIX ARRIVE…'),
-      _ => (Icons.play_arrow_rounded, 'REPRENDRE'),
+      _ when !lit => (Icons.headphones_outlined, 'Écouter l’article'),
+      EtatEcoute.lecture => (Icons.pause_rounded, 'Mettre en pause'),
+      EtatEcoute.prepare => (Icons.hourglass_top_rounded, 'La voix arrive…'),
+      _ => (Icons.play_arrow_rounded, 'Reprendre'),
     };
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: SelectionContainer.disabled(
-        child: OutlinedButton.icon(
-          style: journalButtonStyle(context),
-          onPressed: article.sansTexte ? null : () => ecoute.basculer(article),
-          icon: Icon(icone, size: 18),
-          label: Text(texte),
-        ),
-      ),
+    return IconButton(
+      tooltip: texte,
+      icon: Icon(icone),
+      onPressed: article.sansTexte ? null : () => ecoute.basculer(article),
     );
   }
 }
 
-class _Footer extends StatelessWidget {
-  const _Footer({super.key, required this.article, this.next, this.onNext});
+void _menuArticle(BuildContext context, Article article, Article? next) {
+  showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    sheetAnimationStyle: animationJournal(context),
+    builder: (feuille) => FractionallySizedBox(
+      heightFactor: .88,
+      child: SafeArea(
+        child: Cadre(
+          child: DoublePage(
+            nom: 'options-${article.id}',
+            haut: 12,
+            debut: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Cet article', style: context.typo.titreUne),
+                  ),
+                  IconButton(
+                    tooltip: 'Fermer',
+                    onPressed: () => Navigator.pop(feuille),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              Text(
+                '${kickerDate(article.date)}  ·  ≈ ${article.readingMinutes} MIN DE LECTURE',
+                style: context.typo.rubrique,
+              ),
+              Builder(
+                builder: (c) => ListTile(
+                  leading: const Icon(Icons.ios_share),
+                  title: const Text('Partager'),
+                  onTap: () {
+                    envoyerArticle(c, article);
+                    Navigator.pop(feuille);
+                  },
+                ),
+              ),
+              _Prolonger(article: article, exclureId: next?.id),
+              _InsertDossier(article: article),
+            ],
+            suite: [
+              const Etiquette(label: 'Écrire au capybara'),
+              CourrierDuCapybara(article: article),
+              const SizedBox(height: 6),
+              Text(
+                'Une phrase vous a plu\u00a0? Restez appuyé dessus, puis «\u00a0En faire une '
+                'carte\u00a0».',
+                style: context.typo.note,
+              ),
+              const SizedBox(height: 22),
+              _NewsletterCard(articleLink: article.link),
+              const SizedBox(height: 10),
+              Center(
+                child: TextButton(
+                  onPressed: () => ouvrirDehors(Uri.parse(article.link)),
+                  style: TextButton.styleFrom(
+                    foregroundColor: context.encres.encrePale,
+                  ),
+                  child: Text(
+                    'LIRE SUR LEBIENHEUREUX.BE ›',
+                    style: context.typo.etiquette.copyWith(
+                      fontSize: 12,
+                      color: context.encres.encrePale,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
+class _Footer extends StatelessWidget {
+  const _Footer({
+    super.key,
+    required this.article,
+    this.next,
+    this.onNext,
+    required this.tirage,
+    required this.pageSuivante,
+  });
   final Article article;
   final Article? next;
   final VoidCallback? onNext;
+  final ValueNotifier<double> tirage;
+  final String pageSuivante;
 
   @override
   Widget build(BuildContext context) {
+    final e = context.encres;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Filet(color: context.encres.encre, margin: 20),
-        Text(
-          'Fin de l’article. Bonne fin de pause !',
-          textAlign: TextAlign.center,
-          style: context.typo.chapo.copyWith(fontSize: 18),
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Center(
-          child: TextButton(
-            onPressed: () => ouvrirDehors(Uri.parse(article.link)),
-            style: TextButton.styleFrom(
-              foregroundColor: context.encres.encrePale,
-            ),
-            child: Text(
-              'LIRE SUR LEBIENHEUREUX.BE ›',
-              style: context.typo.etiquette.copyWith(
-                fontSize: 12,
-                color: context.encres.encrePale,
-              ),
+          child: Transform.rotate(
+            angle: math.pi / 4,
+            child: ColoredBox(
+              color: e.rouge,
+              child: const SizedBox.square(dimension: 9),
             ),
           ),
         ),
-        _InsertDossier(article: article),
-        const Etiquette(label: 'Écrire au capybara'),
-        CourrierDuCapybara(article: article),
-        const SizedBox(height: 6),
-        Text(
-          'Une phrase vous a plu ? Restez appuyé dessus, puis « En faire une '
-          'carte ».',
-          style: context.typo.note,
-        ),
-        const SizedBox(height: 22),
-        _NewsletterCard(articleLink: article.link),
-        if (next != null) ...[
-          const SizedBox(height: 12),
-          Touche(
-            onTap: onNext,
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: context.encres.papierCreux,
-                border: Border.all(color: context.encres.filet),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'ARTICLE SUIVANT ›',
-                    style: context.typo.etiquette.copyWith(
-                      fontSize: 12,
-                      color: context.encres.rouge,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(next!.title, style: context.typo.titreCarte),
-                  const SizedBox(height: 4),
-                  Text('ou glissez vers la gauche', style: context.typo.credit),
-                ],
+        const SizedBox(height: 17),
+        Text('Son adresse courte', style: context.typo.note),
+        Wrap(
+          spacing: 10,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              adresseCourte(article),
+              style: context.typo.titreCarte.copyWith(
+                fontSize: 32,
+                height: 1.1,
               ),
             ),
+            BoutonCopier(
+              texte: lienCourt(article),
+              etiquette: 'Copier l’adresse courte',
+              message: 'Adresse copiée.',
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Builder(
+          builder: (context) => OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: e.titre),
+              foregroundColor: e.titre,
+            ),
+            onPressed: () => envoyerArticle(context, article),
+            icon: const Icon(Icons.ios_share, size: 20),
+            label: const Text('Envoyer l’article'),
+          ),
+        ),
+        if (onNext != null) ...[
+          const SizedBox(height: 28),
+          ValueListenableBuilder<double>(
+            valueListenable: tirage,
+            builder: (context, p, _) {
+              final suivant = next;
+              return Touche(
+                onTap: onNext,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    LinearProgressIndicator(
+                      value: p,
+                      minHeight: 2,
+                      backgroundColor: e.titre,
+                      color: e.rouge,
+                    ),
+                    const SizedBox(height: 14),
+                    if (suivant == null)
+                      Text(
+                        'Terminer',
+                        style: context.typo.titreCarte.copyWith(color: e.rouge),
+                      )
+                    else
+                      CoinCorne(
+                        id: suivant.id,
+                        child: AvecVignette(
+                          article: suivant,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                'PAGE SUIVANTE · $pageSuivante →',
+                                style: context.typo.rubrique,
+                              ),
+                              const SizedBox(height: 7),
+                              Text(
+                                suivant.title,
+                                style: context.typo.titreCarte.copyWith(
+                                  height: 1.08,
+                                  fontSize: 23,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    Text(
+                      p >= 1
+                          ? (suivant == null
+                                ? 'Relâchez pour terminer'
+                                : 'Relâchez pour lire l’article suivant')
+                          : 'Tirez vers le haut ou glissez vers la gauche',
+                      style: context.typo.credit,
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ],
+    );
+  }
+}
+
+/// « Pour prolonger cette lecture » : jusqu'à trois articles reliés, avec leur
+/// photo et la raison de la suggestion. Ils sont pris parmi ceux que l'appareil
+/// a déjà : rien n'est demandé au site, qui saurait sinon ce qu'on vient de lire.
+class _Prolonger extends StatelessWidget {
+  const _Prolonger({required this.article, this.exclureId});
+
+  final Article article;
+  final int? exclureId;
+
+  List<Article> _connus(BuildContext context) {
+    final feed = Provider.of<FeedController?>(context, listen: false);
+    final journal = Provider.of<JournalController?>(context, listen: false);
+    return [
+      ...?feed?.articles,
+      if (journal != null)
+        for (final slug in AppConfig.homeSections) ...journal.section(slug),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dossiers = context.watch<DossiersController>();
+    final memoire = context.watch<Memoire>();
+    final dossier = dossiers.pour(article);
+    final suggestions = choisirProlongements(
+      article: article,
+      connus: _connus(context),
+      ouverts: memoire.ouverts,
+      dossierId: dossier?.id,
+      exclus: {?exclureId},
+    );
+    if (suggestions.isEmpty) return const SizedBox.shrink();
+    final liste = [for (final s in suggestions) s.article];
+    final grand = MediaQuery.textScalerOf(context).scale(10) > 12;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Etiquette(label: 'Pour prolonger cette lecture'),
+        for (final (i, s) in suggestions.indexed) ...[
+          if (i > 0) const Filet(margin: 12),
+          _CarteProlonger(suggestion: s, liste: liste, grand: grand),
+        ],
+      ],
+    );
+  }
+}
+
+class _CarteProlonger extends StatelessWidget {
+  const _CarteProlonger({
+    required this.suggestion,
+    required this.liste,
+    required this.grand,
+  });
+
+  final Suggestion suggestion;
+  final List<Article> liste;
+  final bool grand;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = suggestion.article;
+    final url = grand ? a.imageUrl ?? a.thumbUrl : a.thumbUrl ?? a.imageUrl;
+    final texte = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          suggestion.raison.libelle.toUpperCase(),
+          style: context.typo.signe.copyWith(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.4,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(a.title, style: context.typo.titreCarte.copyWith(fontSize: 18)),
+      ],
+    );
+    return Touche(
+      onTap: () => openArticle(context, liste, a),
+      child: url == null
+          ? texte
+          : grand
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ArticleImage(url: url, semanticLabel: a.imageAlt),
+                const SizedBox(height: 8),
+                texte,
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: ArticleImage(url: url, semanticLabel: a.imageAlt),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: texte),
+              ],
+            ),
     );
   }
 }
@@ -854,7 +1321,7 @@ class _InsertDossier extends StatelessWidget {
                     child: TextButton(
                       style: TextButton.styleFrom(padding: EdgeInsets.zero),
                       onPressed: () => ouvrirDossier(context, d.id),
-                      child: const Text('Où en est-on ›'),
+                      child: const Text('Voir la chronologie ›'),
                     ),
                   ),
                 ),
@@ -867,6 +1334,12 @@ class _InsertDossier extends StatelessWidget {
     );
   }
 }
+
+void tailleDuTexte(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  sheetAnimationStyle: animationJournal(context),
+  builder: (_) => const _TextSizeSheet(),
+);
 
 class _TextSizeSheet extends StatelessWidget {
   const _TextSizeSheet();
@@ -954,7 +1427,7 @@ class _NewsletterCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Chaque matin à 7 h, les nouveaux articles dans votre boîte mail. '
-            'Gratuit, désinscription en un clic.',
+            'Gratuit, désinscription quand vous voulez.',
             style: context.typo.resume,
           ),
           const SizedBox(height: 12),

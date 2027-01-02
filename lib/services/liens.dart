@@ -4,10 +4,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../models/article.dart';
+import '../models/feuille.dart';
 import '../screens/article_reader.dart';
 import '../screens/dossier_screen.dart';
 import '../screens/page_screen.dart';
 import '../state/dossiers_controller.dart';
+import '../state/feed_controller.dart';
 import '../state/journal_controller.dart';
 import '../widgets/mot_explique.dart';
 import '../widgets/tiles.dart';
@@ -38,6 +40,9 @@ Future<bool> ouvrirLien(
           CibleInterne.lire(Uri.parse(ouvert?.link ?? ''))?.article) {
     return ouvrirDehors(uri);
   }
+  if (cible?.numero != null && cible?.numero == ouvert?.id) {
+    return ouvrirDehors(uri);
+  }
   if (cible != null && await _ouvrirDansLApp(context, cible)) return true;
   return ouvrirDehors(uri, dansLApp: !deLui);
 }
@@ -52,21 +57,29 @@ Future<bool> ouvrirDehors(Uri uri, {bool dansLApp = true}) {
   );
 }
 
-/// Ce que désigne une adresse de lebienheureux.be. Les adresses en `?p=123` ne
+/// Ce que désigne une adresse de lebienheureux.be ou de cest.lu. Les adresses en `?p=123` ne
 /// sont pas reconnues, exprès : la rédaction s'en sert pour envoyer le lecteur
 /// sur la page du site.
 class CibleInterne {
-  const CibleInterne._({this.article, this.dossier, this.page});
+  const CibleInterne._({this.article, this.numero, this.dossier, this.page});
 
   /// Fin de l'adresse d'un article (`/2026/12/mon-article/` → `mon-article`).
   final String? article;
+
+  /// Numéro d'un article, dans une adresse courte (`cest.lu/6701`).
+  final int? numero;
   final String? dossier;
   final String? page;
 
   static CibleInterne? lire(Uri uri) {
     final hote = uri.host.replaceFirst(RegExp(r'^www\.'), '');
-    if (hote != Uri.parse(AppConfig.siteUrl).host) return null;
     final s = uri.pathSegments.where((p) => p.isNotEmpty).toList();
+    if (hote == Uri.parse(AppConfig.siteCourt).host) {
+      return s.length == 1 && RegExp(r'^\d{1,9}$').hasMatch(s[0])
+          ? CibleInterne._(numero: int.parse(s[0]))
+          : null;
+    }
+    if (hote != Uri.parse(AppConfig.siteUrl).host) return null;
     if (s.length == 3 &&
         RegExp(r'^\d{4}$').hasMatch(s[0]) &&
         RegExp(r'^\d{2}$').hasMatch(s[1])) {
@@ -101,10 +114,23 @@ Future<bool> _ouvrirDansLApp(BuildContext context, CibleInterne cible) async {
     );
     return true;
   }
+  final api = context.read<WpApi>();
   try {
-    final a = await context.read<WpApi>().fetchBySlug(cible.article!);
+    final Article? a;
+    if (cible.numero case final numero?) {
+      // Déjà sur le téléphone, il s'ouvre sans rien demander au site.
+      a =
+          context
+              .read<FeedController>()
+              .articles
+              .where((a) => a.id == numero && !a.sansTexte)
+              .firstOrNull ??
+          await api.fetchPost(numero);
+    } else {
+      a = await api.fetchBySlug(cible.article!);
+    }
     if (a == null || !context.mounted) return false;
-    openArticle(context, [a], a);
+    openArticle(context, [a], a, feuille: Feuille.lien);
     return true;
   } on ApiException {
     return false;
@@ -120,13 +146,17 @@ Future<void> ouvrirArticleParId(
 }) async {
   for (final liste in connus) {
     for (final a in liste) {
-      if (a.id == id && !a.sansTexte) return openArticle(context, liste, a);
+      if (a.id == id && !a.sansTexte) {
+        return openArticle(context, [a], a, feuille: Feuille.lien);
+      }
     }
   }
   final messager = ScaffoldMessenger.of(context);
   try {
     final a = await context.read<WpApi>().fetchPost(id);
-    if (context.mounted) openArticle(context, [a], a);
+    if (context.mounted) {
+      openArticle(context, [a], a, feuille: Feuille.lien);
+    }
   } on ApiException catch (e) {
     messager.showSnackBar(SnackBar(content: Text(e.message)));
   }

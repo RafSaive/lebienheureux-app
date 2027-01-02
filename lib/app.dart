@@ -25,6 +25,7 @@ import 'state/journal_controller.dart';
 import 'state/memoire.dart';
 import 'state/pause_controller.dart';
 import 'state/reglages.dart';
+import 'state/retour_au_journal.dart';
 import 'telephone.dart';
 import 'theme.dart';
 import 'widgets/coulisses.dart';
@@ -77,6 +78,7 @@ class LebienheureuxApp extends StatelessWidget {
           create: (c) => JournalController(api, c.read())..init(),
         ),
         ChangeNotifierProvider(create: (c) => FavoritesController(c.read())),
+        ChangeNotifierProvider(create: (_) => RetourAuJournal()),
         ChangeNotifierProvider(
           create: (c) => Memoire(c.read(), maintenant: t.maintenant),
         ),

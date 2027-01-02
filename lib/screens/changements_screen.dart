@@ -20,6 +20,7 @@ class ChangementsScreen extends StatelessWidget {
     final changements = memoire.changements;
     return Ecran(
       titre: 'Mises à jour',
+      onglet: 'journal',
       enfants: [
         const TitrePage('Vous l’aviez lu, il a changé'),
         if (changements.isEmpty)

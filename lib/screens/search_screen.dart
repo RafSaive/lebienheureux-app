@@ -107,6 +107,7 @@ class _SearchScreenState extends State<SearchScreen> {
               return FeedList(
                 controller: feed,
                 storageKey: 'search',
+                enTete: false,
                 emptyTitle: 'Rien trouvé pour « ${feed.query} »',
                 emptyText:
                     'Le capybara a pourtant bien cherché. '

@@ -4,6 +4,7 @@ import 'dart:ui' show DisplayFeatureType;
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
+import 'en_tete.dart';
 
 /// La forme de l'écran : un téléphone, un pliant ouvert ou fermé, une tablette.
 ///
@@ -206,6 +207,15 @@ class EnDeux extends StatelessWidget {
   );
 }
 
+/// Le blanc sous les commandes du bas. L'iPhone en réserve plus que son trait
+/// d'accueil n'en occupe : on s'arrête juste au-dessus du trait.
+double blancDuBas(BuildContext context) {
+  final reserve = MediaQuery.paddingOf(context).bottom;
+  return Theme.of(context).platform == TargetPlatform.iOS
+      ? math.min(reserve, 20)
+      : reserve;
+}
+
 /// Une page qui défile. Quand le journal est ouvert, [suite] passe sur la page
 /// de droite au lieu de suivre [debut].
 class DoublePage extends StatefulWidget {
@@ -215,7 +225,11 @@ class DoublePage extends StatefulWidget {
     required this.debut,
     required this.suite,
     this.haut = 22,
+    this.marge,
     this.bas = 32,
+    this.enTete = false,
+    this.jour,
+    this.defilement,
   });
 
   /// Pour retrouver l'endroit où l'on était en revenant sur l'onglet.
@@ -223,19 +237,30 @@ class DoublePage extends StatefulWidget {
   final List<Widget> debut;
   final List<Widget> suite;
   final double haut;
+  final double? marge;
   final double bas;
+
+  /// Commence par l'en-tête du journal, au même endroit que sur la couverture ;
+  /// [jour] pour un ancien numéro.
+  final bool enTete;
+  final DateTime? jour;
+
+  /// Le défilement, s'il est commandé d'ailleurs.
+  final ScrollController? defilement;
 
   @override
   State<DoublePage> createState() => _DoublePageState();
 }
 
 class _DoublePageState extends State<DoublePage> {
-  final _defilement = ScrollController();
-  bool? _double;
+  ScrollController? _sien;
+  ScrollController get _defilement =>
+      widget.defilement ?? (_sien ??= ScrollController());
+  (bool, double)? _forme;
 
   @override
   void dispose() {
-    _defilement.dispose();
+    _sien?.dispose();
     super.dispose();
   }
 
@@ -256,17 +281,33 @@ class _DoublePageState extends State<DoublePage> {
   @override
   Widget build(BuildContext context) {
     final ouvert = deuxPages(context) != null;
-    if (_double != null && _double != ouvert) _garderSaPlace();
-    _double = ouvert;
-    final marge = margeDePage(context);
+    final forme = (ouvert, MediaQuery.textScalerOf(context).scale(16));
+    if (_forme != null && _forme != forme) _garderSaPlace();
+    _forme = forme;
+    final enTete = widget.enTete;
+    final marge =
+        widget.marge ??
+        (enTete && !ouvert ? margeDEnTete(context) : margeDePage(context));
+    final debut = [
+      if (enTete) ...[
+        EnTete(jour: widget.jour),
+        SizedBox(height: math.min(widget.haut, 10)),
+      ],
+      ...widget.debut,
+    ];
     return ListView(
       key: PageStorageKey(widget.nom),
       controller: _defilement,
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(marge, widget.haut, marge, widget.bas),
+      padding: EdgeInsets.fromLTRB(
+        marge,
+        enTete ? 0 : widget.haut,
+        marge,
+        widget.bas,
+      ),
       children: ouvert
-          ? [EnDeux(debut: widget.debut, suite: widget.suite)]
-          : [...widget.debut, ...widget.suite],
+          ? [EnDeux(debut: debut, suite: widget.suite)]
+          : [...debut, ...widget.suite],
     );
   }
 }

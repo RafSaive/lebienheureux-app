@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/article.dart';
 import '../services/local_store.dart';
 import '../services/wp_api.dart';
+import '../util/dates.dart';
 import '../util/edits.dart';
 
 /// Ce que l'app retient d'un article ouvert.
@@ -119,6 +120,8 @@ class Memoire extends ChangeNotifier {
       }
       _jours.addAll((json['jours'] as List? ?? const []).cast<String>());
       _suitesVues.addAll((json['suites'] as List? ?? const []).cast<int>());
+      _vuLe = DateTime.tryParse(json['vuLe'] as String? ?? '');
+      _visiteAvant = DateTime.tryParse(json['visiteAvant'] as String? ?? '');
       if (_store.lire(_cleReleve) case {
         'le': final String le,
         'versions': final Map versions,
@@ -141,10 +144,16 @@ class Memoire extends ChangeNotifier {
   static const _max = 400;
   static const _portee = Duration(days: 45);
   static const _parPage = 20;
+  static const _absence = Duration(minutes: 30);
+  static const _fraicheur = Duration(hours: 3);
 
   final _lectures = <int, Lecture>{};
   final _jours = <String>{};
   final _suitesVues = <int>{};
+
+  /// Dernier passage dans l'app, et celui d'avant (après 30 minutes d'absence).
+  DateTime? _vuLe;
+  DateTime? _visiteAvant;
 
   /// Les articles du site modifiés ces 45 derniers jours, lus ou non, et le
   /// moment où l'on en a relevé la liste.
@@ -157,6 +166,46 @@ class Memoire extends ChangeNotifier {
   List<Changement> get changements => _changements;
   int get joursDeLecture => _jours.length;
   Rang get rang => Rang.pour(joursDeLecture);
+  DateTime? get derniereVisite => _visiteAvant;
+
+  /// Note l'heure de passage dans le journal ; après 30 minutes d'absence, la
+  /// visite précédente sert de repère pour signaler les nouveaux articles.
+  void noterVisite({bool notifier = true}) {
+    final maintenant = _maintenant();
+    if (_vuLe == null) {
+      _vuLe = maintenant;
+    } else if (maintenant.difference(_vuLe!) > _absence) {
+      _visiteAvant = _vuLe;
+      _vuLe = maintenant;
+    } else {
+      _vuLe = maintenant;
+    }
+    _sauver();
+    if (notifier) notifyListeners();
+  }
+
+  /// Paru depuis la visite précédente.
+  bool estNouveau(Article a) =>
+      _visiteAvant != null && a.date.isAfter(_visiteAvant!);
+
+  /// Paru depuis la visite précédente et pas encore ouvert.
+  bool estNouveauNonLu(Article a) =>
+      estNouveau(a) && !_lectures.containsKey(a.id);
+
+  /// Publié depuis moins de trois heures et pas encore ouvert.
+  bool estFrais(Article a, DateTime maintenant) =>
+      !_lectures.containsKey(a.id) &&
+      !maintenant.isBefore(a.date) &&
+      maintenant.difference(a.date) < _fraicheur;
+
+  /// Pastille à poser devant la rubrique, ou null.
+  String? pastille(Article a, DateTime maintenant) {
+    if (estFrais(a, maintenant)) {
+      return 'NOUVEAU · ${heure(a.date).toUpperCase()}';
+    }
+    if (estNouveauNonLu(a)) return 'NOUVEAU';
+    return null;
+  }
 
   /// L'article vient d'être ouvert, ou écouté jusqu'au bout.
   void ouvrir(Article a) {
@@ -200,6 +249,8 @@ class Memoire extends ChangeNotifier {
   void oublier() {
     _lectures.clear();
     _suitesVues.clear();
+    _vuLe = null;
+    _visiteAvant = null;
     _changements = const [];
     _sauver();
     notifyListeners();
@@ -338,5 +389,7 @@ class Memoire extends ChangeNotifier {
     'lectures': [for (final l in _lectures.values) l.toJson()],
     'jours': _jours.toList(),
     'suites': _suitesVues.toList(),
+    'vuLe': ?_vuLe?.toUtc().toIso8601String(),
+    'visiteAvant': ?_visiteAvant?.toUtc().toIso8601String(),
   });
 }
