@@ -15,10 +15,13 @@ import 'touche.dart';
 /// manchette, la date et le numéro. Il monte avec la page quand on lit, et le
 /// toucher ramène à la une.
 class EnTete extends StatelessWidget {
-  const EnTete({super.key, this.jour});
+  const EnTete({super.key, this.jour, this.bas = 12});
 
   /// Le jour d'un ancien numéro ; sinon celui du journal du moment.
   final DateTime? jour;
+
+  /// Le blanc sous la date.
+  final double bas;
 
   @override
   Widget build(BuildContext context) {
@@ -36,18 +39,30 @@ class EnTete extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Center(child: Manchette(size: 33)),
-          BandeDuJour(date),
+          const TitreDuJournal(),
+          BandeDuJour(date, bas: bas),
         ],
       ),
     );
   }
 }
 
+/// La manchette en grand, avec l'air qu'il lui faut sous les commandes.
+class TitreDuJournal extends StatelessWidget {
+  const TitreDuJournal({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.only(top: 6),
+    child: Center(child: Manchette(size: 33)),
+  );
+}
+
 /// La date et le numéro entre deux filets, sous la manchette.
 class BandeDuJour extends StatelessWidget {
-  const BandeDuJour(this.jour, {super.key});
+  const BandeDuJour(this.jour, {super.key, this.bas = 12});
   final DateTime jour;
+  final double bas;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +72,7 @@ class BandeDuJour extends StatelessWidget {
       color: e.titre,
     );
     return Container(
-      margin: const EdgeInsets.only(top: 11, bottom: 12),
+      margin: EdgeInsets.only(top: 13, bottom: bas),
       padding: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(
         border: Border(

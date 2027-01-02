@@ -13,7 +13,6 @@ import '../theme.dart';
 import '../util/dates.dart';
 import '../widgets/en_tete.dart';
 import '../widgets/journal_bits.dart';
-import '../widgets/manchette.dart';
 import '../widgets/mise_en_page.dart';
 import '../widgets/tiles.dart';
 import '../widgets/touche.dart';
@@ -88,7 +87,7 @@ class Couverture extends StatelessWidget {
       });
     }
     final manchette = [
-      const Center(child: Manchette(size: 33)),
+      const TitreDuJournal(),
       BandeDuJour(pli.jour),
       if (flux.offline)
         Text(

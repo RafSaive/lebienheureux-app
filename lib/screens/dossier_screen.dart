@@ -141,7 +141,7 @@ class _DossierScreenState extends State<DossierScreen> {
         ),
       ],
       if (!etat.vide) ...[
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         if (deuxPages(context) != null)
           ..._etatDesLieux(context, etat)
         else

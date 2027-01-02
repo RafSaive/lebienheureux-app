@@ -48,7 +48,7 @@ class Manchette extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: EdgeInsets.only(left: size * 0.12, bottom: size * 0.02),
+              padding: EdgeInsets.only(left: size * 0.12, bottom: size * 0.12),
               child: _Tampon(size: size * 0.36),
             ),
           ],

@@ -20,9 +20,7 @@ import '../state/retour_au_journal.dart';
 import '../widgets/mise_en_page.dart';
 import '../widgets/nav_strip.dart';
 import '../theme.dart';
-import 'article_reader.dart';
 import 'couverture.dart';
-import 'favorites_screen.dart';
 import '../models/pli.dart';
 import 'a_faire_view.dart';
 import 'dossier_screen.dart';
@@ -506,6 +504,8 @@ class _BordRetourState extends State<_BordRetour> {
   );
 }
 
+/// Trois commandes, pas plus : le titre du journal est juste dessous. La taille
+/// du texte et les favoris sont dans le menu, et dans chaque article.
 class _Outils extends StatelessWidget implements PreferredSizeWidget {
   const _Outils({
     required this.menu,
@@ -544,7 +544,6 @@ class _Outils extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 if (retour != null)
                   BackButton(onPressed: retour)
@@ -554,31 +553,11 @@ class _Outils extends StatelessWidget implements PreferredSizeWidget {
                     icon: const Icon(Icons.menu),
                     onPressed: menu,
                   ),
+                const Spacer(),
                 IconButton(
                   tooltip: 'Chercher dans le journal',
                   icon: const Icon(Icons.search),
                   onPressed: chercher,
-                ),
-                IconButton(
-                  tooltip: 'Taille du texte',
-                  icon: Text(
-                    'Aa',
-                    textScaler: TextScaler.noScaling,
-                    style: context.typo.titreCarte.copyWith(
-                      fontSize: grands ? 23 : 21,
-                    ),
-                  ),
-                  onPressed: () => tailleDuTexte(context),
-                ),
-                IconButton(
-                  tooltip: 'Mes favoris',
-                  icon: const Icon(Icons.bookmark_border),
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => const FavoritesScreen(),
-                    ),
-                  ),
                 ),
                 if (afficher)
                   TextButton.icon(

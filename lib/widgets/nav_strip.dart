@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../theme.dart';
 
-/// Bandeau des rubriques entre deux filets noirs :
-/// « À LA UNE • ACTUALITÉS • BIEN EXPLIQUÉ • … »
+/// Bandeau des rubriques, sous l'en-tête et sans filet :
+/// « À LA UNE  TOUT LE JOURNAL  ACTUALITÉS … »
 class NavStrip extends StatefulWidget {
   const NavStrip({
     super.key,
@@ -25,6 +25,9 @@ class NavStrip extends StatefulWidget {
 }
 
 class _NavStripState extends State<NavStrip> {
+  /// Le blanc autour d'un nom, compris dans sa zone de toucher.
+  static const _ecart = 9.0;
+
   final _keys = <String, GlobalKey>{};
 
   @override
@@ -51,23 +54,13 @@ class _NavStripState extends State<NavStrip> {
   Widget build(BuildContext context) {
     return Container(
       height: NavStrip.hauteur,
-      decoration: BoxDecoration(
-        color: context.encres.papier,
-        border: Border(
-          top: BorderSide(color: context.encres.encre),
-          bottom: BorderSide(color: context.encres.encre),
-        ),
-      ),
+      color: context.encres.papier,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        // Le premier nom tombe sous la date de l'en-tête.
+        padding: const EdgeInsets.symmetric(horizontal: 22 - _ecart),
         itemCount: widget.items.length,
-        separatorBuilder: (_, _) => Center(
-          child: Text(
-            '•',
-            style: TextStyle(fontSize: 10, color: context.encres.encre),
-          ),
-        ),
+        separatorBuilder: (_, _) => const SizedBox(width: 2),
         itemBuilder: (context, i) {
           final (key, label) = widget.items[i];
           final active = key == widget.selected;
@@ -78,7 +71,7 @@ class _NavStripState extends State<NavStrip> {
               widget.onSelect(key);
             },
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              padding: const EdgeInsets.symmetric(horizontal: _ecart),
               child: Center(
                 child: Semantics(
                   selected: active,

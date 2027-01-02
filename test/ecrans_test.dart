@@ -343,6 +343,45 @@ void main() {
     }
   });
 
+  testWidgets('un en-tête léger : trois commandes, le reste dans le menu', (
+    t,
+  ) async {
+    await lancer(
+      t,
+      client: site,
+      telephone: faux(maintenant: noel),
+    );
+    for (final nom in ['Menu', 'Chercher dans le journal']) {
+      expect(find.byTooltip(nom).hitTestable(), findsOne);
+    }
+    expect(find.text('Écouter').hitTestable(), findsOne);
+    expect(find.byTooltip('Taille du texte'), findsNothing);
+    expect(find.byTooltip('Mes favoris'), findsNothing);
+
+    // Les rubriques tombent sous la date, et la page sous les rubriques.
+    await ouvrirToutLeJournal(t);
+    final date = t.getTopLeft(
+      find
+          .descendant(of: find.byType(BandeDuJour), matching: find.byType(Text))
+          .first,
+    );
+    expect(t.getTopLeft(find.text('À LA UNE').first).dx, date.dx);
+
+    await t.tap(find.byTooltip('Menu'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('TAILLE DU TEXTE'));
+    await t.pumpAndSettle();
+    expect(find.text('Aa'), findsAtLeast(4));
+    await t.tapAt(const Offset(200, 100));
+    await t.pumpAndSettle();
+
+    await t.tap(find.byTooltip('Menu'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('MES FAVORIS'));
+    await t.pumpAndSettle();
+    expect(find.text('Mes favoris'), findsOne);
+  });
+
   testWidgets('les commandes prennent peu de hauteur sur iPhone', (t) async {
     await lancer(
       t,

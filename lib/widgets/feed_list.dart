@@ -240,12 +240,14 @@ class _FeedListState extends State<FeedList> {
 
   Widget _manchette(BuildContext context) => Padding(
     padding: EdgeInsets.symmetric(horizontal: margeDEnTete(context)),
-    child: const EnDeux(debut: [EnTete()]),
+    // Le bandeau porte déjà son blanc.
+    child: EnDeux(debut: [EnTete(bas: widget.bandeau == null ? 12 : 0)]),
   );
 
   List<Widget> _enTete(BuildContext context) => [
     if (widget.enTete) SliverToBoxAdapter(child: _manchette(context)),
-    if (widget.bandeau case final bandeau?) PinnedHeaderSliver(child: bandeau),
+    if (widget.bandeau case final bandeau?)
+      SliverPersistentHeader(pinned: true, delegate: _Bandeau(bandeau)),
   ];
 
   Future<void> _refresh() async {
@@ -299,7 +301,8 @@ class _FeedListState extends State<FeedList> {
     }
 
     final rows = _lignes = widget.rows(context);
-    final marge = margeDePage(context);
+    // Tout s'aligne sous l'en-tête.
+    final marge = widget.enTete ? margeDEnTete(context) : margeDePage(context);
     return RefreshIndicator(
       onRefresh: _refresh,
       child: NotificationListener<ArticleTouche>(
@@ -408,4 +411,33 @@ class _EnHaut extends StatelessWidget {
       shadowColor: Colors.black,
     ),
   );
+}
+
+/// Le bandeau des rubriques, sans trait sous l'en-tête. Un filet fin le sépare
+/// de la page seulement quand elle passe dessous.
+class _Bandeau extends SliverPersistentHeaderDelegate {
+  const _Bandeau(this.bandeau);
+  final Widget bandeau;
+
+  @override
+  double get minExtent => NavStrip.hauteur;
+  @override
+  double get maxExtent => NavStrip.hauteur;
+
+  @override
+  Widget build(BuildContext context, double monte, bool chevauche) =>
+      DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: monte > 0 ? context.encres.filet : Colors.transparent,
+            ),
+          ),
+        ),
+        child: bandeau,
+      );
+
+  @override
+  bool shouldRebuild(_Bandeau avant) => avant.bandeau != bandeau;
 }
