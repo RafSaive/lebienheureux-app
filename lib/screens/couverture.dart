@@ -11,6 +11,7 @@ import '../state/horloge.dart';
 import '../state/memoire.dart';
 import '../theme.dart';
 import '../util/dates.dart';
+import '../widgets/en_tete.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/manchette.dart';
 import '../widgets/mise_en_page.dart';
@@ -27,10 +28,12 @@ class Couverture extends StatelessWidget {
     required this.tout,
     required this.pause,
     required this.deplier,
+    this.defilement,
   });
   final Future<void> Function() rafraichir;
   final VoidCallback tout, pause;
   final void Function(Pli, ChoixPli) deplier;
+  final ScrollController? defilement;
 
   @override
   Widget build(BuildContext context) {
@@ -103,6 +106,7 @@ class Couverture extends StatelessWidget {
       ),
       if (suite != null)
         LigneTitre(article: suite, articles: selection.articles, grand: true),
+      _Durees(pause),
       if (aJour && reprise != null)
         _Porte(
           'Reprendre ma lecture',
@@ -124,61 +128,21 @@ class Couverture extends StatelessWidget {
           ),
         ),
       _Porte('Tout le journal', Icons.newspaper_outlined, tout),
-      if (!ouvert && MediaQuery.sizeOf(context).height < 470) _Durees(pause),
     ];
-    return Column(
-      children: [
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: rafraichir,
-            child: DoublePage(
-              nom: 'couverture',
-              haut: 0,
-              marge: 0,
-              debut: [for (final enfant in manchette) _Marge(enfant)],
-              suite: [
-                for (final enfant in dessous)
-                  enfant is Poignee ? enfant : _Marge(enfant),
-              ],
-            ),
-          ),
-        ),
-        if (ouvert)
-          EnRegard(gauche: _Durees(pause), droite: const SizedBox.shrink())
-        else if (MediaQuery.sizeOf(context).height >= 470)
-          _Durees(pause),
-      ],
-    );
-  }
-}
-
-/// La date et le numéro entre deux filets, sous la manchette.
-class BandeDuJour extends StatelessWidget {
-  const BandeDuJour(this.jour, {super.key});
-  final DateTime jour;
-
-  @override
-  Widget build(BuildContext context) {
-    final e = context.encres;
-    final style = context.typo.rubrique.copyWith(
-      fontSize: 12.5,
-      color: e.titre,
-    );
-    return Container(
-      margin: const EdgeInsets.only(top: 11, bottom: 12),
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: e.titre, width: 2),
-          bottom: BorderSide(color: e.titre),
-        ),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        spacing: 8,
-        children: [
-          Text(dateLongue(jour).toUpperCase(), style: style),
-          Text('N° ${chiffresRomains(numeroDuJour(jour))}', style: style),
+    return RefreshIndicator(
+      onRefresh: rafraichir,
+      child: DoublePage(
+        nom: 'couverture',
+        defilement: defilement,
+        haut: 0,
+        // Sur un téléphone, la poignée va d'un bord à l'autre.
+        marge: ouvert ? null : 0,
+        debut: [
+          for (final enfant in manchette) ouvert ? enfant : _Marge(enfant),
+        ],
+        suite: [
+          for (final enfant in dessous)
+            ouvert || enfant is Poignee ? enfant : _Marge(enfant),
         ],
       ),
     );
@@ -191,11 +155,7 @@ class _Marge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(
-      horizontal: deuxPages(context) != null
-          ? 22
-          : margeLaterale(context).clamp(22, double.infinity),
-    ),
+    padding: EdgeInsets.symmetric(horizontal: margeDEnTete(context)),
     child: enfant,
   );
 }
@@ -207,10 +167,10 @@ class _Durees extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: context.encres.titre)),
+      border: Border(bottom: BorderSide(color: context.encres.filet)),
     ),
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: LayoutBuilder(
         builder: (context, c) {
           final grand =
@@ -569,7 +529,7 @@ class _LesTitresState extends State<LesTitres> {
     final liste = choix.articles;
     final n = liste.length;
     final haut = [
-      BandeDuJour(widget.pli.jour),
+      EnTete(jour: widget.pli.jour),
       Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -616,6 +576,16 @@ class _LesTitresState extends State<LesTitres> {
               ouvrirNumero(context, DateTime(j.year, j.month, j.day - 1));
             }),
           ),
+        _Marge(
+          _Porte(
+            'La collection',
+            Icons.calendar_month_outlined,
+            () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(builder: (_) => const CollectionScreen()),
+            ),
+          ),
+        ),
       ],
     );
   }

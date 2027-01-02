@@ -7,15 +7,17 @@ import '../state/feed_controller.dart';
 import '../theme.dart';
 import '../widgets/ecran.dart';
 import '../widgets/feed_list.dart';
-import '../widgets/mise_en_page.dart';
 import '../widgets/tiles.dart';
 
 /// Page de rubrique : grand titre, puis les articles en photos pleine
 /// largeur avec le titre en surimpression, comme sur le site.
 class RubriqueView extends StatelessWidget {
-  const RubriqueView({super.key, required this.title});
+  const RubriqueView({super.key, required this.title, this.bandeau});
 
   final String title;
+
+  /// Les rubriques, sous l'en-tête.
+  final Widget? bandeau;
 
   @override
   Widget build(BuildContext context) {
@@ -23,6 +25,7 @@ class RubriqueView extends StatelessWidget {
 
     return FeedList(
       controller: feed,
+      bandeau: bandeau,
       storageKey: 'rubrique-${feed.categoryId}',
       emptyTitle: 'Rubrique encore vide',
       emptyText: 'Le capybara n’a encore rien rangé ici.',
@@ -77,9 +80,10 @@ class RubriqueScreen extends StatelessWidget {
         categoryId: categoryId,
         cacheKey: 'cat:$categoryId',
       )..start(),
-      child: Scaffold(
-        appBar: BarreDeTitre(titre: title, journal: true),
-        body: Cadre(child: RubriqueView(title: title)),
+      child: Ecran(
+        titre: title,
+        onglet: 'journal',
+        corps: RubriqueView(title: title),
       ),
     );
   }

@@ -2,6 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lebienheureux/widgets/barre_onglets.dart';
+import 'package:lebienheureux/widgets/manchette.dart';
+import 'package:lebienheureux/widgets/en_tete.dart';
+import 'package:lebienheureux/screens/dossier_screen.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -100,7 +104,7 @@ void main() {
     await t.scrollUntilVisible(
       find.text('GTA VI sur PC'),
       300,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     await t.pumpAndSettle();
 
@@ -123,7 +127,7 @@ void main() {
     await t.scrollUntilVisible(
       find.text('Tout premier épisode'),
       250,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     await t.pumpAndSettle();
     expect(find.text('Épisode précédent sur PC'), findsOneWidget);
@@ -165,7 +169,7 @@ void main() {
       await t.scrollUntilVisible(
         find.text('TOUS LES DOSSIERS ›'),
         300,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: leDefilement(),
       );
       await t.pumpAndSettle();
 
@@ -176,6 +180,56 @@ void main() {
       expect(find.byType(CarteDossier), findsNWidgets(2));
     },
   );
+
+  testWidgets('le grand en-tête et les onglets partout dans le journal', (
+    t,
+  ) async {
+    await lancer(
+      t,
+      client: clientAvecDossiers(),
+      telephone: faux(maintenant: DateTime(2026, 12, 24, 19)),
+    );
+    final enTete = find.byType(EnTete);
+    Finder onglet(String nom) => find.descendant(
+      of: find.byType(BarreOnglets).last,
+      matching: find.text(nom),
+    );
+    final manchette = t.getCenter(find.byType(Manchette).first);
+    for (final nom in ['Dossiers', 'À faire', 'Secours']) {
+      await t.tap(onglet(nom));
+      await t.pumpAndSettle();
+      expect(enTete.hitTestable(), findsOne, reason: nom);
+      // Il ne bouge pas d'un onglet à l'autre.
+      final ici = find.descendant(of: enTete, matching: find.byType(Manchette));
+      expect((t.getCenter(ici) - manchette).distance, lessThan(.5));
+    }
+
+    await t.tap(onglet('Dossiers'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('GTA VI sur PC'));
+    await t.pumpAndSettle();
+    expect(enTete.hitTestable(), findsOne);
+    expect(onglet('Dossiers').hitTestable(), findsOne);
+
+    // Une fois l'en-tête monté, la petite manchette ramène à la une.
+    await t.drag(laPage(), const Offset(0, -300));
+    await t.pumpAndSettle();
+    expect(enTete.hitTestable(), findsNothing);
+    expect(find.byType(ManchetteRetour).hitTestable(), findsOne);
+
+    await t.tap(onglet('Secours'));
+    await t.pumpAndSettle();
+    expect(find.byType(DossierScreen), findsNothing);
+    expect(enTete.hitTestable(), findsOne);
+
+    // Retoucher l'en-tête, puis « Journal » : la couverture, tout en haut.
+    await t.tap(enTete);
+    await t.pumpAndSettle();
+    await descendreLaCouverture(t, find.text('Tout le journal'));
+    await t.tap(onglet('Journal'));
+    await t.pumpAndSettle();
+    expect(t.getCenter(find.byType(Manchette).first), manchette);
+  });
 
   testWidgets(
     'les cartes dossiers restent lisibles en très grands caractères',
@@ -194,7 +248,7 @@ void main() {
       await t.scrollUntilVisible(
         find.text('GTA VI sur PC'),
         300,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: leDefilement(),
       );
       await t.pumpAndSettle();
       expect(find.byType(CarteDossier), findsAtLeast(1));

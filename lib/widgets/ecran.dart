@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../screens/home_shell.dart' show OngletsDuJournal;
 import '../theme.dart';
 import 'barre_ecoute.dart';
 import 'manchette.dart';
@@ -16,7 +17,7 @@ class Ecran extends StatelessWidget {
     this.aGauche = 1,
     this.corps,
     this.actions = const [],
-    this.journal = false,
+    this.onglet,
   }) : assert((enfants == null) != (corps == null));
 
   final String titre;
@@ -32,14 +33,20 @@ class Ecran extends StatelessWidget {
   final Widget? corps;
   final List<Widget> actions;
 
-  /// Une page du journal, sous sa manchette : voir [BarreDeTitre.journal].
-  final bool journal;
+  /// Une page du journal dit de quel onglet elle vient : elle garde les onglets
+  /// en bas et commence par l'[EnTete]. Un outil garde son titre en haut.
+  final String? onglet;
 
   @override
   Widget build(BuildContext context) {
+    final onglet = this.onglet;
+    final contenu = corps ?? Builder(builder: _simple);
+    if (onglet != null) {
+      return _PageDuJournal(actions: actions, onglet: onglet, corps: contenu);
+    }
     return Scaffold(
-      appBar: BarreDeTitre(titre: titre, actions: actions, journal: journal),
-      body: Cadre(child: corps ?? Builder(builder: _simple)),
+      appBar: BarreDeTitre(titre: titre, actions: actions),
+      body: Cadre(child: contenu),
       bottomNavigationBar: const BarreEcoute(seule: true),
     );
   }
@@ -49,7 +56,8 @@ class Ecran extends StatelessWidget {
     if (lignes.length > 1) {
       return DoublePage(
         nom: titre,
-        haut: 20,
+        enTete: onglet != null,
+        haut: onglet == null ? 20 : 8,
         bas: 40,
         debut: lignes.take(aGauche).toList(),
         suite: lignes.skip(aGauche).toList(),
@@ -63,6 +71,80 @@ class Ecran extends StatelessWidget {
   }
 }
 
+/// Une page ouverte sans quitter le journal. L'en-tête est dans la page ; quand
+/// il est monté, la manchette revient en petit dans la barre.
+class _PageDuJournal extends StatefulWidget {
+  const _PageDuJournal({
+    required this.actions,
+    required this.onglet,
+    required this.corps,
+  });
+  final List<Widget> actions;
+  final String onglet;
+  final Widget corps;
+
+  @override
+  State<_PageDuJournal> createState() => _PageDuJournalState();
+}
+
+class _PageDuJournalState extends State<_PageDuJournal> {
+  final _monte = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _monte.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final surLeCote = coteDesOnglets(context) != null;
+    return Scaffold(
+      appBar: BarreDeTitre(
+        espace: 0,
+        filet: false,
+        contenu: ValueListenableBuilder(
+          valueListenable: _monte,
+          builder: (context, monte, manchette) => IgnorePointer(
+            ignoring: !monte,
+            child: ExcludeSemantics(
+              excluding: !monte,
+              child: AnimatedOpacity(
+                opacity: monte ? 1 : 0,
+                duration: tempsDuPli(context),
+                child: manchette,
+              ),
+            ),
+          ),
+          child: const ManchetteRetour(),
+        ),
+        actions: widget.actions,
+      ),
+      body: Cadre(
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (n) {
+            if (n.metrics.axis == Axis.vertical && n.depth == 0) {
+              _monte.value = n.metrics.pixels > 40;
+            }
+            return false;
+          },
+          child: widget.corps,
+        ),
+      ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          BarreEcoute(seule: surLeCote),
+          if (!surLeCote) OngletsDuJournal(choisi: widget.onglet),
+        ],
+      ),
+    );
+  }
+}
+
+/// La barre du haut, la même partout : fine, et le doigt la touche encore.
+const hauteurBarre = 44.0;
+
 /// La barre d'un écran. Son filet s'arrête avant l'heure de l'iPhone Duo, et le
 /// titre se range à gauche quand le milieu de l'écran est un pli.
 class BarreDeTitre extends StatelessWidget implements PreferredSizeWidget {
@@ -73,6 +155,7 @@ class BarreDeTitre extends StatelessWidget implements PreferredSizeWidget {
     this.espace,
     this.actions = const [],
     this.journal = false,
+    this.filet = true,
   });
 
   final String titre;
@@ -88,11 +171,15 @@ class BarreDeTitre extends StatelessWidget implements PreferredSizeWidget {
   /// porte déjà, et la toucher ramène à la une. Les outils gardent leur titre.
   final bool journal;
 
+  /// Le trait sous la barre.
+  final bool filet;
+
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 1);
+  Size get preferredSize => const Size.fromHeight(hauteurBarre + 1);
 
   @override
   Widget build(BuildContext context) => AppBar(
+    toolbarHeight: hauteurBarre,
     title:
         contenu ??
         (journal
@@ -103,7 +190,10 @@ class BarreDeTitre extends StatelessWidget implements PreferredSizeWidget {
     actions: actions,
     bottom: PreferredSize(
       preferredSize: const Size.fromHeight(1),
-      child: Divider(height: 1, color: context.encres.filet),
+      child: Divider(
+        height: 1,
+        color: filet ? context.encres.filet : Colors.transparent,
+      ),
     ),
   );
 }

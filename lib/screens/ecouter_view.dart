@@ -4,11 +4,9 @@ import 'package:provider/provider.dart';
 import '../ecoute/ecoute_controller.dart';
 import '../models/secours.dart';
 import '../state/feed_controller.dart';
-import '../state/horloge.dart';
 import '../state/pause_controller.dart';
 import '../state/reglages.dart';
 import '../theme.dart';
-import '../util/dates.dart';
 import '../widgets/barre_ecoute.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
@@ -24,7 +22,6 @@ class EcouterView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final horloge = context.watch<Horloge>();
     final ecoute = context.watch<EcouteController>();
     final controleur = context.watch<PauseController>();
     final pause = controleur.pause;
@@ -34,10 +31,8 @@ class EcouterView extends StatelessWidget {
       onRefresh: onRefresh,
       child: DoublePage(
         nom: 'ecouter',
-        haut: 0,
+        enTete: true,
         debut: [
-          Folio(dateLongue(horloge.maintenant)),
-          const SizedBox(height: 20),
           if (ecoute.active)
             const _EnCours()
           else if (pause == null)

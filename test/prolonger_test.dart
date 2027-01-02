@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lebienheureux/services/prolonger.dart';
@@ -148,7 +147,7 @@ void main() {
       await t.scrollUntilVisible(
         find.text('POUR PROLONGER CETTE LECTURE'),
         250,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: leDefilement(),
       );
       await t.pumpAndSettle();
 
@@ -197,7 +196,7 @@ void main() {
     await t.scrollUntilVisible(
       find.text('POUR PROLONGER CETTE LECTURE'),
       250,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     await t.pumpAndSettle();
 

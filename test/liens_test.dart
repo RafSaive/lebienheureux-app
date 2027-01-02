@@ -122,7 +122,7 @@ void main() {
     await t.scrollUntilVisible(
       find.text('Vie privée'),
       300,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     await t.pumpAndSettle();
     await t.tap(find.text('Vie privée'));
@@ -219,11 +219,7 @@ void main() {
         expect(partages.single['text'], message);
 
         final bouton = find.text('Envoyer l’article');
-        await t.scrollUntilVisible(
-          bouton,
-          250,
-          scrollable: find.byType(Scrollable).last,
-        );
+        await t.scrollUntilVisible(bouton, 250, scrollable: leDefilement());
         await t.pumpAndSettle();
         expect(find.text('cest.lu/6701'), findsOne);
         await t.tap(bouton);

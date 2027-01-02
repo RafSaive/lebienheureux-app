@@ -111,7 +111,7 @@ class _LaDerState extends State<LaDer> {
                       MaterialPageRoute<void>(
                         builder: (_) => Ecran(
                           titre: 'À lire',
-                          journal: true,
+                          onglet: 'journal',
                           enfants: [
                             const TitrePage('À lire'),
                             for (final a in autres)

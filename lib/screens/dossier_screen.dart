@@ -74,13 +74,13 @@ class _DossierScreenState extends State<DossierScreen> {
     if (dossier == null) {
       return const Ecran(
         titre: 'Dossier',
-        journal: true,
+        onglet: 'dossiers',
         enfants: [CapybaraMessage(title: 'Ce dossier n’est plus en rayon')],
       );
     }
     return Ecran(
       titre: 'Dossier',
-      journal: true,
+      onglet: 'dossiers',
       actions: [BoutonSuivre(dossier: dossier)],
       corps: ListenableBuilder(
         listenable: _episodes,
@@ -91,7 +91,8 @@ class _DossierScreenState extends State<DossierScreen> {
           },
           child: DoublePage(
             nom: 'dossier-${widget.id}',
-            haut: 20,
+            enTete: true,
+            haut: 0,
             bas: 40,
             debut: _entete(context, dossier),
             suite: [
@@ -122,7 +123,7 @@ class _DossierScreenState extends State<DossierScreen> {
           ),
         ],
       if (d.categorie.compteur.isNotEmpty) ...[
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         Text.rich(
           TextSpan(
             children: [

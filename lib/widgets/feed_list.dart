@@ -7,8 +7,10 @@ import '../services/compteur.dart';
 import '../state/feed_controller.dart';
 import '../theme.dart';
 import '../util/garde_place.dart';
+import 'en_tete.dart';
 import 'journal_bits.dart';
 import 'mise_en_page.dart';
+import 'nav_strip.dart';
 import 'skeleton.dart';
 import 'tiles.dart';
 
@@ -80,6 +82,8 @@ class FeedList extends StatefulWidget {
     this.emptyTitle = 'Rien à lire ici pour l’instant',
     this.emptyText,
     this.onRefresh,
+    this.bandeau,
+    this.enTete = true,
   });
 
   final FeedController controller;
@@ -87,6 +91,13 @@ class FeedList extends StatefulWidget {
   final String storageKey;
   final String emptyTitle;
   final String? emptyText;
+
+  /// L'en-tête du journal en haut de la liste.
+  final bool enTete;
+
+  /// Le bandeau des rubriques, sous l'en-tête : il reste en haut quand la page
+  /// défile.
+  final Widget? bandeau;
 
   /// Ce que fait « tirer pour actualiser » (par défaut : la liste seule).
   final Future<void> Function()? onRefresh;
@@ -120,6 +131,7 @@ class _FeedListState extends State<FeedList> {
       return rang < 0 ? null : rang;
     },
     hauteurDe: _hauteurDe,
+    sous: () => widget.bandeau == null ? 0 : NavStrip.hauteur,
   );
 
   double? _hauteurDe(Object id) {
@@ -226,6 +238,16 @@ class _FeedListState extends State<FeedList> {
     );
   }
 
+  Widget _manchette(BuildContext context) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: margeDEnTete(context)),
+    child: const EnDeux(debut: [EnTete()]),
+  );
+
+  List<Widget> _enTete(BuildContext context) => [
+    if (widget.enTete) SliverToBoxAdapter(child: _manchette(context)),
+    if (widget.bandeau case final bandeau?) PinnedHeaderSliver(child: bandeau),
+  ];
+
   Future<void> _refresh() async {
     HapticFeedback.lightImpact();
     await (widget.onRefresh ?? widget.controller.refresh)();
@@ -236,29 +258,40 @@ class _FeedListState extends State<FeedList> {
     final c = widget.controller;
 
     if (c.articles.isEmpty) {
-      if (c.loading) return const UneSkeleton();
+      if (c.loading) {
+        return Column(
+          children: [
+            if (widget.enTete) _manchette(context),
+            ?widget.bandeau,
+            const Expanded(child: UneSkeleton()),
+          ],
+        );
+      }
       return RefreshIndicator(
         onRefresh: _refresh,
-        child: ListView(
+        child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            EnDeux(
-              debut: [
-                if (c.error != null)
-                  CapybaraMessage(
-                    title: 'Pas de réseau dans la pièce ?',
-                    text:
-                        '${c.error}\nLe journal arrive dès que la connexion '
-                        'revient.',
-                    action: 'Réessayer',
-                    onAction: c.refresh,
-                  )
-                else
-                  CapybaraMessage(
-                    title: widget.emptyTitle,
-                    text: widget.emptyText,
-                  ),
-              ],
+          slivers: [
+            ..._enTete(context),
+            SliverToBoxAdapter(
+              child: EnDeux(
+                debut: [
+                  if (c.error != null)
+                    CapybaraMessage(
+                      title: 'Pas de réseau dans la pièce ?',
+                      text:
+                          '${c.error}\nLe journal arrive dès que la connexion '
+                          'revient.',
+                      action: 'Réessayer',
+                      onAction: c.refresh,
+                    )
+                  else
+                    CapybaraMessage(
+                      title: widget.emptyTitle,
+                      text: widget.emptyText,
+                    ),
+                ],
+              ),
             ),
           ],
         ),
@@ -280,14 +313,21 @@ class _FeedListState extends State<FeedList> {
               onNotification: _onTaille,
               child: NotificationListener<ScrollNotification>(
                 onNotification: _onScroll,
-                child: ListView.builder(
+                child: CustomScrollView(
                   key: PageStorageKey(widget.storageKey),
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(marge, 4, marge, 32),
-                  itemCount: rows.length + 1,
-                  itemBuilder: (context, i) => i < rows.length
-                      ? rows[i].construire(context)
-                      : EnDeux(debut: [_footer(c)]),
+                  slivers: [
+                    ..._enTete(context),
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(marge, 4, marge, 32),
+                      sliver: SliverList.builder(
+                        itemCount: rows.length + 1,
+                        itemBuilder: (context, i) => i < rows.length
+                            ? rows[i].construire(context)
+                            : EnDeux(debut: [_footer(c)]),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

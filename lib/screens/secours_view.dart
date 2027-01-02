@@ -21,6 +21,7 @@ class SecoursView extends StatelessWidget {
   Widget build(BuildContext context) {
     return DoublePage(
       nom: 'secours',
+      enTete: true,
       debut: [
         const OutilsDuLabo(),
         const SizedBox(height: 24),

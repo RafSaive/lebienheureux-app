@@ -18,6 +18,8 @@ class NavStrip extends StatefulWidget {
   final String selected;
   final ValueChanged<String> onSelect;
 
+  static const hauteur = 44.0;
+
   @override
   State<NavStrip> createState() => _NavStripState();
 }
@@ -33,8 +35,9 @@ class _NavStripState extends State<NavStrip> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final ctx = _keys[widget.selected]?.currentContext;
         if (ctx != null) {
-          Scrollable.ensureVisible(
-            ctx,
+          // Le bandeau seul : la page dessous ne bouge pas.
+          Scrollable.of(ctx).position.ensureVisible(
+            ctx.findRenderObject()!,
             alignment: 0.5,
             duration: const Duration(milliseconds: 250),
             curve: Curves.easeOut,
@@ -47,7 +50,7 @@ class _NavStripState extends State<NavStrip> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 44,
+      height: NavStrip.hauteur,
       decoration: BoxDecoration(
         color: context.encres.papier,
         border: Border(

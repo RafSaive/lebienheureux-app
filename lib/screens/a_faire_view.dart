@@ -29,6 +29,7 @@ class AFaireView extends StatelessWidget {
       onRefresh: () => controleur.rafraichir(force: true),
       child: DoublePage(
         nom: 'a-faire',
+        enTete: true,
         debut: [
           const TitrePage(
             'À faire avant le…',

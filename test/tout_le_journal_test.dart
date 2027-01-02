@@ -51,12 +51,12 @@ void main() {
       quoi,
       300,
       maxScrolls: 60,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     await t.pumpAndSettle();
   }
 
-  Finder liste() => find.byType(ListView).last;
+  Finder liste() => laPage();
 
   Future<void> descendre(WidgetTester t, {int fois = 1}) async {
     for (var i = 0; i < fois; i++) {
@@ -70,8 +70,7 @@ void main() {
       t,
     ) async {
       await ouvrir(t);
-      await t.tap(find.text('$minutes min'));
-      await t.pumpAndSettle();
+      await choisirDuree(t, '$minutes min');
       expect(find.byType(ArticleImage), findsWidgets);
       final hautPhoto = t.getTopLeft(find.byType(ArticleImage).first).dy;
       expect(hautPhoto, lessThan(500), reason: 'visible sans défiler');
@@ -80,8 +79,7 @@ void main() {
 
   testWidgets('« Tout lire » ouvre tout le journal', (t) async {
     await ouvrir(t);
-    await t.tap(find.text('5 min'));
-    await t.pumpAndSettle();
+    await choisirDuree(t, '5 min');
     await jusqua(t, find.text('Tout lire'));
     await t.tap(find.text('Tout lire'));
     await t.pumpAndSettle();
@@ -92,12 +90,11 @@ void main() {
 
   testWidgets('à la fin de la pause, le journal plié s’ouvre', (t) async {
     await ouvrir(t);
-    await t.tap(find.text('5 min'));
-    await t.pumpAndSettle();
+    await choisirDuree(t, '5 min');
     await t.scrollUntilVisible(
       find.text('Ouvrir le journal ›'),
       300,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     await t.pumpAndSettle();
     expect(
@@ -120,7 +117,7 @@ void main() {
       find.textContaining('Fin du rouleau'),
       1500,
       maxScrolls: 60,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     expect(find.text('Article 119'), findsOne);
 
@@ -153,7 +150,7 @@ void main() {
       find.text('Réessayer'),
       1500,
       maxScrolls: 30,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     await t.pumpAndSettle();
     final avant = demandes;

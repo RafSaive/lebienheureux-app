@@ -42,15 +42,11 @@ void main() {
   Future<Finder> dansLeBandeau(WidgetTester tester, String rubrique) async {
     final bandeau = find.byType(NavStrip);
     final titre = find.descendant(of: bandeau, matching: find.text(rubrique));
-    await tester.scrollUntilVisible(
-      titre,
-      120,
-      scrollable: find.descendant(
-        of: bandeau,
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await tester.pumpAndSettle();
+    for (var i = 0; i < 20 && titre.hitTestable().evaluate().isEmpty; i++) {
+      await tester.drag(bandeau, const Offset(-120, 0));
+      await tester.pumpAndSettle();
+    }
+    expect(titre.hitTestable(), findsOne);
     return titre;
   }
 
@@ -75,10 +71,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('La clé valait 4'),
       300,
-      scrollable: find.descendant(
-        of: find.byKey(const PageStorageKey('une')),
-        matching: find.byType(Scrollable),
-      ),
+      scrollable: leDefilement(),
     );
     expect(find.text('TOUT VOIR ›'), findsOneWidget);
     expect(find.text('🔑 BIEN EXPLIQUÉ  •  20 OCTOBRE 2026'), findsOneWidget);
@@ -149,7 +142,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('NEWSLETTER GRATUITE'),
       300,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: leDefilement(),
     );
     expect(find.text('M’INSCRIRE GRATUITEMENT'), findsOneWidget);
     expect(find.textContaining('abonnement'), findsNothing);

@@ -123,6 +123,8 @@ class BarreOnglets extends StatelessWidget {
         ),
         child: SafeArea(
           top: false,
+          bottom: false,
+          minimum: EdgeInsets.only(bottom: blancDuBas(context)),
           child: LayoutBuilder(
             builder: (context, c) => Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -179,7 +181,9 @@ class _Bouton extends StatelessWidget {
               ),
             ),
           ),
-          padding: EdgeInsets.symmetric(vertical: grand ? 10 : 8),
+          padding: grand
+              ? const EdgeInsets.symmetric(vertical: 7)
+              : const EdgeInsets.only(top: 3, bottom: 2),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -188,9 +192,9 @@ class _Bouton extends StatelessWidget {
               Icon(
                 actif ? onglet.choisi : onglet.icone,
                 color: couleur,
-                size: grand ? 34 : 25,
+                size: grand ? 32 : 22,
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 1),
               Text(
                 onglet.nom,
                 maxLines: lignes,

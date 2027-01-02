@@ -28,8 +28,7 @@ void main() {
       ]),
     );
     if (pause) {
-      await t.tap(find.text('2 min'));
-      await t.pumpAndSettle();
+      await choisirDuree(t, '2 min');
       expect(find.text('Ma pause de 2 min'), findsOne);
     }
     await t.tap(find.text(pause ? 'Lire ma pause' : 'La première page'));
@@ -99,7 +98,7 @@ void main() {
       await t.scrollUntilVisible(
         find.text('Terminer'),
         350,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: leDefilement(),
       );
       await t.pumpAndSettle();
       await t.tap(find.text('Terminer'));

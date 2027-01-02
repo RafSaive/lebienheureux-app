@@ -28,6 +28,7 @@ class DossiersView extends StatelessWidget {
       onRefresh: context.read<JournalController>().refresh,
       child: DoublePage(
         nom: 'dossiers',
+        enTete: true,
         debut: [
           const TitrePage(
             'Les dossiers',

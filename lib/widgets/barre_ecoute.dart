@@ -8,6 +8,7 @@ import '../theme.dart';
 import '../util/dates.dart';
 import 'ecran.dart';
 import 'journal_bits.dart';
+import 'mise_en_page.dart';
 import 'touche.dart';
 
 /// L'écoute en cours, en bas de l'écran. Rien quand personne n'écoute.
@@ -84,7 +85,7 @@ class BarreEcoute extends StatelessWidget {
       seule: seule,
       child: Row(
         children: [
-          BoutonLecture(taille: 30, couleur: e.rouge),
+          BoutonLecture(taille: 26, couleur: e.rouge, fin: true),
           Expanded(
             child: MergeSemantics(
               child: Semantics(
@@ -92,26 +93,35 @@ class BarreEcoute extends StatelessWidget {
                 label: 'Réglages de l’écoute',
                 child: InkWell(
                   onTap: () => montrerEcoute(context),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 9),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          article.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.typo.titreCarte.copyWith(fontSize: 17),
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          _etat(ecoute),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.typo.credit,
-                        ),
-                      ],
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      heightFactor: 1,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            article.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.typo.titreCarte.copyWith(
+                              fontSize: 15.5,
+                              height: 1.2,
+                            ),
+                          ),
+                          Text(
+                            _etat(ecoute),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.typo.credit.copyWith(
+                              fontSize: 11.5,
+                              height: 1.2,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -121,12 +131,14 @@ class BarreEcoute extends StatelessWidget {
           if (ecoute.rang + 1 < ecoute.file.length)
             IconButton(
               tooltip: 'Article suivant',
-              icon: const Icon(Icons.skip_next_rounded, size: 28),
+              style: _fin,
+              icon: const Icon(Icons.skip_next_rounded, size: 26),
               onPressed: ecoute.suivant,
             ),
           IconButton(
             tooltip: 'Arrêter l’écoute',
-            icon: const Icon(Icons.close_rounded),
+            style: _fin,
+            icon: const Icon(Icons.close_rounded, size: 21),
             onPressed: ecoute.arreter,
           ),
         ],
@@ -150,6 +162,13 @@ class BarreEcoute extends StatelessWidget {
   }
 }
 
+/// Une ligne fine, que le doigt touche encore sans viser.
+final _fin = IconButton.styleFrom(
+  fixedSize: const Size(48, 44),
+  padding: EdgeInsets.zero,
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+);
+
 class _Fond extends StatelessWidget {
   const _Fond({required this.child, required this.seule});
 
@@ -163,17 +182,30 @@ class _Fond extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: context.encres.filet)),
       ),
-      child: SafeArea(top: false, bottom: seule, child: child),
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        minimum: EdgeInsets.only(bottom: seule ? blancDuBas(context) : 0),
+        child: child,
+      ),
     ),
   );
 }
 
 /// Lecture, pause ou préparation, selon l'état.
 class BoutonLecture extends StatelessWidget {
-  const BoutonLecture({super.key, this.taille = 30, this.couleur});
+  const BoutonLecture({
+    super.key,
+    this.taille = 30,
+    this.couleur,
+    this.fin = false,
+  });
 
   final double taille;
   final Color? couleur;
+
+  /// Dans la ligne du bas de l'écran.
+  final bool fin;
 
   @override
   Widget build(BuildContext context) {
@@ -191,6 +223,7 @@ class BoutonLecture extends StatelessWidget {
     }
     return IconButton(
       tooltip: ecoute.enLecture ? 'Pause' : 'Reprendre',
+      style: fin ? _fin : null,
       iconSize: taille,
       color: couleur,
       icon: Icon(

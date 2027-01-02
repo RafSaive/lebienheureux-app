@@ -44,7 +44,6 @@ class PauseView extends StatelessWidget {
     final horloge = context.watch<Horloge>();
     final pause = controleur.pause;
     final ouvert = deuxPages(context) != null;
-    final jour = dateLongue(horloge.maintenant);
     final edition = horloge.moment.libelle;
 
     if (pause == null && feed.loading) return const UneSkeleton();
@@ -52,11 +51,9 @@ class PauseView extends StatelessWidget {
       onRefresh: onRefresh,
       child: DoublePage(
         nom: 'pause-${controleur.minutes}',
-        marge: ouvert ? 16 : margeLaterale(context).clamp(22, double.infinity),
-        haut: 14,
+        enTete: true,
+        haut: 4,
         debut: [
-          Text(jour.toUpperCase(), style: context.typo.rubrique),
-          const SizedBox(height: 6),
           if (pause == null)
             CapybaraMessage(
               title: 'Pas de réseau dans la pièce ?',

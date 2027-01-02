@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:lebienheureux/widgets/en_tete.dart';
 import 'package:lebienheureux/widgets/manchette.dart';
 import 'package:lebienheureux/screens/couverture.dart';
 import 'package:lebienheureux/screens/article_reader.dart';
@@ -274,13 +275,9 @@ void main() {
             'ecoute_secours': false,
           },
         );
-        if (!confort) await toucher(t, '5 min');
+        if (!confort) await choisirDuree(t, '5 min');
         final bouton = find.textContaining('Écouter cette pause');
-        await t.scrollUntilVisible(
-          bouton,
-          200,
-          scrollable: find.byType(Scrollable).last,
-        );
+        await t.scrollUntilVisible(bouton, 200, scrollable: leDefilement());
         await t.pumpAndSettle();
         await t.tap(bouton);
         await t.pumpAndSettle();
@@ -345,6 +342,29 @@ void main() {
       });
     }
   });
+
+  testWidgets('les commandes prennent peu de hauteur sur iPhone', (t) async {
+    await lancer(
+      t,
+      client: site,
+      telephone: faux(maintenant: noel),
+    );
+    t.view.padding = FakeViewPadding(
+      top: 59 * t.view.devicePixelRatio,
+      bottom: 34 * t.view.devicePixelRatio,
+    );
+    addTearDown(t.view.resetPadding);
+    await t.pumpAndSettle();
+    expect(t.getSize(find.byType(BarreOnglets)).height, lessThan(72));
+    expect(t.getSize(find.byTooltip('Menu')).height, 44);
+    for (final nom in ['Dossiers', 'À faire', 'Secours']) {
+      final touche = find.ancestor(
+        of: find.text(nom),
+        matching: find.byType(InkWell),
+      );
+      expect(t.getSize(touche.first).height, greaterThanOrEqualTo(44));
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('les outils du Labo ouvrent la page Secours, en icônes', (
     t,
@@ -441,7 +461,7 @@ void main() {
           expect(une, findsOne);
         }
 
-        final manchette = find.byType(ManchetteRetour);
+        final manchette = find.byType(EnTete);
         await ouvrirToutLeJournal(t);
         await revenir(find.text('À LA UNE'));
         await ouvrirToutLeJournal(t);
@@ -452,7 +472,7 @@ void main() {
           await t.pumpAndSettle();
           await revenir(manchette);
         }
-        await toucher(t, '2 min');
+        await choisirDuree(t, '2 min');
         await revenir(manchette);
 
         // Le pli ouvert reste dans le journal : sa manchette, ses onglets.
@@ -640,17 +660,17 @@ void main() {
               // Toute la une, et la journée d'avant.
               await toucher(t, confort ? 'Lire' : 'Journal');
               if (confort) {
-                await toucher(t, '5 min');
+                await choisirDuree(t, '5 min');
                 await t.scrollUntilVisible(
                   find.text('Ouvrir le journal ›'),
                   300,
-                  scrollable: find.byType(Scrollable).last,
+                  scrollable: leDefilement(),
                 );
                 await toucher(t, 'Ouvrir le journal ›');
               }
               for (var i = 0; i < 8; i++) {
                 await t.drag(
-                  find.byType(Scrollable).last,
+                  leDefilement(),
                   const Offset(0, -450),
                   warnIfMissed: false,
                 );
@@ -669,8 +689,7 @@ void main() {
                 for (var i = 0; i < 4; i++) {
                   // Le milieu de la couverture est réservé à la poignée.
                   await t.dragFrom(
-                    t.getCenter(find.byType(Scrollable).last) +
-                        const Offset(55, 0),
+                    t.getCenter(leDefilement()) + const Offset(55, 0),
                     const Offset(0, -450),
                   );
                   await t.pumpAndSettle();
@@ -682,14 +701,14 @@ void main() {
               await t.scrollUntilVisible(
                 find.text('Ce que le journal compte'),
                 200,
-                scrollable: find.byType(Scrollable).last,
+                scrollable: leDefilement(),
               );
               await toucher(t, 'Ce que le journal compte');
               await t.tap(find.byTooltip('Retour').last);
               await t.pumpAndSettle();
               for (var i = 0; i < 6; i++) {
                 await t.drag(
-                  find.byType(Scrollable).last,
+                  leDefilement(),
                   const Offset(0, -450),
                   warnIfMissed: false,
                 );

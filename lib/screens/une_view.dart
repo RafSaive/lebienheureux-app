@@ -23,7 +23,10 @@ import 'dossier_screen.dart';
 /// suivants, les blocs de rubrique, puis les jours précédents, un par un, sans
 /// fin.
 class UneView extends StatelessWidget {
-  const UneView({super.key, required this.onRubrique});
+  const UneView({super.key, required this.onRubrique, this.bandeau});
+
+  /// Les rubriques, sous l'en-tête.
+  final Widget? bandeau;
 
   /// Appelé par « Tout voir › » avec le slug de la rubrique.
   final ValueChanged<String> onRubrique;
@@ -48,6 +51,7 @@ class UneView extends StatelessWidget {
 
     return FeedList(
       controller: feed,
+      bandeau: bandeau,
       storageKey: 'une',
       onRefresh: () => Future.wait([feed.refresh(), journal.refresh()]),
       rows: (context) {
