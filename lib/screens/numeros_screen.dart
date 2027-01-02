@@ -30,6 +30,7 @@ class CollectionScreen extends StatelessWidget {
 
     return Ecran(
       titre: 'La collection',
+      journal: true,
       actions: [
         IconButton(
           tooltip: 'Choisir une date',
@@ -57,6 +58,7 @@ class CollectionScreen extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (i == 0) const TitrePage('La collection'),
               if (nouveauMois) Etiquette(label: mois),
               LigneLien(
                 titre:
@@ -98,8 +100,10 @@ class _NumeroScreenState extends State<NumeroScreen> {
   @override
   Widget build(BuildContext context) {
     final hier = DateUtilsJour.jour(context.read<Horloge>().maintenant);
+    final numero = 'numéro ${chiffresRomains(numeroDuJour(_jour))}';
     return Ecran(
       titre: 'Numéro ${chiffresRomains(numeroDuJour(_jour))}',
+      journal: true,
       actions: [
         IconButton(
           tooltip: 'La veille',
@@ -125,8 +129,8 @@ class _NumeroScreenState extends State<NumeroScreen> {
               TitrePage(
                 'Le journal du ${jourMois(_jour)}',
                 note: attente || snap.hasError || items.isEmpty
-                    ? dateLongue(_jour)
-                    : '${dateLongue(_jour)}, ${items.length} '
+                    ? '${dateLongue(_jour)}, $numero'
+                    : '${dateLongue(_jour)}, $numero, ${items.length} '
                           '${items.length == 1 ? 'article' : 'articles'}. Le '
                           'texte est celui d’aujourd’hui : les corrections '
                           'parues depuis y sont, datées.',

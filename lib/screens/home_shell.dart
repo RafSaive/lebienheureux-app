@@ -16,6 +16,7 @@ import '../state/reglages.dart';
 import '../widgets/barre_ecoute.dart';
 import '../widgets/barre_onglets.dart';
 import '../widgets/ecran.dart';
+import '../state/retour_au_journal.dart';
 import '../widgets/manchette.dart';
 import '../widgets/mise_en_page.dart';
 import '../widgets/nav_strip.dart';
@@ -23,6 +24,8 @@ import '../theme.dart';
 import 'article_reader.dart';
 import 'couverture.dart';
 import 'favorites_screen.dart';
+import 'numeros_screen.dart';
+import '../models/pli.dart';
 import 'a_faire_view.dart';
 import 'dossier_screen.dart';
 import 'dossiers_view.dart';
@@ -89,11 +92,6 @@ const Onglet _ongletSecours = (
   choisi: Icons.support,
 );
 
-/// Ramène à la couverture depuis la dernière page, même après plusieurs routes.
-class RetourAuJournal extends ChangeNotifier {
-  void refermer() => notifyListeners();
-}
-
 /// La une, les autres onglets et le journal complet.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -105,6 +103,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   static const _une = 'une';
   static const _couverture = 'couverture';
+  static const _titres = 'titres';
 
   final _scaffold = GlobalKey<ScaffoldState>();
   final _feeds = <String, FeedController>{};
@@ -116,6 +115,9 @@ class _HomeShellState extends State<HomeShell> {
 
   /// Dans « Le Journal » : la une ou une rubrique.
   String _page = _couverture;
+
+  /// Le pli ouvert, tel qu'on l'a soulevé : il ne bouge plus pendant qu'on lit.
+  (Pli, ChoixPli)? _pli;
 
   /// Dernier écran compté.
   String? _compte;
@@ -217,7 +219,7 @@ class _HomeShellState extends State<HomeShell> {
     final onglet = _onglet ?? onglets.first.cle;
     // Le choix de durée reste sur l'écran d'accueil historique.
     final ecran = onglet == _journal
-        ? (_page == _couverture ? _pause : _page)
+        ? (_page == _couverture || _page == _titres ? _pause : _page)
         : onglet;
     if (ecran == _compte) return;
     _compte = ecran;
@@ -244,7 +246,7 @@ class _HomeShellState extends State<HomeShell> {
 
   void _pousser(String titre, Widget corps) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => Ecran(titre: titre, corps: corps),
+      builder: (_) => Ecran(titre: titre, journal: true, corps: corps),
     ),
   );
 
@@ -298,7 +300,9 @@ class _HomeShellState extends State<HomeShell> {
         : onglets.first.cle;
     final lire = onglet == _journal || onglet == _pause;
     final couverture = lire && _page == _couverture;
-    final accueil = onglet == onglets.first.cle && (confort || couverture);
+    final titres = lire && _page == _titres && _pli != null;
+    final accueil =
+        onglet == onglets.first.cle && ((confort && !titres) || couverture);
     void menu() => _scaffold.currentState?.openDrawer();
     void chercher() => Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const SearchScreen()));
@@ -310,18 +314,9 @@ class _HomeShellState extends State<HomeShell> {
       grands: confort,
       cote: cote,
       onChoix: (cle) {
-        if (cle == onglet && lire) {
-          _montrer(
-            cle,
-            couverture && !confort
-                ? _une
-                : (_page == _pause || _page == _une || confort
-                      ? _couverture
-                      : _une),
-          );
-        } else {
-          _montrer(cle);
-        }
+        // D'un autre onglet, on retrouve sa page. Retoucher « Journal »
+        // ramène toujours à la couverture.
+        _montrer(cle, cle == onglet && lire ? _couverture : null);
       },
     );
 
@@ -333,6 +328,9 @@ class _HomeShellState extends State<HomeShell> {
       },
       child: Scaffold(
         key: _scaffold,
+        // Le bord gauche de l'iPhone sert à revenir, sauf là où s'ouvre l'app.
+        drawerEnableOpenDragGesture:
+            !(lire && !couverture && _BordRetour.actif(context)),
         drawer: JournalDrawer(
           onRubrique: _ouvrirRubrique,
           onAFaire: confort ? () => _aller(_aFaire) : null,
@@ -345,30 +343,45 @@ class _HomeShellState extends State<HomeShell> {
                     ? _montrer(_ecouter)
                     : _pousser('Écouter', EcouterView(onRefresh: _rafraichir)),
               )
-            : lire && _page == _pause
+            : titres || (lire && _page == _pause)
             ? AppBar(
                 leading: BackButton(
                   onPressed: () => _montrer(onglet, _couverture),
                 ),
-                centerTitle: false,
+                centerTitle: true,
                 titleSpacing: 0,
-                title: Text(
-                  'Journal',
-                  style: context.typo.bouton.copyWith(
-                    color: context.encres.titre,
-                  ),
-                ),
-                actions: [
-                  IconButton(
-                    tooltip: 'Taille du texte',
-                    onPressed: () => tailleDuTexte(context),
-                    icon: Text(
-                      'Aa',
-                      textScaler: TextScaler.noScaling,
-                      style: context.typo.titreCarte.copyWith(fontSize: 23),
-                    ),
-                  ),
-                ],
+                title: const ManchetteRetour(),
+                actions: titres
+                    ? [
+                        IconButton(
+                          tooltip: 'La collection',
+                          icon: const Icon(Icons.calendar_today_outlined),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const CollectionScreen(),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Chercher dans le journal',
+                          icon: const Icon(Icons.search),
+                          onPressed: chercher,
+                        ),
+                      ]
+                    : [
+                        IconButton(
+                          tooltip: 'Taille du texte',
+                          onPressed: () => tailleDuTexte(context),
+                          icon: Text(
+                            'Aa',
+                            textScaler: TextScaler.noScaling,
+                            style: context.typo.titreCarte.copyWith(
+                              fontSize: 23,
+                            ),
+                          ),
+                        ),
+                      ],
               )
             : JournalTopBar(onMenu: menu, onSearch: chercher),
         body: Cadre(
@@ -378,24 +391,40 @@ class _HomeShellState extends State<HomeShell> {
             duration: tempsDuPli(context),
             switchInCurve: Curves.easeOut,
             child: KeyedSubtree(
-              key: ValueKey(onglet),
-              child: switch (onglet) {
-                _dossiers => const DossiersView(),
-                _aFaire => const AFaireView(),
-                _secours => const SecoursView(),
-                _ecouter => EcouterView(onRefresh: _rafraichir),
-                _ when couverture => Couverture(
-                  rafraichir: _rafraichir,
-                  tout: () => _toutLeJournal('haut'),
-                  pause: () => _aller(_pause),
-                  rubriques: menu,
-                ),
-                _ when _page == _pause => PauseView(
-                  onTout: _toutLeJournal,
-                  onRefresh: _rafraichir,
-                ),
-                _ => _leJournal(),
-              },
+              key: ValueKey((
+                onglet,
+                couverture ? _couverture : (titres ? _titres : null),
+              )),
+              child: _BordRetour(
+                retour: lire && !couverture
+                    ? () => _montrer(onglet, _couverture)
+                    : null,
+                child: switch (onglet) {
+                  _dossiers => const DossiersView(),
+                  _aFaire => const AFaireView(),
+                  _secours => const SecoursView(),
+                  _ecouter => EcouterView(onRefresh: _rafraichir),
+                  _ when couverture => Couverture(
+                    rafraichir: _rafraichir,
+                    tout: () => _toutLeJournal('haut'),
+                    pause: () => _aller(_pause),
+                    deplier: (pli, choix) {
+                      _pli = (pli, choix);
+                      _montrer(onglet, _titres);
+                    },
+                  ),
+                  _ when titres => LesTitres(
+                    pli: _pli!.$1,
+                    choix: _pli!.$2,
+                    rubriques: menu,
+                  ),
+                  _ when _page == _pause => PauseView(
+                    onTout: _toutLeJournal,
+                    onRefresh: _rafraichir,
+                  ),
+                  _ => _leJournal(),
+                },
+              ),
             ),
           ),
         ),
@@ -419,7 +448,8 @@ class _HomeShellState extends State<HomeShell> {
       children: [
         NavStrip(
           items: [
-            (_une, 'À la une'),
+            (_couverture, 'À la une'),
+            (_une, 'Tout le journal'),
             for (final slug in AppConfig.navRubriques)
               if (journal.bySlug(slug) case final c?) (slug, c.name),
           ],
@@ -444,6 +474,48 @@ class _HomeShellState extends State<HomeShell> {
       ],
     );
   }
+}
+
+/// Sur iPhone, glisser depuis le bord gauche revient à la couverture, comme
+/// d'une page ouverte par-dessus une autre. Android a son propre geste.
+class _BordRetour extends StatefulWidget {
+  const _BordRetour({required this.retour, required this.child});
+  final VoidCallback? retour;
+  final Widget child;
+
+  static bool actif(BuildContext context) =>
+      Theme.of(context).platform == TargetPlatform.iOS;
+
+  @override
+  State<_BordRetour> createState() => _BordRetourState();
+}
+
+class _BordRetourState extends State<_BordRetour> {
+  double _chemin = 0;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      widget.child,
+      if (widget.retour != null && _BordRetour.actif(context))
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          width: 20,
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            excludeFromSemantics: true,
+            onHorizontalDragStart: (_) => _chemin = 0,
+            onHorizontalDragUpdate: (d) => _chemin += d.delta.dx,
+            onHorizontalDragEnd: (d) {
+              if (_chemin > 60) widget.retour?.call();
+            },
+          ),
+        ),
+    ],
+  );
 }
 
 class _Outils extends StatelessWidget implements PreferredSizeWidget {

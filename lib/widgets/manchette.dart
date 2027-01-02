@@ -3,7 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../state/retour_au_journal.dart';
 import '../theme.dart';
+import '../util/dates.dart';
+import 'touche.dart';
 
 /// Le titre du journal : capybara, « Le Bien Heureux » en rouge et le tampon
 /// « .be » noir et jaune, posé de travers comme sur le site.
@@ -53,6 +56,66 @@ class Manchette extends StatelessWidget {
       ),
     );
   }
+}
+
+/// La manchette des pages intérieures : on la touche pour revenir à la une.
+class ManchetteRetour extends StatelessWidget {
+  const ManchetteRetour({super.key, this.size = 22, this.logo = true});
+
+  final double size;
+  final bool logo;
+
+  @override
+  Widget build(BuildContext context) => Touche(
+    etiquette: '${AppConfig.appName}, revenir à la une',
+    onTap: () => revenirALaUne(context),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Manchette(size: size, logo: logo),
+      ),
+    ),
+  );
+}
+
+/// Le titre courant d'un article : le nom du journal et le jour, sur une ligne
+/// fine, comme en haut des pages intérieures. Il part avec le défilement.
+class TitreCourant extends StatelessWidget {
+  const TitreCourant(this.date, {super.key});
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) => Touche(
+    etiquette:
+        '${AppConfig.appName}, ${kickerDate(date).toLowerCase()}, '
+        'revenir à la une',
+    onTap: () => revenirALaUne(context),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Flexible(flex: 3, child: Manchette(size: 17)),
+          const SizedBox(width: 12),
+          Flexible(
+            flex: 2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                kickerDate(date),
+                style: context.typo.rubrique.copyWith(
+                  fontSize: 11.5,
+                  color: context.encres.encrePale,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Tampon extends StatelessWidget {
@@ -133,7 +196,7 @@ class JournalTopBar extends StatelessWidget implements PreferredSizeWidget {
                 icon: const Icon(Icons.menu_rounded, size: 28),
                 onPressed: onMenu,
               ),
-              const Expanded(child: Center(child: Manchette(size: 26))),
+              const Expanded(child: Center(child: ManchetteRetour(size: 26))),
               IconButton(
                 tooltip: 'Chercher dans le journal',
                 icon: const Icon(Icons.search_rounded, size: 28),

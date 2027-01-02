@@ -95,8 +95,7 @@ void main() {
           ]),
         );
 
-        await t.tap(find.text('Journal'));
-        await t.pumpAndSettle();
+        await ouvrirToutLeJournal(t);
 
         // Première photo toujours visible sans défiler.
         expect(t.getTopLeft(find.byType(ArticleImage).first).dy, lessThan(200));

@@ -95,8 +95,7 @@ void main() {
       telephone: faux(maintenant: DateTime(2026, 12, 24, 19)),
     );
 
-    await t.tap(find.text('Journal'));
-    await t.pumpAndSettle();
+    await ouvrirToutLeJournal(t);
 
     await t.scrollUntilVisible(
       find.text('GTA VI sur PC'),
@@ -161,8 +160,7 @@ void main() {
         telephone: faux(maintenant: DateTime(2026, 12, 24, 19)),
       );
 
-      await t.tap(find.text('Journal'));
-      await t.pumpAndSettle();
+      await ouvrirToutLeJournal(t);
 
       await t.scrollUntilVisible(
         find.text('TOUS LES DOSSIERS ›'),
@@ -192,8 +190,7 @@ void main() {
         telephone: faux(maintenant: DateTime(2026, 12, 24, 19)),
       );
 
-      await t.tap(find.text('Journal'));
-      await t.pumpAndSettle();
+      await ouvrirToutLeJournal(t);
       await t.scrollUntilVisible(
         find.text('GTA VI sur PC'),
         300,
@@ -212,8 +209,7 @@ void main() {
       client: clientAvecDossiers(),
       telephone: faux(maintenant: DateTime(2026, 12, 24, 19)),
     );
-    await t.tap(find.text('Journal'));
-    await t.pumpAndSettle();
+    await ouvrirToutLeJournal(t);
 
     final ruban = find.ancestor(
       of: find.byType(CarteDossier),

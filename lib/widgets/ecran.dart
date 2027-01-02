@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import 'barre_ecoute.dart';
+import 'manchette.dart';
 import 'mise_en_page.dart';
 import 'touche.dart';
 
@@ -15,6 +16,7 @@ class Ecran extends StatelessWidget {
     this.aGauche = 1,
     this.corps,
     this.actions = const [],
+    this.journal = false,
   }) : assert((enfants == null) != (corps == null));
 
   final String titre;
@@ -30,10 +32,13 @@ class Ecran extends StatelessWidget {
   final Widget? corps;
   final List<Widget> actions;
 
+  /// Une page du journal, sous sa manchette : voir [BarreDeTitre.journal].
+  final bool journal;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: BarreDeTitre(titre: titre, actions: actions),
+      appBar: BarreDeTitre(titre: titre, actions: actions, journal: journal),
       body: Cadre(child: corps ?? Builder(builder: _simple)),
       bottomNavigationBar: const BarreEcoute(seule: true),
     );
@@ -67,6 +72,7 @@ class BarreDeTitre extends StatelessWidget implements PreferredSizeWidget {
     this.contenu,
     this.espace,
     this.actions = const [],
+    this.journal = false,
   });
 
   final String titre;
@@ -78,13 +84,21 @@ class BarreDeTitre extends StatelessWidget implements PreferredSizeWidget {
   final double? espace;
   final List<Widget> actions;
 
+  /// Une page du journal : la manchette tient la place du titre, que la page
+  /// porte déjà, et la toucher ramène à la une. Les outils gardent leur titre.
+  final bool journal;
+
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight + 1);
 
   @override
   Widget build(BuildContext context) => AppBar(
-    title: contenu ?? Text(titre.toUpperCase(), style: context.typo.etiquette),
-    titleSpacing: espace,
+    title:
+        contenu ??
+        (journal
+            ? const ManchetteRetour()
+            : Text(titre.toUpperCase(), style: context.typo.etiquette)),
+    titleSpacing: journal ? 0 : espace,
     centerTitle: !deuxPagesDeLarge(context),
     actions: actions,
     bottom: PreferredSize(

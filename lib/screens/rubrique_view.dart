@@ -78,7 +78,7 @@ class RubriqueScreen extends StatelessWidget {
         cacheKey: 'cat:$categoryId',
       )..start(),
       child: Scaffold(
-        appBar: BarreDeTitre(titre: title),
+        appBar: BarreDeTitre(titre: title, journal: true),
         body: Cadre(child: RubriqueView(title: title)),
       ),
     );

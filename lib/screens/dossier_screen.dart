@@ -74,11 +74,13 @@ class _DossierScreenState extends State<DossierScreen> {
     if (dossier == null) {
       return const Ecran(
         titre: 'Dossier',
+        journal: true,
         enfants: [CapybaraMessage(title: 'Ce dossier n’est plus en rayon')],
       );
     }
     return Ecran(
       titre: 'Dossier',
+      journal: true,
       actions: [BoutonSuivre(dossier: dossier)],
       corps: ListenableBuilder(
         listenable: _episodes,

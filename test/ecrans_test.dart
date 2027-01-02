@@ -1,6 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:lebienheureux/widgets/manchette.dart';
+import 'package:lebienheureux/screens/couverture.dart';
+import 'package:lebienheureux/screens/article_reader.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -394,13 +398,13 @@ void main() {
       expect(find.byType(NavStrip), findsNothing);
       expect(retourPossible(t), isFalse);
 
-      await t.tap(onglet('Journal'));
-      await t.pumpAndSettle();
+      await ouvrirToutLeJournal(t);
       NavStrip bandeau() => t.widget(find.byType(NavStrip));
       expect(bandeau().selected, 'une');
       expect(find.byType(UneView), findsOne);
 
-      // Une rubrique attend qu'on y revienne ; retoucher l'onglet la referme.
+      // Une rubrique attend qu'on y revienne ; retoucher l'onglet ramène là
+      // où s'ouvre l'app.
       await toucher(t, 'ACTUALITÉS');
       expect(bandeau().selected, 'actualites');
       await t.tap(onglet('Dossiers'));
@@ -410,14 +414,79 @@ void main() {
       expect(bandeau().selected, 'actualites');
       await t.tap(onglet('Journal'));
       await t.pumpAndSettle();
-      expect(bandeau().selected, 'une');
+      expect(find.byType(Couverture), findsOne);
+      expect(find.byType(NavStrip), findsNothing);
+      // La retoucher encore ne change pas de page.
+      await t.tap(onglet('Journal'));
+      await t.pumpAndSettle();
+      expect(find.byType(Couverture), findsOne);
 
+      await ouvrirToutLeJournal(t);
       expect(retourPossible(t), isTrue);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       expect(find.text('Ma pause'), findsOne);
       expect(find.byType(NavStrip), findsNothing);
     });
+
+    testWidgets(
+      'De partout dans le journal, un toucher ramène à l’ouverture',
+      (t) async {
+        await lancer(t, client: site);
+        final une = find.byType(Couverture);
+        Future<void> revenir(Finder par) async {
+          expect(une, findsNothing);
+          await t.tap(par);
+          await t.pumpAndSettle();
+          expect(une, findsOne);
+        }
+
+        final manchette = find.byType(ManchetteRetour);
+        await ouvrirToutLeJournal(t);
+        await revenir(find.text('À LA UNE'));
+        await ouvrirToutLeJournal(t);
+        await toucher(t, 'ACTUALITÉS');
+        await revenir(manchette);
+        for (final nom in ['Dossiers', 'À faire', 'Secours']) {
+          await t.tap(onglet(nom));
+          await t.pumpAndSettle();
+          await revenir(manchette);
+        }
+        await toucher(t, '2 min');
+        await revenir(manchette);
+
+        // Le pli ouvert reste dans le journal : sa manchette, ses onglets.
+        await toucher(t, 'Déplier');
+        expect(find.byType(LesTitres), findsOne);
+        expect(find.byType(BarreOnglets), findsOne);
+        await revenir(manchette);
+
+        // Le titre courant d'un article, même ouvert depuis le pli.
+        await toucher(t, 'Déplier');
+        await t.tap(find.byType(LigneTitre).last);
+        await t.pumpAndSettle();
+        expect(find.byType(ArticleReader), findsOne);
+        await t.tap(find.byType(TitreCourant));
+        await t.pumpAndSettle();
+        expect(find.byType(ArticleReader), findsNothing);
+        expect(une, findsOne);
+
+        // Sur iPhone, le bord gauche aussi.
+        await toucher(t, 'Déplier');
+        await t.dragFrom(const Offset(5, 400), const Offset(150, 0));
+        await t.pumpAndSettle();
+        expect(
+          une,
+          debugDefaultTargetPlatformOverride == TargetPlatform.iOS
+              ? findsOne
+              : findsNothing,
+        );
+      },
+      variant: TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
 
     for (final (largeur, echelle) in [
       (320.0, 1.0),

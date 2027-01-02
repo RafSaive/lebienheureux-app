@@ -168,7 +168,7 @@ void main() {
 
   /// Le premier article, trop long pour la pause : on l'ouvre depuis la une.
   Future<void> lireLeLong(WidgetTester t) async {
-    await toucher(t, 'Journal');
+    await ouvrirToutLeJournal(t);
     await t.tap(find.textContaining('Article 0,').hitTestable().first);
     await t.pumpAndSettle();
   }
@@ -201,7 +201,9 @@ void main() {
         await t.pumpAndSettle();
       }
       for (final page in ['Journal', 'ACTUALITÉS']) {
-        await toucher(t, page);
+        page == 'Journal'
+            ? await ouvrirToutLeJournal(t)
+            : await toucher(t, page);
         for (var i = 0; i < 4; i++) {
           await t.drag(find.byType(ListView).last, const Offset(0, -600));
           await t.pumpAndSettle();
@@ -432,7 +434,7 @@ void main() {
 
       testWidgets('dans le journal, ${ferme.nom}', (t) async {
         await ouvrir(t, ferme);
-        await toucher(t, 'Journal');
+        await ouvrirToutLeJournal(t);
         final liste = find.byType(ListView).last;
         for (var i = 0; i < 14; i++) {
           await t.drag(liste, const Offset(0, -500));
@@ -500,7 +502,7 @@ void main() {
         t,
       ) async {
         await ouvrir(t, ferme);
-        await toucher(t, 'Journal');
+        await ouvrirToutLeJournal(t);
         final titre = find.textContaining('Article 5,');
         while (titre.hitTestable().evaluate().isEmpty) {
           await t.drag(find.byType(ListView).last, const Offset(0, -100));
@@ -523,7 +525,7 @@ void main() {
         testWidgets('on retrouve l’article touché, ${ferme.nom}, '
             '$gestes gestes, titre ${rang + 1}', (t) async {
           await ouvrir(t, ferme);
-          await toucher(t, 'Journal');
+          await ouvrirToutLeJournal(t);
           for (var i = 0; i < gestes; i++) {
             await t.drag(find.byType(ListView).last, const Offset(0, -500));
             await t.pumpAndSettle();

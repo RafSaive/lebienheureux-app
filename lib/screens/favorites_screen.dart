@@ -17,12 +17,23 @@ class FavoritesScreen extends StatelessWidget {
     final items = context.watch<FavoritesController>().items;
 
     return Scaffold(
-      appBar: const BarreDeTitre(titre: 'Mes favoris'),
+      appBar: const BarreDeTitre(titre: 'Mes favoris', journal: true),
       body: Cadre(
         child: items.isEmpty
             ? ListView(
-                children: const [
-                  EnDeux(
+                children: [
+                  Builder(
+                    builder: (context) => Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        margeDePage(context),
+                        16,
+                        margeDePage(context),
+                        0,
+                      ),
+                      child: const TitrePage('Mes favoris'),
+                    ),
+                  ),
+                  const EnDeux(
                     debut: [
                       CapybaraMessage(
                         title: 'Rien de côté pour l’instant',
@@ -46,8 +57,10 @@ class FavoritesScreen extends StatelessWidget {
                   );
                   return ListView.builder(
                     padding: EdgeInsets.fromLTRB(marge, 16, marge, 32),
-                    itemCount: lignes.length,
-                    itemBuilder: (context, i) => lignes[i].construire(context),
+                    itemCount: lignes.length + 1,
+                    itemBuilder: (context, i) => i == 0
+                        ? const TitrePage('Mes favoris')
+                        : lignes[i - 1].construire(context),
                   );
                 },
               ),

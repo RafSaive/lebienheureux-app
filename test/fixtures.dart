@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -450,4 +451,30 @@ class MoteurFactice implements MoteurVocal {
 
   @override
   Future<void> arreter() async {}
+}
+
+/// De la couverture au journal complet, par sa porte.
+Future<void> ouvrirToutLeJournal(WidgetTester t) async {
+  final porte = find.text('Tout le journal');
+  if (find
+      .byKey(const PageStorageKey('couverture'))
+      .hitTestable()
+      .evaluate()
+      .isEmpty) {
+    await t.tap(find.text('Journal').hitTestable().last);
+    await t.pumpAndSettle();
+  }
+  await t.scrollUntilVisible(
+    porte,
+    120,
+    scrollable: find
+        .descendant(
+          of: find.byKey(const PageStorageKey('couverture')),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
+  await t.pumpAndSettle();
+  await t.tap(porte);
+  await t.pumpAndSettle();
 }

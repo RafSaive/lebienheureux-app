@@ -115,8 +115,7 @@ void main() {
 
   testWidgets('le journal défile jusqu’au premier numéro', (t) async {
     await ouvrir(t);
-    await t.tap(find.text('Journal'));
-    await t.pumpAndSettle();
+    await ouvrirToutLeJournal(t);
     await t.scrollUntilVisible(
       find.textContaining('Fin du rouleau'),
       1500,
@@ -147,8 +146,7 @@ void main() {
         );
       }),
     );
-    await t.tap(find.text('Journal'));
-    await t.pumpAndSettle();
+    await ouvrirToutLeJournal(t);
     await descendre(t);
     panne = true;
     await t.scrollUntilVisible(
@@ -222,8 +220,7 @@ void main() {
         },
       ),
     );
-    await t.tap(find.text('Journal'));
-    await t.pumpAndSettle();
+    await ouvrirToutLeJournal(t);
 
     // 5 titres sous la une + 1 second article de rubrique = 6 VignetteTile.
     expect(find.byType(VignetteTile), findsNWidgets(6));
@@ -264,8 +261,7 @@ void main() {
         ],
       ]),
     );
-    await t.tap(find.text('Journal'));
-    await t.pumpAndSettle();
+    await ouvrirToutLeJournal(t);
 
     expect(
       find.descendant(

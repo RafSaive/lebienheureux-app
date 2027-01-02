@@ -32,6 +32,7 @@ import '../widgets/carte_phrase.dart';
 import '../widgets/courrier_capybara.dart';
 import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
+import '../widgets/manchette.dart';
 import '../models/feuille.dart';
 import '../widgets/coin_corne.dart';
 import '../widgets/mise_en_page.dart';
@@ -857,64 +858,75 @@ class _Entete extends StatelessWidget {
     final a = article;
     final photo = a.imageUrl ?? a.thumbUrl;
     final t = context.typo;
-    return CoinCorne(
-      id: a.id,
-      taille: 42,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (photo != null)
-            ArticleImage(
-              url: photo,
-              semanticLabel: a.imageAlt,
-              format: 2.03,
-              secours: a.thumbUrl,
-            ),
-          Padding(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SelectionContainer.disabled(
+          child: Padding(
             padding: EdgeInsets.symmetric(horizontal: marge),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (photo != null && a.imageCredit.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      a.imageCredit,
-                      style: t.credit.copyWith(fontSize: 11.2),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
+            child: TitreCourant(a.date),
+          ),
+        ),
+        CoinCorne(
+          id: a.id,
+          taille: 42,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (photo != null)
+                ArticleImage(
+                  url: photo,
+                  semanticLabel: a.imageAlt,
+                  format: 2.03,
+                  secours: a.thumbUrl,
+                ),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: marge),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      (a.rubrique ?? AppConfig.appName).toUpperCase(),
-                      style: t.rubrique,
+                    if (photo != null && a.imageCredit.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          a.imageCredit,
+                          style: t.credit.copyWith(fontSize: 11.2),
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        Text(
+                          (a.rubrique ?? AppConfig.appName).toUpperCase(),
+                          style: t.rubrique,
+                        ),
+                        Text(
+                          '·  ${heure(a.date).toUpperCase()}  ·  ${a.readingMinutes} MIN',
+                          style: t.rubrique,
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 7),
                     Text(
-                      '·  ${heure(a.date).toUpperCase()}  ·  ${a.readingMinutes} MIN',
-                      style: t.rubrique,
+                      a.title,
+                      style: t.titreArticle.copyWith(
+                        fontSize: 32,
+                        height: 1.04,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
+                    if (!ouvert && a.excerpt.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _Chapo(a),
+                    ],
                   ],
                 ),
-                const SizedBox(height: 7),
-                Text(
-                  a.title,
-                  style: t.titreArticle.copyWith(
-                    fontSize: 32,
-                    height: 1.04,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                if (!ouvert && a.excerpt.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  _Chapo(a),
-                ],
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

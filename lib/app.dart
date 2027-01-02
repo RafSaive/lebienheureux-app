@@ -25,6 +25,7 @@ import 'state/journal_controller.dart';
 import 'state/memoire.dart';
 import 'state/pause_controller.dart';
 import 'state/reglages.dart';
+import 'state/retour_au_journal.dart';
 import 'telephone.dart';
 import 'theme.dart';
 import 'widgets/coulisses.dart';

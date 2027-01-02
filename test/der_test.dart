@@ -58,7 +58,7 @@ void main() {
       expect(find.byType(LaDer), findsNothing);
       await doigt.up();
       await t.pumpAndSettle();
-      expect(find.text('La der'), findsOne);
+      expect(find.text('LA DER'), findsOne);
       expect(find.textContaining('Bon appétit'), findsOne);
       expect(find.textContaining('titre à lire'), findsNothing);
       await t.tap(find.text('Refermer le journal'));
@@ -104,7 +104,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Terminer'));
       await t.pumpAndSettle();
-      expect(find.text('La der'), findsOne);
+      expect(find.text('LA DER'), findsOne);
       await t.tap(find.text('Le dernier titre à lire'));
       await t.pumpAndSettle();
       expect(find.text('À lire encore'), findsOne);

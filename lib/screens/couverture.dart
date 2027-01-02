@@ -11,7 +11,6 @@ import '../state/horloge.dart';
 import '../state/memoire.dart';
 import '../theme.dart';
 import '../util/dates.dart';
-import '../widgets/barre_ecoute.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/manchette.dart';
 import '../widgets/mise_en_page.dart';
@@ -19,7 +18,6 @@ import '../widgets/tiles.dart';
 import '../widgets/touche.dart';
 import 'numeros_screen.dart';
 import 'pause_view.dart';
-import 'search_screen.dart';
 
 /// La couverture et les titres se partagent la même feuille imprimée.
 class Couverture extends StatelessWidget {
@@ -28,10 +26,11 @@ class Couverture extends StatelessWidget {
     required this.rafraichir,
     required this.tout,
     required this.pause,
-    required this.rubriques,
+    required this.deplier,
   });
   final Future<void> Function() rafraichir;
-  final VoidCallback tout, pause, rubriques;
+  final VoidCallback tout, pause;
+  final void Function(Pli, ChoixPli) deplier;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +38,6 @@ class Couverture extends StatelessWidget {
     final articles = flux.articles;
     final date = context.watch<Horloge>().maintenant;
     final memoire = context.watch<Memoire>();
-    final e = context.encres;
     if (articles.isEmpty) {
       return flux.loading
           ? const Center(child: CircularProgressIndicator())
@@ -86,52 +84,9 @@ class Couverture extends StatelessWidget {
         }
       });
     }
-    void deplier() {
-      Navigator.push(
-        context,
-        PageRouteBuilder<void>(
-          transitionDuration: tempsDuPli(context),
-          reverseTransitionDuration: tempsDuPli(context),
-          pageBuilder: (_, _, _) =>
-              LesTitres(pli: pli, choix: selection, rubriques: rubriques),
-          transitionsBuilder: (_, animation, _, page) => SlideTransition(
-            position: Tween(
-              begin: const Offset(0, .15),
-              end: Offset.zero,
-            ).chain(CurveTween(curve: Curves.easeOut)).animate(animation),
-            child: FadeTransition(opacity: animation, child: page),
-          ),
-        ),
-      );
-    }
-
-    final dateStyle = context.typo.rubrique.copyWith(
-      fontSize: 12.5,
-      color: e.titre,
-    );
     final manchette = [
       const Center(child: Manchette(size: 33)),
-      Container(
-        margin: const EdgeInsets.only(top: 11, bottom: 12),
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: e.titre, width: 2),
-            bottom: BorderSide(color: e.titre),
-          ),
-        ),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 8,
-          children: [
-            Text(dateLongue(pli.jour).toUpperCase(), style: dateStyle),
-            Text(
-              'N° ${chiffresRomains(numeroDuJour(pli.jour))}',
-              style: dateStyle,
-            ),
-          ],
-        ),
-      ),
+      BandeDuJour(pli.jour),
       if (flux.offline)
         Text(
           'Hors ligne · copie du ${jourMois(pli.jour)}',
@@ -144,7 +99,7 @@ class Couverture extends StatelessWidget {
       Poignee(
         texte: flux.offline ? titres(numero.length) : pli.annonce,
         action: 'Déplier',
-        ouvrir: deplier,
+        ouvrir: () => deplier(pli, selection),
       ),
       if (suite != null)
         LigneTitre(article: suite, articles: selection.articles, grand: true),
@@ -193,6 +148,39 @@ class Couverture extends StatelessWidget {
         else if (MediaQuery.sizeOf(context).height >= 470)
           _Durees(pause),
       ],
+    );
+  }
+}
+
+/// La date et le numéro entre deux filets, sous la manchette.
+class BandeDuJour extends StatelessWidget {
+  const BandeDuJour(this.jour, {super.key});
+  final DateTime jour;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = context.encres;
+    final style = context.typo.rubrique.copyWith(
+      fontSize: 12.5,
+      color: e.titre,
+    );
+    return Container(
+      margin: const EdgeInsets.only(top: 11, bottom: 12),
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: e.titre, width: 2),
+          bottom: BorderSide(color: e.titre),
+        ),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 8,
+        children: [
+          Text(dateLongue(jour).toUpperCase(), style: style),
+          Text('N° ${chiffresRomains(numeroDuJour(jour))}', style: style),
+        ],
+      ),
     );
   }
 }
@@ -531,6 +519,7 @@ class LigneTitre extends StatelessWidget {
   }
 }
 
+/// Le pli ouvert : il reste sous la manchette et au-dessus des onglets.
 class LesTitres extends StatefulWidget {
   const LesTitres({
     super.key,
@@ -580,10 +569,7 @@ class _LesTitresState extends State<LesTitres> {
     final liste = choix.articles;
     final n = liste.length;
     final haut = [
-      Text(
-        dateLongue(widget.pli.jour).toUpperCase(),
-        style: context.typo.rubrique,
-      ),
+      BandeDuJour(widget.pli.jour),
       Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -596,10 +582,7 @@ class _LesTitresState extends State<LesTitres> {
             ),
           ),
           TextButton.icon(
-            onPressed: () {
-              Navigator.pop(context);
-              widget.rubriques();
-            },
+            onPressed: widget.rubriques,
             iconAlignment: IconAlignment.end,
             icon: const Icon(Icons.expand_more),
             label: const Text('Rubriques'),
@@ -608,75 +591,32 @@ class _LesTitresState extends State<LesTitres> {
       ),
       const SizedBox(height: 6),
     ];
-    return Scaffold(
-      appBar: AppBar(
-        centerTitle: false,
-        titleSpacing: 0,
-        title: Text(
-          'Journal',
-          style: context.typo.bouton.copyWith(color: context.encres.titre),
+    final milieu = (n / 2).ceil();
+    Widget ligne(Article a) => _Marge(LigneTitre(article: a, articles: liste));
+    return DoublePage(
+      key: ValueKey(n),
+      nom: 'pli-${identityHashCode(widget.pli)}-$n',
+      marge: 0,
+      haut: 0,
+      debut: [
+        for (final w in haut) _Marge(w),
+        Poignee(
+          texte: choix.repere,
+          action: 'Changer',
+          ouvrir: widget.pli.options.length > 1 ? changer : null,
         ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(color: context.encres.filet),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'La collection',
-            icon: const Icon(Icons.calendar_today_outlined),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const CollectionScreen()),
-            ),
+        for (final a in liste.take(milieu)) ligne(a),
+      ],
+      suite: [
+        for (final a in liste.skip(milieu)) ligne(a),
+        if (widget.pli.jour.isAfter(premierJour))
+          _Marge(
+            _Porte('La veille', Icons.calendar_today_outlined, () {
+              final j = widget.pli.jour;
+              ouvrirNumero(context, DateTime(j.year, j.month, j.day - 1));
+            }),
           ),
-          IconButton(
-            tooltip: 'Chercher dans le journal',
-            icon: const Icon(Icons.search),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
-            ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: const BarreEcoute(seule: true),
-      body: Cadre(
-        child: Builder(
-          builder: (context) {
-            final milieu = (n / 2).ceil();
-            Widget ligne(Article a) =>
-                _Marge(LigneTitre(article: a, articles: liste));
-            return DoublePage(
-              key: ValueKey(n),
-              nom: 'pli-$n',
-              marge: 0,
-              haut: 14,
-              debut: [
-                for (final w in haut) _Marge(w),
-                Poignee(
-                  texte: choix.repere,
-                  action: 'Changer',
-                  ouvrir: widget.pli.options.length > 1 ? changer : null,
-                ),
-                for (final a in liste.take(milieu)) ligne(a),
-              ],
-              suite: [
-                for (final a in liste.skip(milieu)) ligne(a),
-                if (widget.pli.jour.isAfter(premierJour))
-                  _Marge(
-                    _Porte('La veille', Icons.calendar_today_outlined, () {
-                      final j = widget.pli.jour;
-                      ouvrirNumero(
-                        context,
-                        DateTime(j.year, j.month, j.day - 1),
-                      );
-                    }),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
+      ],
     );
   }
 }

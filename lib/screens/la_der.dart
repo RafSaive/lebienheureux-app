@@ -7,6 +7,7 @@ import '../services/liens.dart';
 import '../state/horloge.dart';
 import '../state/memoire.dart';
 import '../state/pause_controller.dart';
+import '../state/retour_au_journal.dart';
 import '../theme.dart';
 import '../util/attentions.dart';
 import '../widgets/courrier_capybara.dart';
@@ -14,7 +15,6 @@ import '../widgets/ecran.dart';
 import '../widgets/journal_bits.dart';
 import '../widgets/mise_en_page.dart';
 import 'couverture.dart';
-import 'home_shell.dart';
 
 /// Une sortie choisie. L'heure et les lectures restent sur cet appareil.
 class LaDer extends StatefulWidget {
@@ -31,8 +31,7 @@ class _LaDerState extends State<LaDer> {
   String? _confidence;
 
   void _refermer() {
-    context.read<RetourAuJournal>().refermer();
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    revenirALaUne(context);
   }
 
   @override
@@ -44,18 +43,7 @@ class _LaDerState extends State<LaDer> {
     final autres = widget.numero.where((a) => !lus.contains(a.id)).toList();
     final e = context.encres;
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: false,
-        titleSpacing: 0,
-        title: Text(
-          'La der',
-          style: context.typo.bouton.copyWith(color: e.titre),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(color: e.filet),
-        ),
-      ),
+      appBar: const BarreDeTitre(titre: 'La der', journal: true),
       body: SafeArea(
         top: false,
         child: Cadre(
@@ -80,7 +68,9 @@ class _LaDerState extends State<LaDer> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
+                Text('LA DER', style: context.typo.rubrique),
+                const SizedBox(height: 4),
                 Text(
                   titre,
                   style: context.typo.titreUne.copyWith(
@@ -121,7 +111,9 @@ class _LaDerState extends State<LaDer> {
                       MaterialPageRoute<void>(
                         builder: (_) => Ecran(
                           titre: 'À lire',
+                          journal: true,
                           enfants: [
+                            const TitrePage('À lire'),
                             for (final a in autres)
                               LigneTitre(article: a, articles: autres),
                           ],

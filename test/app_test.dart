@@ -55,8 +55,7 @@ void main() {
   }
 
   Future<void> aLaUne(WidgetTester tester) async {
-    await tester.tap(find.text('Journal'));
-    await tester.pumpAndSettle();
+    await ouvrirToutLeJournal(tester);
   }
 
   testWidgets('la une reprend la mise en page du journal', (tester) async {

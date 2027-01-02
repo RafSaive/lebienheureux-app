@@ -46,8 +46,7 @@ void main() {
       ]),
     );
 
-    await t.tap(find.text('Journal'));
-    await t.pumpAndSettle();
+    await ouvrirToutLeJournal(t);
     await t.tap(find.text('Premier article à lire'));
     await t.pumpAndSettle();
 
@@ -87,8 +86,7 @@ void main() {
         ],
       ]),
     );
-    await t.tap(find.text('Journal'));
-    await t.pumpAndSettle();
+    await ouvrirToutLeJournal(t);
     await t.tap(find.text('Article A'));
     await t.pumpAndSettle();
 
@@ -127,8 +125,7 @@ void main() {
       ]),
     );
 
-    await t.tap(find.text('Journal'));
-    await t.pumpAndSettle();
+    await ouvrirToutLeJournal(t);
     await t.tap(find.text('Seul article de la pause'));
     await t.pumpAndSettle();
 
@@ -157,8 +154,7 @@ void main() {
       ]),
     );
 
-    await t.tap(find.text('Journal'));
-    await t.pumpAndSettle();
+    await ouvrirToutLeJournal(t);
     await t.tap(find.text('Article A'));
     await t.pumpAndSettle();
 
